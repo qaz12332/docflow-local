@@ -84,6 +84,13 @@
                         <span>系统设置</span>
                     </a>
                 </div>
+
+                {{-- 版本号（每次修改递增，config/version.php） --}}
+                <div class="px-4 pb-4 pt-1 text-center text-[11px] font-medium tracking-wide text-slate-400 dark:text-slate-600">
+                    v{{ config('version.app') }}
+                    <span class="opacity-70">·</span>
+                    <span class="opacity-70">{{ config('version.released_at') }}</span>
+                </div>
             </div>
         </aside>
 
