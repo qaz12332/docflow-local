@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../../vendor/livewire/flux/src';
+@source '../../vendor/livewire/flux/stubs';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+
+    /* U-Plating 品牌蓝 */
+    --color-brand-50: #eff5ff;
+    --color-brand-100: #dbe7fe;
+    --color-brand-200: #bfd3fe;
+    --color-brand-300: #93b4fd;
+    --color-brand-400: #6088fa;
+    --color-brand-500: #3b6bf6;
+    --color-brand-600: #2451eb;
+    --color-brand-700: #1d3fd8;
+    --color-brand-800: #1e37b0;
+    --color-brand-900: #1e338c;
+    --color-brand-950: #152053;
+
+    /* Flux 组件使用 accent 作为主色 */
+    --color-accent: var(--color-brand-600);
+    --color-accent-content: var(--color-brand-600);
+    --color-accent-foreground: var(--color-white);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-800 antialiased;
+        font-feature-settings: 'cv11', 'ss01';
+        font-variation-settings: 'opsz' 32;
+    }
+
+    .dark body {
+        @apply bg-slate-950 text-slate-200;
+    }
+
+    /* 主题切换平滑过渡 */
+    *,
+    *::before,
+    *::after {
+        transition-property: background-color, border-color, color, fill, stroke;
+        transition-duration: 200ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+}
+
+@layer components {
+    /* 高级玻璃拟态卡片 */
+    .glass {
+        background: rgb(255 255 255 / 0.7);
+        backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid rgb(255 255 255 / 0.6);
+    }
+
+    .dark .glass {
+        background: rgb(15 23 42 / 0.6);
+        border-color: rgb(51 65 85 / 0.5);
+    }
+
+    /* 品牌渐变文字 */
+    .text-gradient {
+        background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-300));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+}

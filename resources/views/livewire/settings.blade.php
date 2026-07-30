@@ -1,0 +1,125 @@
+<div class="mx-auto max-w-6xl space-y-6">
+
+    <div class="flex items-center justify-between">
+        <div>
+            <h2 class="text-xl font-bold text-slate-900 dark:text-white">系统设置 · 公司表头</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">此处信息将作为所有生成商务文件的统一抬头（公司名、税号、开户行、联系方式等）。</p>
+        </div>
+        <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">
+            <flux:icon name="check" class="h-4 w-4" />
+            保存更改
+        </flux:button>
+    </div>
+
+    @if ($saved)
+        <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <flux:icon name="check-circle" class="h-5 w-5" />
+            公司信息已成功保存。
+        </div>
+    @endif
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        {{-- 表单 --}}
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">公司全称 <span class="text-rose-500">*</span></label>
+                    <input wire:model="company_name" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                    @error('company_name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">品牌名</label>
+                    <input wire:model="brand_name" type="text" placeholder="U-Plating"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">税号</label>
+                    <input wire:model="tax_number" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">公司地址</label>
+                    <input wire:model="address" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">联系电话</label>
+                    <input wire:model="phone" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">传真</label>
+                    <input wire:model="fax" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">邮箱</label>
+                    <input wire:model="email" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">开户银行</label>
+                    <input wire:model="bank_name" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">银行账号</label>
+                    <input wire:model="bank_account" type="text"
+                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                </div>
+            </div>
+        </div>
+
+        {{-- 品牌资产预览 --}}
+        <div class="space-y-6">
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300">LOGO 预览</h3>
+                <div class="flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-950">
+                    @if ($setting?->logo_path)
+                        <img src="{{ asset('storage/' . $setting->logo_path) }}" alt="Logo" class="max-h-24 max-w-full object-contain">
+                    @else
+                        <span class="text-sm text-slate-400">未设置</span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300">印章预览</h3>
+                <div class="grid grid-cols-3 gap-3">
+                    @php
+                        $sealMap = [
+                            'finance'   => ['label' => '财务章', 'path' => $setting?->seals['finance'] ?? null],
+                            'warehouse' => ['label' => '仓库章', 'path' => $setting?->seals['warehouse'] ?? null],
+                            'business'  => ['label' => '业务章', 'path' => $setting?->seals['business'] ?? null],
+                        ];
+                    @endphp
+                    @foreach ($sealMap as $seal)
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="flex h-20 w-20 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700">
+                                @if ($seal['path'])
+                                    <img src="{{ asset('storage/' . $seal['path']) }}" alt="{{ $seal['label'] }}" class="max-h-18 max-w-full object-contain">
+                                @else
+                                    <span class="text-xs text-slate-300">—</span>
+                                @endif
+                            </div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">{{ $seal['label'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-4 text-xs leading-relaxed text-slate-400">
+                    印章为系统内置资产，将按规则自动加盖于对应文件（如合同/报价单用业务章，对账单用财务章，送货单用仓库章）。
+                </p>
+            </div>
+        </div>
+    </div>
+
+</div>

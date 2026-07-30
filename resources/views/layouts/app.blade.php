@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="优镀文件管理系统 — 自动化文件生成与业务管理">
+    <title>@yield('title', '优镀文件管理系统')</title>
+
+    {{-- 防闪烁：在首屏绘制前应用主题 --}}
+    <script>
+        (function () {
+            var t = localStorage.getItem('flux.appearance') || 'system';
+            var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', dark);
+        })();
+    </script>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @fluxAppearance
+    @livewireStyles
+</head>
+
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200"
+      x-data="{ sidebarOpen: false }"
+      :class="sidebarOpen ? 'overflow-hidden' : ''">
+
+    <div class="flex min-h-screen">
+
+        {{-- 侧边栏 --}}
+        <aside class="fixed inset-y-0 left-0 z-50 w-72 transform border-r border-slate-200 bg-white/80 backdrop-blur-xl transition-transform duration-300 dark:border-slate-800 dark:bg-slate-900/80
+                    md:static md:translate-x-0"
+               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+            <div class="flex h-full flex-col">
+                {{-- 品牌区 --}}
+                <div class="flex items-center gap-3 px-6 py-5">
+                    <div class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
+                        @if (file_exists(public_path('storage/brand/logo.png')))
+                            <img src="{{ asset('storage/brand/logo.png') }}" alt="U-Plating" class="h-9 w-9 object-contain">
+                        @else
+                            <span class="text-lg font-black text-white">U</span>
+                        @endif
+                    </div>
+                    <div class="leading-tight">
+                        <div class="text-[15px] font-bold text-slate-900 dark:text-white">优镀文件管理系统</div>
+                        <div class="text-xs font-medium tracking-wider text-brand-600 dark:text-brand-400">U-PLATING</div>
+                    </div>
+                </div>
+
+                <div class="mx-4 border-t border-slate-100 dark:border-slate-800"></div>
+
+                {{-- 导航 --}}
+                <nav class="flex-1 space-y-1 overflow-y-auto px-4 py-4">
+                    @php
+                        $nav = [
+                            ['name' => 'dashboard', 'label' => '概览', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
+                            ['name' => 'documents', 'label' => '文件生成', 'icon' => 'document-plus', 'route' => 'documents.index'],
+                            ['name' => 'customers', 'label' => '客户管理', 'icon' => 'user-group', 'route' => 'customers.index'],
+                            ['name' => 'orders', 'label' => '订单跟进', 'icon' => 'queue-list', 'route' => 'orders.index'],
+                            ['name' => 'ledger', 'label' => '记账管理', 'icon' => 'chart-pie', 'route' => 'ledger.index'],
+                            ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index'],
+                        ];
+                    @endphp
+
+                    @foreach ($nav as $item)
+                        @php $active = request()->routeIs($item['route']); @endphp
+                        <a href="{{ route($item['route']) }}"
+                           class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
+                                  {{ $active
+                                      ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
+                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
+                            <flux:icon name="{{ $item['icon'] }}" class="h-5 w-5" />
+                            <span>{{ $item['label'] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+
+                {{-- 设置 / 底部 --}}
+                <div class="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+                    @php $settingsActive = request()->routeIs('settings.*'); @endphp
+                    <a href="{{ route('settings.index') }}"
+                       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
+                              {{ $settingsActive ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
+                        <flux:icon name="cog-6-tooth" class="h-5 w-5" />
+                        <span>系统设置</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        {{-- 移动端遮罩 --}}
+        <div x-show="sidebarOpen" x-transition.opacity
+             @click="sidebarOpen = false"
+             class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm md:hidden"></div>
+
+        {{-- 主区域 --}}
+        <div class="flex min-w-0 flex-1 flex-col">
+            {{-- 顶栏 --}}
+            <header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/70 px-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 sm:px-6">
+                <button @click="sidebarOpen = true" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden">
+                    <flux:icon name="bars-3" class="h-6 w-6" />
+                </button>
+
+                <h1 class="text-base font-semibold text-slate-900 dark:text-white">@yield('header', '概览')</h1>
+
+                <div class="ml-auto flex items-center gap-2">
+                    {{-- 主题切换 --}}
+                    <div x-data="{
+                            theme: localStorage.getItem('flux.appearance') || 'system',
+                            set(v) {
+                                this.theme = v;
+                                localStorage.setItem('flux.appearance', v);
+                                applyTheme(v);
+                            }
+                        }"
+                         class="flex items-center rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                        <button @click="set('light')" title="浅色"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                :class="theme === 'light' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
+                            <flux:icon name="sun" class="h-4 w-4" />
+                        </button>
+                        <button @click="set('dark')" title="深色"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                :class="theme === 'dark' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
+                            <flux:icon name="moon" class="h-4 w-4" />
+                        </button>
+                        <button @click="set('system')" title="跟随系统"
+                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                :class="theme === 'system' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
+                            <flux:icon name="computer-desktop" class="h-4 w-4" />
+                        </button>
+                    </div>
+
+                    <div class="ml-1 flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-1.5 dark:bg-slate-800">
+                        <flux:icon name="user-circle" class="h-6 w-6 text-slate-400" />
+                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">管理员</span>
+                    </div>
+                </div>
+            </header>
+
+            {{-- 内容 --}}
+            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+
+    @livewireScripts
+    @fluxScripts
+
+    <script>
+        function applyTheme(t) {
+            var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', dark);
+            if (t === 'system') {
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+                    if ((localStorage.getItem('flux.appearance') || 'system') === 'system') {
+                        document.documentElement.classList.toggle('dark', e.matches);
+                    }
+                });
+            }
+        }
+        // 系统主题变化时同步
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+            if ((localStorage.getItem('flux.appearance') || 'system') === 'system') {
+                document.documentElement.classList.toggle('dark', e.matches);
+            }
+        });
+    </script>
+</body>
+</html>
