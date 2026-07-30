@@ -1,0 +1,98 @@
+{{-- 双方信息 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">合同双方</h3>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+            <label class="field-label">甲方（客户）名称</label>
+            <input class="field-input" wire:model="data.party_a_name" value="{{ $data['party_a_name'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">甲方地址</label>
+            <input class="field-input" wire:model="data.party_a_address" value="{{ $data['party_a_address'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">甲方法定代表人 / 代表</label>
+            <input class="field-input" wire:model="data.party_a_rep" value="{{ $data['party_a_rep'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">签订日期</label>
+            <input type="date" class="field-input" wire:model="issuedDate" value="{{ $issuedDate ?? '' }}">
+        </div>
+    </div>
+</section>
+
+{{-- 标的明细 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">标的明细</h3>
+        <button type="button" wire:click="addItem"
+                class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
+            + 添加产品
+        </button>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                    <th class="px-2 py-2 text-left">产品名称</th>
+                    <th class="px-2 py-2 text-left">规格</th>
+                    <th class="px-2 py-2 text-left">数量</th>
+                    <th class="px-2 py-2 text-left">单价</th>
+                    <th class="px-2 py-2 text-left">金额</th>
+                    <th class="px-2 py-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (($data['items'] ?? []) as $i => $it)
+                    <tr class="border-t border-slate-100 dark:border-slate-700">
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
+                        <td class="p-1 text-right">
+                            <button type="button" wire:click="removeItem({{ $i }})"
+                                    class="text-rose-400 hover:text-rose-600" title="删除此行">✕</button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    <p class="field-help">金额 = 数量 × 单价，保存时自动计算。</p>
+</section>
+
+{{-- 条款 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div class="space-y-4">
+        <div>
+            <label class="field-label">币种</label>
+            <input class="field-input" wire:model="data.currency" value="{{ $data['currency'] ?? '' }}" placeholder="¥">
+        </div>
+        <div>
+            <label class="field-label">交货期</label>
+            <textarea class="field-input" rows="2" wire:model="data.delivery_term">{{ $data['delivery_term'] ?? '' }}</textarea>
+        </div>
+        <div>
+            <label class="field-label">付款方式</label>
+            <textarea class="field-input" rows="2" wire:model="data.payment">{{ $data['payment'] ?? '' }}</textarea>
+        </div>
+        <div>
+            <label class="field-label">质量保证</label>
+            <textarea class="field-input" rows="2" wire:model="data.quality">{{ $data['quality'] ?? '' }}</textarea>
+        </div>
+        <div>
+            <label class="field-label">违约责任</label>
+            <textarea class="field-input" rows="2" wire:model="data.breach">{{ $data['breach'] ?? '' }}</textarea>
+        </div>
+        <div>
+            <label class="field-label">争议解决</label>
+            <textarea class="field-input" rows="2" wire:model="data.dispute">{{ $data['dispute'] ?? '' }}</textarea>
+        </div>
+        <div>
+            <label class="field-label">其他约定</label>
+            <textarea class="field-input" rows="2" wire:model="data.other_terms">{{ $data['other_terms'] ?? '' }}</textarea>
+        </div>
+    </div>
+</section>

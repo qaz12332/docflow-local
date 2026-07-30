@@ -78,4 +78,27 @@
         background-clip: text;
         color: transparent;
     }
+
+    /* 表单控件（Flux 免费版无 Input/Select/Textarea，用原生控件精修） */
+    .field-label {
+        @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+    }
+
+    .field-input {
+        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition
+               focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30
+               dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500;
+    }
+
+    .field-help {
+        @apply mt-1 text-xs text-slate-400 dark:text-slate-500;
+    }
+
+    /* 磁吸按钮微交互 */
+    .magnetic {
+        @apply transition-transform duration-200 ease-out;
+    }
+    .magnetic:hover {
+        transform: translateY(-1px) scale(1.01);
+    }
 }

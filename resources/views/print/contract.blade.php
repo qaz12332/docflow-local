@@ -1,0 +1,107 @@
+@php $data = $doc->data ?? []; @endphp
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>销售合同 {{ $doc->doc_no }}</title>
+    @include('print._styles')
+</head>
+<body>
+<div class="doc-wrap">
+    @include('print._toolbar', ['docNo' => $doc->doc_no])
+    @include('print._letterhead', ['company' => $company])
+
+    <div class="doc-title">销 售 合 同</div>
+    <div class="doc-subtitle">SALES CONTRACT</div>
+    <hr class="doc-rule">
+
+    <div class="doc-meta">
+        <div>
+            甲方（客户）：{{ $data['party_a_name'] ?? '' }}<br>
+            地址：{{ $data['party_a_address'] ?? '' }}<br>
+            法定代表人 / 代表：{{ $data['party_a_rep'] ?? '' }}
+        </div>
+        <div class="right">
+            合同编号：{{ $doc->doc_no }}<br>
+            签订日期：{{ $doc->issued_date ?? '' }}<br>
+            乙方：{{ $company->company_name ?? '' }}
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">一、标的及金额</div>
+        <table class="doc-table">
+            <thead>
+                <tr>
+                    <th style="width:36px">序号</th>
+                    <th>产品名称</th>
+                    <th>规格</th>
+                    <th style="width:60px">数量</th>
+                    <th style="width:90px">单价</th>
+                    <th style="width:100px">金额</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse(($data['items'] ?? []) as $i => $it)
+                    <tr>
+                        <td>{{ $i + 1 }}</td>
+                        <td>{{ $it['name'] ?? '' }}</td>
+                        <td>{{ $it['spec'] ?? '' }}</td>
+                        <td>{{ $it['qty'] ?? '' }}</td>
+                        <td>{{ $it['price'] ?? '' }}</td>
+                        <td>{{ $it['amount'] ?? '' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" style="text-align:center;color:#9ca3af">（无明细）</td></tr>
+                @endforelse
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" style="text-align:right">合同总金额（{{ $data['currency'] ?? '¥' }}）</td>
+                    <td>{{ $data['total'] ?? '' }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">二、交货期</div>
+        <div class="remark">{{ $data['delivery_term'] ?? '' }}</div>
+    </div>
+    <div class="section">
+        <div class="section-title">三、付款方式</div>
+        <div class="remark">{{ $data['payment'] ?? '' }}</div>
+    </div>
+    <div class="section">
+        <div class="section-title">四、质量保证</div>
+        <div class="remark">{{ $data['quality'] ?? '' }}</div>
+    </div>
+    <div class="section">
+        <div class="section-title">五、违约责任</div>
+        <div class="remark">{{ $data['breach'] ?? '' }}</div>
+    </div>
+    <div class="section">
+        <div class="section-title">六、争议解决</div>
+        <div class="remark">{{ $data['dispute'] ?? '' }}</div>
+    </div>
+    @if(!empty($data['other_terms']))
+    <div class="section">
+        <div class="section-title">七、其他约定</div>
+        <div class="remark">{{ $data['other_terms'] ?? '' }}</div>
+    </div>
+    @endif
+
+    <div class="sign-grid">
+        <div class="sign-box">
+            <div class="sign-label">甲方（盖章）：{{ $data['party_a_name'] ?? '' }}</div>
+            <div class="sign-line">代表签字：　　　　日期：</div>
+        </div>
+        <div class="sign-box" style="text-align:right">
+            @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="业务专用章">@endif
+            <div class="sign-label" style="text-align:left">乙方（盖章）：{{ $company->company_name ?? '' }}</div>
+            <div class="sign-line">代表签字：　　　　日期：</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

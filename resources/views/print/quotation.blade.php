@@ -1,0 +1,91 @@
+@php $data = $doc->data ?? []; @endphp
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>报价单 {{ $doc->doc_no }}</title>
+    @include('print._styles')
+</head>
+<body>
+<div class="doc-wrap">
+    @include('print._toolbar', ['docNo' => $doc->doc_no])
+    @include('print._letterhead', ['company' => $company])
+
+    <div class="doc-title">报 价 单</div>
+    <div class="doc-subtitle">QUOTATION</div>
+    <hr class="doc-rule">
+
+    <div class="doc-meta">
+        <div>
+            客户：{{ $data['customer_name'] ?? '' }}<br>
+            地址：{{ $data['customer_address'] ?? '' }}<br>
+            联系人 / 电话：{{ $data['contact'] ?? '' }}
+        </div>
+        <div class="right">
+            报价单号：{{ $doc->doc_no }}<br>
+            日期：{{ $doc->issued_date ?? '' }}<br>
+            有效期至：{{ $doc->valid_until ?? '——' }}
+        </div>
+    </div>
+
+    <table class="doc-table">
+        <thead>
+            <tr>
+                <th style="width:36px">序号</th>
+                <th>产品名称</th>
+                <th>规格</th>
+                <th style="width:56px">数量</th>
+                <th style="width:48px">单位</th>
+                <th style="width:80px">单价</th>
+                <th style="width:90px">金额</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse(($data['items'] ?? []) as $i => $it)
+                <tr>
+                    <td>{{ $i + 1 }}</td>
+                    <td>{{ $it['name'] ?? '' }}</td>
+                    <td>{{ $it['spec'] ?? '' }}</td>
+                    <td>{{ $it['qty'] ?? '' }}</td>
+                    <td>{{ $it['unit'] ?? '' }}</td>
+                    <td>{{ $it['price'] ?? '' }}</td>
+                    <td>{{ $it['amount'] ?? '' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="7" style="text-align:center;color:#9ca3af">（无明细）</td></tr>
+            @endforelse
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="6" style="text-align:right">合计金额（{{ $data['currency'] ?? '¥' }}）</td>
+                <td>{{ $data['total'] ?? '' }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="section" style="margin-top:14px">
+        <div class="section-title">付款方式</div>
+        <div class="remark">{{ $data['payment'] ?? '' }}</div>
+    </div>
+
+    @if(!empty($data['remark']))
+    <div class="section">
+        <div class="section-title">备注</div>
+        <div class="remark">{{ $data['remark'] }}</div>
+    </div>
+    @endif
+
+    <div class="sign-grid">
+        <div class="sign-box">
+            <div class="sign-label">客户确认（签字 / 盖章）：</div>
+            <div class="sign-line">日期：</div>
+        </div>
+        <div class="sign-box" style="text-align:right">
+            @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="业务专用章">@endif
+            <div class="sign-label" style="text-align:left">供方：{{ $company->company_name ?? '' }}</div>
+            <div class="sign-line">代表签字：　　　　日期：</div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

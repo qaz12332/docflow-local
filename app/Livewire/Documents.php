@@ -2,12 +2,44 @@
 
 namespace App\Livewire;
 
-class Documents extends ModulePlaceholder
+use App\Models\Document;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Livewire\Component;
+use Livewire\Attributes\Layout;
+
+#[Layout('layouts.app')]
+class Documents extends Component
 {
-    public function mount(): void
+    public string $filterType = '';
+
+    /**
+     * 已开放新建的文件类型（用于顶部入口卡片）。
+     */
+    public function enabledTypes(): Collection
     {
-        $this->title = '文件生成';
-        $this->icon = 'document-plus';
-        $this->description = '自动生成报价单、对账单、送货单、销售合同、产品操作说明书、MSDS 等，支持统一表头模板、自定义字段与一键 PDF 导出。';
+        return collect(config('document_types.types', []))
+            ->filter(fn ($t) => ($t['enabled'] ?? false))
+            ->map(fn ($t, $key) => ['key' => $key, ...$t]);
+    }
+
+    public function delete(int $id): void
+    {
+        Document::findOrFail($id)->delete();
+        session()->flash('notify', '文件已删除');
+    }
+
+    public function render(): View
+    {
+        $query = Document::query()->orderByDesc('created_at');
+        if ($this->filterType) {
+            $query->where('type', $this->filterType);
+        }
+
+        return view('livewire.documents.index', [
+            'enabledTypes' => $this->enabledTypes(),
+            'documents'    => $query->get(),
+            'allTypes'     => config('document_types.types', []),
+        ]);
     }
 }

@@ -1,0 +1,79 @@
+{{-- 基本信息 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">收货信息</h3>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+            <label class="field-label">客户名称</label>
+            <input class="field-input" wire:model="data.customer_name" value="{{ $data['customer_name'] ?? '' }}">
+        </div>
+        <div class="sm:col-span-2">
+            <label class="field-label">收货地址</label>
+            <input class="field-input" wire:model="data.customer_address" value="{{ $data['customer_address'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">收货人</label>
+            <input class="field-input" wire:model="data.receiver" value="{{ $data['receiver'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">电话</label>
+            <input class="field-input" wire:model="data.phone" value="{{ $data['phone'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">承运 / 物流</label>
+            <input class="field-input" wire:model="data.logistics" value="{{ $data['logistics'] ?? '' }}" placeholder="例如：德邦 / 自提">
+        </div>
+        <div>
+            <label class="field-label">出具日期</label>
+            <input type="date" class="field-input" wire:model="issuedDate" value="{{ $issuedDate ?? '' }}">
+        </div>
+    </div>
+</section>
+
+{{-- 交付明细 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">交付明细</h3>
+        <button type="button" wire:click="addItem"
+                class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
+            + 添加产品
+        </button>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                    <th class="px-2 py-2 text-left">产品名称</th>
+                    <th class="px-2 py-2 text-left">规格</th>
+                    <th class="px-2 py-2 text-left">数量</th>
+                    <th class="px-2 py-2 text-left">单位</th>
+                    <th class="px-2 py-2 text-left">备注</th>
+                    <th class="px-2 py-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (($data['items'] ?? []) as $i => $it)
+                    <tr class="border-t border-slate-100 dark:border-slate-700">
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                        <td class="p-1 text-right">
+                            <button type="button" wire:click="removeItem({{ $i }})"
+                                    class="text-rose-400 hover:text-rose-600" title="删除此行">✕</button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{{-- 发货信息 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div>
+        <label class="field-label">发货人</label>
+        <input class="field-input" wire:model="data.shipper" value="{{ $data['shipper'] ?? '' }}">
+    </div>
+</section>

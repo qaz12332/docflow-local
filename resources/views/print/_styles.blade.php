@@ -1,0 +1,67 @@
+<style>
+    @page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; padding: 0;
+        font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+        color: #1f2937; font-size: 12px; line-height: 1.6;
+    }
+    .doc-wrap { max-width: 210mm; margin: 0 auto; }
+
+    /* 屏幕工具栏（打印时隐藏） */
+    .print-toolbar {
+        position: sticky; top: 0; z-index: 10;
+        background: #ffffff; border-bottom: 1px solid #e5e7eb;
+        padding: 10px 14mm; display: flex; justify-content: space-between; align-items: center;
+    }
+    .tb-btn {
+        display: inline-block; text-decoration: none; font-size: 13px;
+        padding: 7px 14px; border-radius: 8px; border: 1px solid #d1d5db;
+        color: #374151; background: #f9fafb; cursor: pointer;
+    }
+    .tb-btn:hover { background: #f3f4f6; }
+    .tb-primary { background: #2451eb; border-color: #2451eb; color: #fff; }
+    .tb-primary:hover { background: #1d3fd8; }
+    .tb-title { font-weight: 700; color: #111827; margin-left: 12px; }
+
+    /* 表头 */
+    .doc-header { display: flex; align-items: center; gap: 14px; padding: 6px 0 10px; }
+    .doc-logo img { height: 46px; object-fit: contain; }
+    .doc-company-name { font-size: 18px; font-weight: 800; color: #111827; }
+    .doc-company-en { font-size: 11px; color: #6b7280; letter-spacing: .5px; }
+    .doc-contact { margin-top: 4px; font-size: 10.5px; color: #4b5563; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+    .doc-title { text-align: center; font-size: 24px; font-weight: 800; letter-spacing: 4px; margin: 10px 0 4px; color: #111827; }
+    .doc-subtitle { text-align: center; font-size: 11px; color: #9ca3af; letter-spacing: 2px; margin-bottom: 8px; }
+    .doc-rule { height: 3px; background: linear-gradient(90deg, #2451eb, #6088fa); border: 0; margin: 6px 0 14px; border-radius: 2px; }
+
+    .doc-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 12px; }
+    .doc-meta .right { text-align: right; }
+    .doc-meta div span, .doc-meta div { line-height: 1.9; }
+
+    .section { margin-bottom: 14px; }
+    .section-title { font-weight: 700; color: #2451eb; border-left: 4px solid #2451eb; padding-left: 8px; margin-bottom: 8px; font-size: 13px; }
+
+    table.doc-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    table.doc-table th { background: #2451eb; color: #fff; padding: 7px 8px; text-align: left; font-weight: 600; }
+    table.doc-table td { border: 1px solid #d1d5db; padding: 6px 8px; vertical-align: top; }
+    table.doc-table tfoot td { font-weight: 700; background: #eff5ff; }
+
+    .total-row { display: flex; justify-content: flex-end; gap: 30px; margin-top: 10px; font-size: 13px; }
+    .total-row .amount { font-weight: 800; color: #2451eb; font-size: 16px; }
+
+    .remark { font-size: 11.5px; color: #4b5563; white-space: pre-wrap; }
+
+    .sign-grid { display: flex; justify-content: space-between; margin-top: 34px; gap: 30px; }
+    .sign-box { flex: 1; }
+    .sign-label { font-size: 12px; color: #374151; margin-bottom: 34px; min-height: 20px; }
+    .sign-line { border-top: 1px solid #374151; padding-top: 4px; font-size: 11px; color: #6b7280; }
+
+    .stamp { height: 110px; opacity: .92; margin-bottom: 4px; }
+
+    @media print {
+        .no-print { display: none !important; }
+        .print-toolbar { display: none !important; }
+        @page { margin: 14mm; }
+    }
+</style>
