@@ -1,0 +1,24 @@
+# 用法：镜像已由 CI 自动构建并推到 GHCR，直接拉取运行，无需本地构建。
+#   docker compose -f docker-compose.pull.yml up -d
+# 镜像地址：ghcr.io/qaz12332/docflow-local:latest
+# 若仓库为私有，先登录：docker login ghcr.io  （用户名=GitHub 用户名，密码=有 read:packages 权限的 Token）
+services:
+  app:
+    image: ghcr.io/qaz12332/docflow-local:latest
+    container_name: u-plating-docflow
+    ports:
+      - "8080:80"
+    environment:
+      APP_URL: "http://localhost:8080"
+    volumes:
+      # 持久化 SQLite 数据库
+      - db-data:/var/www/html/database
+      # 持久化上传文件 / 字体缓存 / 日志
+      - storage-data:/var/www/html/storage
+      # 可选：用自定义 .env 覆盖（取消注释并创建 ./deploy/.env）
+      # - ./deploy/.env:/var/www/html/.env:ro
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  storage-data:
