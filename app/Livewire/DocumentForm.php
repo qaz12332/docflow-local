@@ -23,6 +23,9 @@ class DocumentForm extends Component
     public ?string $validUntil = null;
     public array $data = [];
 
+    // 打印微调设置（纸张尺寸 / 页边距 / 页眉样式 / 联系项 / 自定义标语），随文档 data.print 持久化
+    public array $printSettings = [];
+
     // 关联客户（从客户库选择后自动带出信息并写入 documents.customer_id）
     public $selectedCustomerId = '';
 
@@ -42,6 +45,7 @@ class DocumentForm extends Component
             $this->data = $doc->data ?? [];
             $this->selectedCustomerId = $doc->customer_id ?: '';
             $this->selectedOrderId = $doc->order_id ?: '';
+            $this->initPrintSettings();
             return;
         }
 
@@ -121,6 +125,21 @@ class DocumentForm extends Component
             ],
             default => ['items' => [['name' => '']]],
         };
+        $this->initPrintSettings();
+    }
+
+    /**
+     * 初始化打印微调默认值，并与已有文档的 data.print 合并。
+     */
+    protected function initPrintSettings(): void
+    {
+        $this->printSettings = array_merge([
+            'paper_size'    => 'A4',
+            'margin'        => 'standard',
+            'header_style'  => 'standard',
+            'header_fields' => ['address', 'phone', 'tax', 'bank', 'account'],
+            'header_note'   => '',
+        ], $this->data['print'] ?? []);
     }
 
     /**
@@ -300,6 +319,7 @@ class DocumentForm extends Component
     protected function persist(): Document
     {
         $this->computeTotals();
+        $this->data['print'] = $this->printSettings;
 
         $docNo = $this->docNo ?: $this->generateDocNo();
         $meta = config("document_types.types.{$this->type}", []);

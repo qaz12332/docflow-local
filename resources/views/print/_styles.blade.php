@@ -1,28 +1,29 @@
+@php
+$__print = ($doc->data['print'] ?? []);
+$__paper = strtoupper((string) ($__print['paper_size'] ?? 'A4'));
+$__marginKey = $__print['margin'] ?? 'standard';
+$__marginMap = ['standard' => '14mm 14mm 16mm 14mm', 'narrow' => '10mm', 'wide' => '18mm'];
+$__pageMargin = $__marginMap[$__marginKey] ?? $__marginMap['standard'];
+$__sizeMap = ['A4' => 'A4', 'A5' => 'A5', 'LETTER' => 'Letter'];
+$__pageSize = $__sizeMap[$__paper] ?? 'A4';
+$__wrapMap = ['A4' => '210mm', 'A5' => '148mm', 'LETTER' => '216mm'];
+$__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
+@endphp
 <style>
-    @page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+    @page { size: {{ $__pageSize }}; margin: {{ $__pageMargin }}; }
     * { box-sizing: border-box; }
     html, body {
         margin: 0; padding: 0;
         font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
         color: #1f2937; font-size: 12px; line-height: 1.6;
     }
-    .doc-wrap { max-width: 210mm; margin: 0 auto; }
+    .doc-wrap { max-width: {{ $__wrapWidth }}; margin: 0 auto; background: #ffffff; }
 
-    /* 屏幕工具栏（打印时隐藏） */
-    .print-toolbar {
-        position: sticky; top: 0; z-index: 10;
-        background: #ffffff; border-bottom: 1px solid #e5e7eb;
-        padding: 10px 14mm; display: flex; justify-content: space-between; align-items: center;
+    /* 屏幕预览：让纸张像一张纸浮在浅灰背景上，便于直观感知所选纸张尺寸 */
+    @media screen {
+        body { background: #eef1f6; }
+        .doc-wrap { box-shadow: 0 8px 30px rgba(15, 23, 42, .10); margin: 22px auto 40px; min-height: 60vh; }
     }
-    .tb-btn {
-        display: inline-block; text-decoration: none; font-size: 13px;
-        padding: 7px 14px; border-radius: 8px; border: 1px solid #d1d5db;
-        color: #374151; background: #f9fafb; cursor: pointer;
-    }
-    .tb-btn:hover { background: #f3f4f6; }
-    .tb-primary { background: #2451eb; border-color: #2451eb; color: #fff; }
-    .tb-primary:hover { background: #1d3fd8; }
-    .tb-title { font-weight: 700; color: #111827; margin-left: 12px; }
 
     /* 表头 */
     .doc-header { display: flex; align-items: center; gap: 14px; padding: 6px 0 10px; }
@@ -30,6 +31,8 @@
     .doc-company-name { font-size: 18px; font-weight: 800; color: #111827; }
     .doc-company-en { font-size: 11px; color: #6b7280; letter-spacing: .5px; }
     .doc-contact { margin-top: 4px; font-size: 10.5px; color: #4b5563; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+    /* 自定义页眉标语（可选，显示在信头与文档标题之间） */
+    .doc-header-note { text-align: center; font-size: 10.5px; color: #6b7280; letter-spacing: 1px; margin: 2px 0 12px; }
 
     .doc-title { text-align: center; font-size: 24px; font-weight: 800; letter-spacing: 4px; margin: 10px 0 4px; color: #111827; }
     .doc-subtitle { text-align: center; font-size: 11px; color: #9ca3af; letter-spacing: 2px; margin-bottom: 8px; }
@@ -84,7 +87,7 @@
     @media print {
         .no-print { display: none !important; }
         .print-toolbar { display: none !important; }
-        @page { margin: 14mm; }
+        /* @page 的 size/margin 由顶部动态规则统一控制，此处不再覆盖 */
 
         /* 强制浅色：若页面以深色模式进入打印，确保白底黑字、可读 */
         html.dark, html.dark body, html.dark .doc-wrap { background: #ffffff !important; color: #1f2937 !important; }
@@ -94,7 +97,8 @@
         html.dark .doc-meta,
         html.dark .section-title { color: #111827 !important; }
         html.dark .doc-contact,
-        html.dark .doc-company-en { color: #4b5563 !important; }
+        html.dark .doc-company-en,
+        html.dark .doc-header-note { color: #4b5563 !important; }
         html.dark table.doc-table td { color: #1f2937 !important; border-color: #d1d5db !important; }
         html.dark table.doc-table tfoot td { background: #eff5ff !important; }
 
