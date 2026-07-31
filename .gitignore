@@ -34,6 +34,9 @@ Thumbs.db
 # 开发服务器日志
 /storage/serve.log
 
+# 数据备份（本地生成，不纳入版本控制）
+/storage/backups/
+
 # 调试脚本（不应提交）
 /diag.php
 /status.php

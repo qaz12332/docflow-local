@@ -23,6 +23,10 @@ class Settings extends Component
 
     public bool $saved = false;
 
+    /** @var array<int, array{file:string,size:int,time:int}> */
+    public array $backups = [];
+    public bool $backupDone = false;
+
     protected function rules(): array
     {
         return [
@@ -50,6 +54,8 @@ class Settings extends Component
         $this->email        = $this->setting->email;
         $this->bank_name    = $this->setting->bank_name;
         $this->bank_account = $this->setting->bank_account;
+
+        $this->refreshBackups();
     }
 
     public function save(): void
@@ -73,6 +79,115 @@ class Settings extends Component
 
         $this->saved = true;
         $this->dispatch('notify', message: '公司信息已保存');
+    }
+
+    /**
+     * 立即备份本地数据库到 storage/backups/，并保留最近 20 份。
+     */
+    public function createBackup(): void
+    {
+        $src = database_path('database.sqlite');
+        if (! is_file($src)) {
+            $this->dispatch('notify', message: '未找到数据库文件，无法备份', type: 'error');
+
+            return;
+        }
+
+        $dir = storage_path('backups');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $dest = $dir.'/backup_'.now()->format('Ymd_His').'.sqlite';
+        copy($src, $dest);
+
+        $this->pruneBackups();
+        $this->refreshBackups();
+        $this->backupDone = true;
+        $this->dispatch('notify', message: '备份已创建：'.basename($dest));
+    }
+
+    /**
+     * 下载指定备份文件（basename 防目录穿越）。
+     */
+    public function downloadBackup(string $file)
+    {
+        $file = basename($file);
+        $path = storage_path('backups/'.$file);
+        if (! is_file($path)) {
+            abort(404);
+        }
+
+        return response()->download($path, $file);
+    }
+
+    /**
+     * 删除指定备份文件（basename 防目录穿越）。
+     */
+    public function deleteBackup(string $file): void
+    {
+        $file = basename($file);
+        $path = storage_path('backups/'.$file);
+        if (is_file($path)) {
+            unlink($path);
+        }
+        $this->refreshBackups();
+        $this->dispatch('notify', message: '已删除备份：'.$file);
+    }
+
+    /**
+     * 扫描备份目录，按时间倒序填充 $backups 列表。
+     */
+    protected function refreshBackups(): void
+    {
+        $dir = storage_path('backups');
+        $this->backups = [];
+        if (! is_dir($dir)) {
+            return;
+        }
+
+        $items = [];
+        foreach (scandir($dir) ?: [] as $f) {
+            if (! str_ends_with($f, '.sqlite')) {
+                continue;
+            }
+            $p = $dir.'/'.$f;
+            if (! is_file($p)) {
+                continue;
+            }
+            $items[] = ['file' => $f, 'size' => filesize($p), 'time' => filemtime($p)];
+        }
+
+        usort($items, fn ($a, $b) => $b['time'] <=> $a['time']);
+        $this->backups = $items;
+    }
+
+    /**
+     * 仅保留最近 20 份备份，超出删除最旧者。
+     */
+    protected function pruneBackups(): void
+    {
+        $dir = storage_path('backups');
+        if (! is_dir($dir)) {
+            return;
+        }
+
+        $paths = [];
+        foreach (scandir($dir) ?: [] as $f) {
+            if (! str_ends_with($f, '.sqlite')) {
+                continue;
+            }
+            $p = $dir.'/'.$f;
+            if (is_file($p)) {
+                $paths[] = $p;
+            }
+        }
+
+        usort($paths, fn ($a, $b) => filemtime($a) <=> filemtime($b)); // 最旧在前
+        $max = 20;
+        while (count($paths) > $max) {
+            @unlink(array_shift($paths));
+        }
     }
 
     public function render()
