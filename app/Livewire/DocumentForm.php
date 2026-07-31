@@ -33,6 +33,9 @@ class DocumentForm extends Component
     // 关联订单（销售类文档：报价/送货/合同，选中后带出客户 + 明细）
     public $selectedOrderId = '';
 
+    // 关联产品（说明书/SDS：选中后自动带出产品代码到文件编号、以及产品名称）
+    public $selectedProductId = '';
+
     public function mount(?string $type = null, ?int $id = null): void
     {
         if ($id) {
@@ -307,6 +310,27 @@ class DocumentForm extends Component
         }
         if (! empty($items)) {
             $this->data['items'] = $items;
+        }
+    }
+
+    /**
+     * 选择产品后（说明书/SDS）：把产品代码自动带出到「文件编号（产品代码）」框（即 doc_no），
+     * 并自动带出产品名称（中文）。产品英文名维持手填（产品主数据暂无英文名段）。
+     * 选产品不会清空已有明细/其它内容。
+     */
+    public function updatedSelectedProductId($value): void
+    {
+        if (! $value) {
+            return;
+        }
+        $p = Product::find($value);
+        if (! $p) {
+            return;
+        }
+
+        $this->docNo = $p->code ?? '';
+        if (array_key_exists('prod_cn', $this->data)) {
+            $this->data['prod_cn'] = $p->name ?? '';
         }
     }
 

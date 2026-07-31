@@ -2,6 +2,15 @@
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
     <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">文档信息</h3>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="sm:col-span-2 lg:col-span-4">
+            <label class="field-label">选择产品（自动带出编号与名称，留空可手填）</label>
+            <select class="field-input" wire:model="selectedProductId">
+                <option value="">— 手动输入 / 不在产品库 —</option>
+                @foreach ($productOptions as $p)
+                    <option value="{{ $p->id }}" @selected($selectedProductId == $p->id)>{{ $p->name }}@if($p->code)（{{ $p->code }}）@endif</option>
+                @endforeach
+            </select>
+        </div>
         <div>
             <label class="field-label">文件编号（产品代码）</label>
             <input class="field-input" wire:model="docNo" value="{{ $docNo ?? '' }}" placeholder="如 PDS-NiP66-001">
