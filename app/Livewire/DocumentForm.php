@@ -101,6 +101,14 @@ class DocumentForm extends Component
                 'regulatory' => "（法规资料，逐条列出）",
                 'references' => "（参考文献）",
             ],
+            'purchase' => [
+                'doc_date'       => now()->format('Y-m-d'),
+                'delivery_date'  => '',
+                'payment_terms'  => '（付款条件：如月结 30 天 / 货到付款）',
+                'supplier_name' => '', 'supplier_address' => '', 'supplier_contact' => '', 'supplier_phone' => '',
+                'remark' => '',
+                'items' => [$this->blankItem('purchase')],
+            ],
             default => ['items' => [['name' => '']]],
         };
     }
@@ -118,11 +126,13 @@ class DocumentForm extends Component
             'msds_items'          => ['item' => '', 'content' => ''],
             'components'          => ['name' => '', 'syn' => '', 'conc' => '', 'cas' => ''],
             'physchem'            => ['item' => '', 'value' => ''],
+            'purchase'           => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'remark' => ''],
             default => match ($this->type) {
                 'quotation' => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => ''],
                 'delivery'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'remark' => ''],
                 'contract'  => ['name' => '', 'spec' => '', 'qty' => '', 'price' => '', 'amount' => ''],
                 'statement' => ['order_date' => '', 'name' => '', 'order_no' => '', 'ship_date' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'due_date' => '', 'remark' => ''],
+                'purchase'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'remark' => ''],
                 default     => ['name' => ''],
             },
         };
@@ -154,7 +164,7 @@ class DocumentForm extends Component
     {
         $type = $this->type;
 
-        if (in_array($type, ['quotation', 'contract', 'statement'])) {
+        if (in_array($type, ['quotation', 'contract', 'statement', 'purchase'])) {
             $total = 0;
             $items = $this->data['items'] ?? [];
             foreach ($items as $i => $it) {

@@ -1,0 +1,115 @@
+<div>
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <a href="{{ route('orders.index') }}" class="text-sm text-slate-400 hover:text-brand-500">← 订单跟进</a>
+            <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $orderId ? '编辑订单' : '新增订单' }}</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">订单号：{{ $order_no ?: '保存后自动生成' }}</p>
+        </div>
+    </div>
+
+    <form wire:submit.prevent="save" class="space-y-6">
+        {{-- 基本信息 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">订单信息</h3>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                    <label class="field-label">订单类型</label>
+                    <select class="field-input" wire:model="type">
+                        <option value="sale" {{ $type == 'sale' ? 'selected' : '' }}>销售订单</option>
+                        <option value="purchase" {{ $type == 'purchase' ? 'selected' : '' }}>采购订单</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">订单状态</label>
+                    <select class="field-input" wire:model="status">
+                        <option value="draft" {{ $status == 'draft' ? 'selected' : '' }}>草稿</option>
+                        <option value="shipped" {{ $status == 'shipped' ? 'selected' : '' }}>已发货</option>
+                        <option value="reconciled" {{ $status == 'reconciled' ? 'selected' : '' }}>已对账</option>
+                        <option value="settled" {{ $status == 'settled' ? 'selected' : '' }}>已结款</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">客户</label>
+                    <select class="field-input" wire:model="customer_id">
+                        <option value="">（无 / 供应商）</option>
+                        @foreach ($customers as $c)
+                            <option value="{{ $c->id }}" {{ $customer_id == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">下单日期</label>
+                    <input type="date" class="field-input" wire:model="order_date" value="{{ $order_date }}">
+                </div>
+                <div>
+                    <label class="field-label">交货日期</label>
+                    <input type="date" class="field-input" wire:model="delivery_date" value="{{ $delivery_date }}">
+                </div>
+                <div>
+                    <label class="field-label">订单号（可留空自动生成）</label>
+                    <input class="field-input" wire:model="order_no" value="{{ $order_no }}" placeholder="如 XS-2026-0001">
+                </div>
+            </div>
+        </section>
+
+        {{-- 明细 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="mb-4 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">订单明细</h3>
+                <button type="button" wire:click="addItem"
+                        class="magnetic rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                    + 添加行
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+                        <tr>
+                            <th class="px-2 py-2">产品名称</th>
+                            <th class="px-2 py-2">规格</th>
+                            <th class="px-2 py-2">数量</th>
+                            <th class="px-2 py-2">单位</th>
+                            <th class="px-2 py-2">单价</th>
+                            <th class="px-2 py-2">小计</th>
+                            <th class="px-2 py-2">备注</th>
+                            <th class="px-2 py-2"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($items as $i => $it)
+                            <tr class="align-top border-t border-slate-100 dark:border-slate-700">
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.product_name" value="{{ $it['product_name'] ?? '' }}"></td>
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}" inputmode="decimal"></td>
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.unit_price" value="{{ $it['unit_price'] ?? '' }}" inputmode="decimal"></td>
+                                <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" value="{{ $it['subtotal'] ?? '0.00' }}" readonly></td>
+                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                                <td class="p-1 text-right">
+                                    <button type="button" wire:click="removeItem({{ $i }})" class="text-rose-500 hover:text-rose-600">删除</button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-3 text-right text-sm text-slate-500 dark:text-slate-400">
+                合计金额：<span class="text-base font-bold text-slate-900 dark:text-white">¥{{ $total_amount_display }}</span>
+            </div>
+        </section>
+
+        <section>
+            <label class="field-label">备注</label>
+            <textarea rows="3" class="field-input" wire:model="remark">{{ $remark }}</textarea>
+        </section>
+
+        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+            <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+                保存
+            </button>
+            <a href="{{ route('orders.index') }}" class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">
+                取消
+            </a>
+        </div>
+    </form>
+</div>

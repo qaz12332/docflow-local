@@ -3,6 +3,11 @@
 namespace App\Livewire;
 
 use App\Models\CompanySetting;
+use App\Models\Customer;
+use App\Models\Document;
+use App\Models\Order;
+use App\Models\PurchaseRecord;
+use App\Models\SalesRecord;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -16,11 +21,11 @@ class Dashboard extends Component
         $modules = [
             [
                 'route' => 'documents.index', 'label' => '文件生成', 'icon' => 'document-plus',
-                'desc' => '报价单 · 送货单 · 合同 · MSDS · 说明书', 'color' => 'from-blue-500 to-indigo-600',
+                'desc' => '报价单 · 送货单 · 合同 · MSDS · 说明书 · 对账单 · 采购订单', 'color' => 'from-blue-500 to-indigo-600',
             ],
             [
                 'route' => 'customers.index', 'label' => '客户管理', 'icon' => 'user-group',
-                'desc' => '客户档案 · 分级标签 · 往来记录', 'color' => 'from-emerald-500 to-teal-600',
+                'desc' => '客户档案 · 分类分级 · 往来记录', 'color' => 'from-emerald-500 to-teal-600',
             ],
             [
                 'route' => 'orders.index', 'label' => '订单跟进', 'icon' => 'queue-list',
@@ -32,10 +37,26 @@ class Dashboard extends Component
             ],
             [
                 'route' => 'files.index', 'label' => '文件资源', 'icon' => 'folder-open',
-                'desc' => '分类存储 · 版本管理 · 检索', 'color' => 'from-violet-500 to-purple-600',
+                'desc' => '分类存储 · 关键词检索 · 预览', 'color' => 'from-violet-500 to-purple-600',
             ],
         ];
 
-        return view('livewire.dashboard', compact('company', 'modules'));
+        $stats = [
+            'customers' => Customer::count(),
+            'orders' => Order::count(),
+            'ordersPending' => Order::where('status', '!=', Order::STATUS_SETTLED)->count(),
+            'documents' => Document::count(),
+            'income' => (float) SalesRecord::sum('amount'),
+            'cost' => (float) PurchaseRecord::sum('total'),
+        ];
+        $stats['profit'] = $stats['income'] - $stats['cost'];
+
+        $pendingOrders = Order::with('customer')
+            ->where('status', '!=', Order::STATUS_SETTLED)
+            ->orderByDesc('id')
+            ->limit(6)
+            ->get();
+
+        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders'));
     }
 }

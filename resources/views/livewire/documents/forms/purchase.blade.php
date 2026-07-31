@@ -1,0 +1,89 @@
+@php $data = $data ?? []; @endphp
+
+<div class="space-y-8">
+    {{-- 基本信息 --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">采购信息</h3>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+                <label class="field-label">下单日期</label>
+                <input type="date" class="field-input" wire:model="data.doc_date" value="{{ $data['doc_date'] ?? '' }}">
+            </div>
+            <div>
+                <label class="field-label">交货日期</label>
+                <input type="date" class="field-input" wire:model="data.delivery_date" value="{{ $data['delivery_date'] ?? '' }}">
+            </div>
+            <div>
+                <label class="field-label">付款条件</label>
+                <input class="field-input" wire:model="data.payment_terms" value="{{ $data['payment_terms'] ?? '' }}">
+            </div>
+            <div>
+                <label class="field-label">供应商名称</label>
+                <input class="field-input" wire:model="data.supplier_name" value="{{ $data['supplier_name'] ?? '' }}">
+            </div>
+            <div>
+                <label class="field-label">联系人</label>
+                <input class="field-input" wire:model="data.supplier_contact" value="{{ $data['supplier_contact'] ?? '' }}">
+            </div>
+            <div>
+                <label class="field-label">联系电话</label>
+                <input class="field-input" wire:model="data.supplier_phone" value="{{ $data['supplier_phone'] ?? '' }}">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+                <label class="field-label">供应商地址</label>
+                <input class="field-input" wire:model="data.supplier_address" value="{{ $data['supplier_address'] ?? '' }}">
+            </div>
+        </div>
+    </section>
+
+    {{-- 采购明细 --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="mb-4 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">采购明细</h3>
+            <button type="button" wire:click="addItem('items')"
+                    class="magnetic rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                + 添加行
+            </button>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+                    <tr>
+                        <th class="px-2 py-2">品名</th>
+                        <th class="px-2 py-2">规格</th>
+                        <th class="px-2 py-2">数量</th>
+                        <th class="px-2 py-2">单位</th>
+                        <th class="px-2 py-2">单价</th>
+                        <th class="px-2 py-2">金额</th>
+                        <th class="px-2 py-2">备注</th>
+                        <th class="px-2 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($data['items'] ?? [] as $i => $it)
+                        <tr class="align-top border-t border-slate-100 dark:border-slate-700">
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
+                            <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
+                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                            <td class="p-1 text-right">
+                                <button type="button" wire:click="removeItem('items', {{ $i }})"
+                                        class="text-rose-500 hover:text-rose-600">删除</button>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- 备注 --}}
+    <section>
+        <label class="field-label">备注</label>
+        <textarea rows="3" class="field-input" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
+    </section>
+</div>

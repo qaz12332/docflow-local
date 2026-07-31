@@ -2,12 +2,47 @@
 
 namespace App\Livewire;
 
-class Files extends ModulePlaceholder
+use App\Models\Document;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('layouts.app')]
+class Files extends Component
 {
-    public function mount(): void
+    use WithPagination;
+
+    public string $search = '';
+    public string $filterType = '';
+
+    public function updatingSearch(): void
     {
-        $this->title = '文件资源';
-        $this->icon = 'folder-open';
-        $this->description = '按类型、日期、客户等维度分类存储与检索文件，提供版本管理与历史记录，基础权限控制保障敏感文件安全。';
+        $this->resetPage();
+    }
+
+    public function updatingFilterType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function render(): View
+    {
+        $query = Document::query();
+
+        if ($this->search !== '') {
+            $query->where(function ($q) {
+                $q->where('doc_no', 'like', "%{$this->search}%")
+                    ->orWhere('title', 'like', "%{$this->search}%");
+            });
+        }
+        if ($this->filterType !== '') {
+            $query->where('type', $this->filterType);
+        }
+
+        $docs = $query->orderByDesc('id')->paginate(18);
+        $allTypes = config('document_types.types', []);
+
+        return view('livewire.files.index', compact('docs', 'allTypes'));
     }
 }

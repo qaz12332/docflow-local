@@ -27,6 +27,37 @@
         </div>
     </section>
 
+    {{-- 数据概览 --}}
+    <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-sm text-slate-500 dark:text-slate-400">客户 / 订单</div>
+            <div class="mt-1 flex items-baseline gap-2">
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['customers'] }}</span>
+                <span class="text-sm text-slate-400">/</span>
+                <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['orders'] }}</span>
+            </div>
+            <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }} 笔待结款</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-sm text-slate-500 dark:text-slate-400">文件总数</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['documents'] }}</div>
+            <div class="mt-1 text-xs text-slate-400">各类业务单据</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-sm text-slate-500 dark:text-slate-400">收入 / 成本</div>
+            <div class="mt-1 flex items-baseline gap-2 text-lg font-bold">
+                <span class="text-emerald-600 dark:text-emerald-400">¥{{ number_format($stats['income'],0) }}</span>
+                <span class="text-sm text-slate-400">/</span>
+                <span class="text-rose-600 dark:text-rose-400">¥{{ number_format($stats['cost'],0) }}</span>
+            </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-sm text-slate-500 dark:text-slate-400">毛利</div>
+            <div class="mt-1 text-2xl font-bold {{ $stats['profit'] >= 0 ? 'text-brand-600 dark:text-brand-400' : 'text-rose-600' }}">¥{{ number_format($stats['profit'],0) }}</div>
+            <div class="mt-1 text-xs text-slate-400">收入 − 成本</div>
+        </div>
+    </section>
+
     {{-- 模块入口 --}}
     <section>
         <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">功能模块</h3>
@@ -53,14 +84,40 @@
         </div>
     </section>
 
+    {{-- 待办提醒 --}}
+    @if ($pendingOrders->isNotEmpty())
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <flux:icon name="bell-alert" class="h-5 w-5 text-amber-500" />
+            订单待办（{{ $pendingOrders->count() }} 笔未结款）
+        </h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40"><tr><th class="px-3 py-2">订单号</th><th class="px-3 py-2">客户</th><th class="px-3 py-2">状态</th><th class="px-3 py-2">金额</th><th class="px-3 py-2"></th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                    @foreach ($pendingOrders as $o)
+                        <tr>
+                            <td class="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
+                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $o->customer->name ?? '—' }}</td>
+                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ \App\Models\Order::statusLabel($o->status) }}</td>
+                            <td class="px-3 py-2 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount,2) }}</td>
+                            <td class="px-3 py-2 text-right"><a href="{{ route('orders.edit', $o->id) }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">处理</a></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+    @endif
+
     {{-- 阶段提示 --}}
     <section class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
         <div class="flex items-start gap-3">
             <flux:icon name="information-circle" class="mt-0.5 h-5 w-5 shrink-0 text-brand-500" />
             <div>
-                <p class="font-medium text-slate-700 dark:text-slate-300">当前为阶段 0：项目脚手架已完成</p>
+                <p class="font-medium text-slate-700 dark:text-slate-300">模块一～五已上线（v{{ config('version.app') }}）</p>
                 <p class="mt-1 leading-relaxed">
-                    各业务模块将在后续阶段逐步实现。下方「系统设置」已可查看与编辑公司表头信息（用于所有生成文件的统一抬头）。
+                    文件自动生成、客户、订单、记账、文件资源五大模块均已可用。下方「系统设置」可查看与编辑公司表头信息（用于所有生成文件的统一抬头）。
                 </p>
             </div>
         </div>
