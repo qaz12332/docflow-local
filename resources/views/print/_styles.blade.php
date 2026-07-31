@@ -36,22 +36,29 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
 
     .doc-title { text-align: center; font-size: 20px; font-weight: 800; letter-spacing: 4px; margin: 6px 0 2px; color: #111827; }
     .doc-subtitle { text-align: center; font-size: 10px; color: #9ca3af; letter-spacing: 2px; margin-bottom: 4px; }
-    .doc-rule { height: 2.5px; background: linear-gradient(90deg, #2451eb, #6088fa); border: 0; margin: 4px 0 10px; border-radius: 2px; }
+    /* 文档主色：沉稳商务深蓝（集中管理，改这里即可全局换色） */
+    :root {
+        --doc-brand: #2b4a6f;        /* 主色：深蓝，沉稳不跳脱 */
+        --doc-brand-2: #6f8bad;      /* 渐变末端，柔和过渡 */
+        --doc-brand-soft: #eaf0f6;   /* 浅色底纹（表尾等） */
+    }
 
-    .doc-meta { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 8px; }
-    .doc-meta .right { text-align: right; }
-    .doc-meta div span, .doc-meta div { line-height: 1.75; }
+    .doc-rule { height: 2.5px; background: linear-gradient(90deg, var(--doc-brand), var(--doc-brand-2)); border: 0; margin: 4px 0 10px; border-radius: 2px; }
+
+    .doc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 30px; font-size: 11px; margin-bottom: 8px; }
+    .doc-meta > div { line-height: 1.7; }
+    .doc-meta .right { text-align: left; }
 
     .section { margin-bottom: 8px; }
-    .section-title { font-weight: 700; color: #2451eb; border-left: 3px solid #2451eb; padding-left: 6px; margin-bottom: 5px; font-size: 12px; }
+    .section-title { font-weight: 700; color: var(--doc-brand); border-left: 3px solid var(--doc-brand); padding-left: 6px; margin-bottom: 5px; font-size: 12px; }
 
     table.doc-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
-    table.doc-table th { background: #2451eb; color: #fff; padding: 5px 6px; text-align: left; font-weight: 600; }
+    table.doc-table th { background: var(--doc-brand); color: #fff; padding: 5px 6px; text-align: left; font-weight: 600; }
     table.doc-table td { border: 1px solid #d1d5db; padding: 4px 6px; vertical-align: top; }
-    table.doc-table tfoot td { font-weight: 700; background: #eff5ff; }
+    table.doc-table tfoot td { font-weight: 700; background: var(--doc-brand-soft); }
 
     .total-row { display: flex; justify-content: flex-end; gap: 24px; margin-top: 6px; font-size: 12px; }
-    .total-row .amount { font-weight: 800; color: #2451eb; font-size: 14px; }
+    .total-row .amount { font-weight: 800; color: var(--doc-brand); font-size: 14px; }
 
     .remark { font-size: 10.5px; color: #4b5563; white-space: pre-wrap; }
 
@@ -71,6 +78,14 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
 
     /* 落款 */
     .doc-issuer { text-align: center; color: #9ca3af; font-size: 10px; letter-spacing: 1px; margin-top: 18px; }
+
+    /* 屏幕预览工具栏（打印时隐藏） */
+    .print-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 4px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; }
+    .tb-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; text-decoration: none; cursor: pointer; }
+    .tb-btn:hover { background: #f1f5f9; }
+    .tb-primary { background: var(--doc-brand); border-color: var(--doc-brand); color: #fff; }
+    .tb-primary:hover { background: #23415e; }
+    .tb-title { font-weight: 700; color: #334155; }
 
     /* 双栏信息块 */
     .dual-meta { display: flex; gap: 14px; font-size: 10.5px; margin: 8px 0; }
@@ -100,7 +115,7 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
         html.dark .company-en,
         html.dark .header-note { color: #4b5563 !important; }
         html.dark table.doc-table td { color: #1f2937 !important; border-color: #d1d5db !important; }
-        html.dark table.doc-table tfoot td { background: #eff5ff !important; }
+        html.dark table.doc-table tfoot td { background: var(--doc-brand-soft) !important; }
 
         /* 保留品牌色条、表头底色、印章与 LOGO 的真实颜色 */
         img,
