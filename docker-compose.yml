@@ -1,0 +1,25 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: u-plating-docflow:latest
+    container_name: u-plating-docflow
+    ports:
+      - "8080:80"
+    environment:
+      # 如需用自定义 .env 覆盖镜像内置配置（如真实 SMTP 发信、固定 APP_KEY），
+      # 推荐改为挂载 ./deploy/.env，见 README「Docker 部署」一节。
+      APP_URL: "http://localhost:8080"
+    volumes:
+      # 持久化 SQLite 数据库
+      - db-data:/var/www/html/database
+      # 持久化上传文件 / 字体缓存 / 日志
+      - storage-data:/var/www/html/storage
+      # 可选：用自定义 .env 覆盖（取消注释并创建 ./deploy/.env）
+      # - ./deploy/.env:/var/www/html/.env:ro
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  storage-data:

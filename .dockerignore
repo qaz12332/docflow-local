@@ -1,0 +1,25 @@
+# 依赖与构建产物（由多阶段构建重新生成）
+/node_modules
+/public/build
+/vendor
+
+# 版本控制与本地配置（注意：.env.example 需保留，Dockerfile 用其生成镜像内置 .env）
+/.git
+/.gitignore
+/.workbuddy
+/.env
+
+# 运行时数据（用卷持久化，不要打进镜像）
+/storage
+/database
+/public/storage
+
+# 测试与日志
+/tests
+/phpunit.xml
+*.log
+/public/hot
+
+# 本地一键启动脚本（容器不需要）
+start.sh
+start.command

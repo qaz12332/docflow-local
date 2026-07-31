@@ -57,3 +57,39 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Docker 部署
+
+本项目提供多阶段 Docker 镜像，方便在其他机器一键部署（SQLite 单机版，无需额外数据库）。镜像内置 `npm run build` 产物与 PHP 生产依赖，启动即用。
+
+### 快速开始
+
+```bash
+docker compose up -d --build
+# 浏览器访问 http://localhost:8080
+```
+
+首次启动会自动执行：数据库迁移、`storage` 软链、预生成邮件 PDF 中文字体缓存（`storage/fonts`，仅首次较慢）。
+
+### 数据持久化
+
+`docker-compose.yml` 已用命名卷保存 `database/`（SQLite）与 `storage/`（上传文件、字体缓存、日志），容器重建不丢数据。
+
+### 自定义配置（发邮件等）
+
+镜像内置默认 `.env`（log 邮件驱动、自动生成 `APP_KEY`），零配置可运行。要配置真实 SMTP 发信或固定 `APP_KEY`，创建 `deploy/.env`（参考 `.env.example` 的 `MAIL_*` 段），并在 compose 中挂载：
+
+```yaml
+volumes:
+  - ./deploy/.env:/var/www/html/.env:ro
+```
+
+### 手动构建 / 运行
+
+```bash
+docker build -t u-plating-docflow .
+docker run -d -p 8080:80 \
+  -v docflow-db:/var/www/html/database \
+  -v docflow-storage:/var/www/html/storage \
+  u-plating-docflow
+```

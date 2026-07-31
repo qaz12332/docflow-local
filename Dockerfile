@@ -1,0 +1,70 @@
+# syntax=docker/dockerfile:1
+
+# ───────────────────────────────────────────────
+# 阶段 1：构建前端资源（Vite / Tailwind / FluxUI）
+# ───────────────────────────────────────────────
+FROM node:22-bookworm-slim AS node_builder
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
+
+# ───────────────────────────────────────────────
+# 阶段 2：安装 PHP 依赖（仅生产依赖）
+# ───────────────────────────────────────────────
+FROM composer:2 AS composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-scripts --no-interaction
+COPY . .
+RUN composer dump-autoload --optimize --no-scripts --no-interaction
+
+# ───────────────────────────────────────────────
+# 阶段 3：运行镜像（Apache + PHP 8.3）
+# ───────────────────────────────────────────────
+FROM php:8.3-apache AS app
+
+# 系统依赖（gd / intl / zip 等扩展所需）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpng-dev libjpeg-dev libfreetype6-dev libicu-dev libzip-dev git unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# PHP 扩展
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
+        pdo_sqlite sqlite3 gd mbstring tokenizer xml curl zip bcmath intl fileinfo opcache
+
+# Apache：开启 rewrite，docroot 指向 public，允许 .htaccess
+RUN a2enmod rewrite \
+    && sed -i 's#DocumentRoot /var/www/html#DocumentRoot /var/www/html/public#' /etc/apache2/sites-available/000-default.conf \
+    && sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf \
+    && echo 'DirectoryIndex index.php' > /etc/apache2/conf-available/zz-directoryindex.conf \
+    && a2enconf zz-directoryindex
+
+WORKDIR /var/www/html
+
+# 应用代码 + 依赖 + 前端资源
+COPY . .
+COPY --from=composer /app/vendor ./vendor
+COPY --from=node_builder /app/public/build ./public/build
+
+# 生产 PHP 配置（字体解析需要较大内存，install 命令内部会再临时提到 1024M）
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'memory_limit=512M\nupload_max_filesize=20M\npost_max_size=24M\n' >> "$PHP_INI_DIR/php.ini"
+
+# 生产 .env（自动生成 APP_KEY，零配置即可运行）
+RUN cp .env.example .env \
+    && sed -i 's#^APP_ENV=.*#APP_ENV=production#' .env \
+    && sed -i 's#^APP_DEBUG=.*#APP_DEBUG=false#' .env \
+    && sed -i 's#^APP_URL=.*#APP_URL=http://localhost:8080#' .env \
+    && php artisan key:generate --force \
+    && php artisan package:discover --ansi \
+    && php artisan route:cache
+
+# 启动脚本：迁移 / 软链 / 字体缓存 / 权限
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
