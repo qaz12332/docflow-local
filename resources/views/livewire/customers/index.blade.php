@@ -4,10 +4,17 @@
             <h2 class="text-2xl font-bold text-slate-900 dark:text-white">客户管理</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">客户档案 · 分类与分级 · 往来记录关联</p>
         </div>
-        <a href="{{ route('customers.create') }}"
-           class="magnetic rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
-            + 新增客户
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <button wire:click="exportCsv" wire:loading.attr="disabled"
+                    class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                <span wire:loading.remove>⬇ 导出 CSV</span>
+                <span wire:loading>导出中…</span>
+            </button>
+            <a href="{{ route('customers.create') }}"
+               class="magnetic rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+                + 新增客户
+            </a>
+        </div>
     </div>
 
     @if (session('notify'))
@@ -19,8 +26,8 @@
     {{-- 筛选 --}}
     <div class="mb-4 flex flex-wrap items-center gap-3">
         <input type="text" wire:model.live="search" placeholder="搜索名称 / 联系人 / 电话 / 编号"
-               class="field-input w-72">
-        <select wire:model.live="filterCategory" class="field-input w-auto py-1.5">
+               class="field-input w-72" wire:loading.class="opacity-60">
+        <select wire:model.live="filterCategory" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部分类</option>
             @foreach ($categories as $cat)
                 <option value="{{ $cat }}">{{ $cat }}</option>
@@ -73,7 +80,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-5 py-10 text-center text-sm text-slate-400">还没有客户，点击右上角新增。</td>
+                            <td colspan="9">
+                                <x-empty-state icon="user-group" cta="{{ ['url' => route('customers.create'), 'label' => '+ 新增客户'] }}">
+                                    还没有客户档案。添加客户后，生成文件时可直接带出抬头与联系方式。
+                                </x-empty-state>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

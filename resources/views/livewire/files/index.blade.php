@@ -7,8 +7,8 @@
     {{-- 检索 --}}
     <div class="mb-5 flex flex-wrap items-center gap-3">
         <input type="text" wire:model.live="search" placeholder="搜索文件编号 / 标题"
-               class="field-input w-72">
-        <select wire:model.live="filterType" class="field-input w-auto py-1.5">
+               class="field-input w-72" wire:loading.class="opacity-60">
+        <select wire:model.live="filterType" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部类型</option>
             @foreach ($allTypes as $key => $t)
                 @if(!empty($t['enabled']))
@@ -16,12 +16,17 @@
                 @endif
             @endforeach
         </select>
-        <select wire:model.live="filterCustomer" class="field-input w-auto py-1.5">
+        <select wire:model.live="filterCustomer" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部客户</option>
             @foreach ($customers as $cust)
                 <option value="{{ $cust->id }}">{{ $cust->name }}</option>
             @endforeach
         </select>
+        <button wire:click="exportCsv" wire:loading.attr="disabled"
+                class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+            <span wire:loading.remove>⬇ 导出</span>
+            <span wire:loading>导出中…</span>
+        </button>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -49,8 +54,10 @@
                 </div>
             </div>
         @empty
-            <div class="col-span-full rounded-2xl border border-dashed border-slate-300 px-5 py-12 text-center text-sm text-slate-400 dark:border-slate-700">
-                没有匹配的文件，去「文件生成」创建吧。
+            <div class="col-span-full">
+                <x-empty-state icon="folder-open">
+                    没有匹配的文件。去「文件生成」创建报价单、合同、送货单等业务单据吧。
+                </x-empty-state>
             </div>
         @endforelse
     </div>

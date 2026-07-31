@@ -26,10 +26,26 @@
         </div>
     </div>
 
+    {{-- 日期范围筛选 --}}
+    <div class="mb-5 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+        <span>日期</span>
+        <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5">
+        <span>至</span>
+        <input type="date" wire:model.live="filterTo" class="field-input w-auto py-1.5">
+        @if($filterFrom || $filterTo)
+            <button wire:click="$set('filterFrom',''); $set('filterTo','')" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">清除筛选</button>
+        @endif
+    </div>
+
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- 销售收入 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">登记销售收入</h3>
+            <h3 class="mb-4 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <span>登记销售收入</span>
+                <button wire:click="exportSalesCsv" wire:loading.attr="disabled" class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                    <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
+                </button>
+            </h3>
             <form wire:submit.prevent="addSale" class="mb-4 space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="field-label">日期</label><input type="date" class="field-input" wire:model="sale_date" value="{{ $sale_date }}"></div>
@@ -60,7 +76,12 @@
 
         {{-- 原料采购 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">登记原料采购</h3>
+            <h3 class="mb-4 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <span>登记原料采购</span>
+                <button wire:click="exportPurchasesCsv" wire:loading.attr="disabled" class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                    <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
+                </button>
+            </h3>
             <form wire:submit.prevent="addPurchase" class="mb-4 space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                     <div><label class="field-label">日期</label><input type="date" class="field-input" wire:model="pur_date" value="{{ $pur_date }}"></div>

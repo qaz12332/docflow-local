@@ -11,6 +11,15 @@
                 @endforeach
             </select>
         </div>
+        <div class="sm:col-span-2">
+            <label class="field-label">关联订单（可选，自动带出甲方与明细）</label>
+            <select class="field-input" wire:model="selectedOrderId">
+                <option value="">— 不关联订单 —</option>
+                @foreach ($saleOrders as $o)
+                    <option value="{{ $o->id }}" @selected($selectedOrderId == $o->id)>{{ $o->order_no }}</option>
+                @endforeach
+            </select>
+        </div>
         <div>
             <label class="field-label">甲方（客户）名称</label>
             <input class="field-input" wire:model="data.party_a_name" value="{{ $data['party_a_name'] ?? '' }}">

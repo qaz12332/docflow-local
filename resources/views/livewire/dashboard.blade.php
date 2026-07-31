@@ -58,6 +58,26 @@
         </div>
     </section>
 
+    {{-- 近 6 月经营趋势 --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">近 6 月经营趋势</h3>
+            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>收入</span>
+                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>成本</span>
+                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-600"></span>毛利</span>
+            </div>
+        </div>
+        <svg viewBox="0 0 320 96" class="mt-3 h-24 w-full" role="img" aria-label="经营趋势图">
+            <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="{{ implode(' ', $trend['income']) }}" />
+            <polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="{{ implode(' ', $trend['cost']) }}" />
+            <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{{ implode(' ', $trend['profit']) }}" />
+        </svg>
+        <div class="mt-2 flex justify-between text-[11px] text-slate-400">
+            @foreach ($trend['labels'] as $l)<span>{{ $l }}</span>@endforeach
+        </div>
+    </section>
+
     {{-- 模块入口 --}}
     <section>
         <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">功能模块</h3>

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\Order;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
@@ -25,6 +26,9 @@ class DocumentForm extends Component
     // 关联客户（从客户库选择后自动带出信息并写入 documents.customer_id）
     public $selectedCustomerId = '';
 
+    // 关联订单（销售类文档：报价/送货/合同，选中后带出客户 + 明细）
+    public $selectedOrderId = '';
+
     public function mount(?string $type = null, ?int $id = null): void
     {
         if ($id) {
@@ -37,6 +41,7 @@ class DocumentForm extends Component
             $this->validUntil = $doc->valid_until?->format('Y-m-d');
             $this->data = $doc->data ?? [];
             $this->selectedCustomerId = $doc->customer_id ?: '';
+            $this->selectedOrderId = $doc->order_id ?: '';
             return;
         }
 
@@ -201,6 +206,52 @@ class DocumentForm extends Component
     }
 
     /**
+     * 选择订单后（仅销售类文档 quotation/delivery/contract）：
+     * 自动带出客户（写入 selectedCustomerId 并触发客户字段填充）与订单明细。
+     */
+    public function updatedSelectedOrderId($value): void
+    {
+        if (! in_array($this->type, ['quotation', 'delivery', 'contract'])) {
+            return;
+        }
+        if (! $value) {
+            return;
+        }
+        $order = Order::with('items')->find($value);
+        if (! $order) {
+            return;
+        }
+
+        $this->selectedCustomerId = $order->customer_id ?: '';
+        $this->updatedSelectedCustomerId($this->selectedCustomerId);
+
+        $items = [];
+        foreach ($order->items as $it) {
+            if ($this->type === 'delivery') {
+                $items[] = [
+                    'name'   => $it->product_name,
+                    'spec'   => $it->spec,
+                    'qty'    => $it->qty,
+                    'unit'   => $it->unit,
+                    'remark' => $it->remark,
+                ];
+            } else {
+                $items[] = [
+                    'name'   => $it->product_name,
+                    'spec'   => $it->spec,
+                    'qty'    => $it->qty,
+                    'unit'   => $it->unit,
+                    'price'  => $it->unit_price,
+                    'amount' => $it->subtotal,
+                ];
+            }
+        }
+        if (! empty($items)) {
+            $this->data['items'] = $items;
+        }
+    }
+
+    /**
      * 自动核算明细金额与合计。
      * - quotation / contract：行金额 = 数量×单价，合计累加。
      * - statement：行金额 = 数量×单价(含税)；本月发生 = 累加；累计应付 = 期初 + 本月发生 - 本月付款；并生成大写金额。
@@ -261,6 +312,7 @@ class DocumentForm extends Component
             'issued_date' => $this->issuedDate,
             'valid_until' => $this->validUntil ?: null,
             'customer_id' => $this->selectedCustomerId ?: null,
+            'order_id'    => $this->selectedOrderId ?: null,
             'data'        => $this->data,
         ];
 
@@ -297,6 +349,7 @@ class DocumentForm extends Component
         return view('livewire.documents.form', [
             'meta'            => $meta,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
+            'saleOrders'      => Order::where('type', Order::TYPE_SALE)->orderByDesc('id')->get(['id', 'order_no', 'customer_id']),
         ]);
     }
 

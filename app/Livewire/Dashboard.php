@@ -57,6 +57,47 @@ class Dashboard extends Component
             ->limit(6)
             ->get();
 
-        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders'));
+        // 近 6 个月经营趋势（收入 / 成本 / 毛利）
+        $labels = [];
+        $incomeSeries = [];
+        $costSeries = [];
+        $profitSeries = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = now()->subMonths($i);
+            $labels[] = $d->format('n月');
+            $inc = (float) SalesRecord::whereYear('record_date', $d->year)->whereMonth('record_date', $d->month)->sum('amount');
+            $cst = (float) PurchaseRecord::whereYear('record_date', $d->year)->whereMonth('record_date', $d->month)->sum('total');
+            $incomeSeries[] = $inc;
+            $costSeries[] = $cst;
+            $profitSeries[] = $inc - $cst;
+        }
+
+        $allVals = array_merge($incomeSeries, $costSeries, $profitSeries);
+        $min = min($allVals) ?: 0;
+        $max = max($allVals) ?: 0;
+        if ($max == $min) { $max = $min + 1; }
+
+        $w = 320; $h = 96; $pad = 8;
+        $pts = function (array $series) use ($w, $h, $pad, $min, $max) {
+            $n = count($series);
+            $stepX = $n > 1 ? ($w - 2 * $pad) / ($n - 1) : 0;
+            $out = [];
+            foreach ($series as $i => $v) {
+                $x = $pad + $i * $stepX;
+                $y = $pad + ($h - 2 * $pad) * (1 - ($v - $min) / ($max - $min));
+                $out[] = round($x, 1) . ',' . round($y, 1);
+            }
+            return $out;
+        };
+
+        $trend = [
+            'labels' => $labels,
+            'income' => $pts($incomeSeries),
+            'cost'   => $pts($costSeries),
+            'profit' => $pts($profitSeries),
+            'lastProfit' => end($profitSeries),
+        ];
+
+        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders', 'trend'));
     }
 }

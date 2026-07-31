@@ -4,10 +4,17 @@
             <h2 class="text-2xl font-bold text-slate-900 dark:text-white">订单跟进</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">草稿 → 已发货 → 已对账 → 已结款 全流程追踪</p>
         </div>
-        <a href="{{ route('orders.create') }}"
-           class="magnetic rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
-            + 新增订单
-        </a>
+        <div class="flex flex-wrap items-center gap-3">
+            <button wire:click="exportCsv" wire:loading.attr="disabled"
+                    class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                <span wire:loading.remove>⬇ 导出 CSV</span>
+                <span wire:loading>导出中…</span>
+            </button>
+            <a href="{{ route('orders.create') }}"
+               class="magnetic rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+                + 新增订单
+            </a>
+        </div>
     </div>
 
     @if (session('notify'))
@@ -37,18 +44,24 @@
     {{-- 筛选 --}}
     <div class="mb-4 flex flex-wrap items-center gap-3">
         <input type="text" wire:model.live="search" placeholder="搜索订单号 / 客户"
-               class="field-input w-64">
-        <select wire:model.live="filterType" class="field-input w-auto py-1.5">
+               class="field-input w-64" wire:loading.class="opacity-60">
+        <select wire:model.live="filterType" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部类型</option>
             <option value="sale">销售订单</option>
             <option value="purchase">采购订单</option>
         </select>
-        <select wire:model.live="filterStatus" class="field-input w-auto py-1.5">
+        <select wire:model.live="filterStatus" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部状态</option>
             @foreach ($statuses as $st)
                 <option value="{{ $st }}">{{ \App\Models\Order::statusLabel($st) }}</option>
             @endforeach
         </select>
+        <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+            <span>日期</span>
+            <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
+            <span>至</span>
+            <input type="date" wire:model.live="filterTo" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
+        </div>
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -99,7 +112,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-400">还没有订单，点击右上角新增。</td>
+                            <td colspan="7">
+                                <x-empty-state icon="queue-list" cta="{{ ['url' => route('orders.create'), 'label' => '+ 新增订单'] }}">
+                                    还没有订单。录入销售 / 采购订单后，可跟踪「发货 → 对账 → 结款」全流程。
+                                </x-empty-state>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

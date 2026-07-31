@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Customer;
+use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Contracts\View\View;
@@ -174,7 +175,10 @@ class OrderForm extends Component
     public function render(): View
     {
         $customers = Customer::orderBy('name')->get();
+        $documents = $this->orderId
+            ? Document::where('order_id', $this->orderId)->orderByDesc('id')->get()
+            : collect();
 
-        return view('livewire.orders.form', compact('customers'));
+        return view('livewire.orders.form', compact('customers', 'documents'));
     }
 }

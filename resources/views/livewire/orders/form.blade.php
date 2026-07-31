@@ -103,6 +103,21 @@
             <textarea rows="3" class="field-input" wire:model="remark">{{ $remark }}</textarea>
         </section>
 
+        @if ($orderId && $documents->isNotEmpty())
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">关联文档（{{ $documents->count() }}）</h3>
+                <div class="flex flex-wrap gap-3">
+                    @foreach ($documents as $doc)
+                        <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
+                           class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 transition hover:border-brand-400 hover:text-brand-700 dark:border-slate-700 dark:text-slate-200 dark:hover:text-brand-300">
+                            <span class="inline-block h-2 w-2 rounded-full bg-brand-500"></span>
+                            <span>{{ $doc->typeLabel() }} · {{ $doc->doc_no }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
             <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 保存

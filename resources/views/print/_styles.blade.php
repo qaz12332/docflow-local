@@ -76,9 +76,33 @@
     .capital { font-weight: 800; color: #111827; }
     .num-cn { font-size: 13px; }
 
+    /* 多页时重要区块不跨页断裂 */
+    .sign-grid, .doc-issuer, .section, .dual-meta, table.doc-table { break-inside: avoid; page-break-inside: avoid; }
+    /* 表头在多页自动重复（thead 默认行为，显式声明以防被覆盖） */
+    table.doc-table thead { display: table-header-group; }
+
     @media print {
         .no-print { display: none !important; }
         .print-toolbar { display: none !important; }
         @page { margin: 14mm; }
+
+        /* 强制浅色：若页面以深色模式进入打印，确保白底黑字、可读 */
+        html.dark, html.dark body, html.dark .doc-wrap { background: #ffffff !important; color: #1f2937 !important; }
+        html.dark .doc-title,
+        html.dark .doc-company-name,
+        html.dark .doc-subtitle,
+        html.dark .doc-meta,
+        html.dark .section-title { color: #111827 !important; }
+        html.dark .doc-contact,
+        html.dark .doc-company-en { color: #4b5563 !important; }
+        html.dark table.doc-table td { color: #1f2937 !important; border-color: #d1d5db !important; }
+        html.dark table.doc-table tfoot td { background: #eff5ff !important; }
+
+        /* 保留品牌色条、表头底色、印章与 LOGO 的真实颜色 */
+        img,
+        .doc-rule,
+        table.doc-table th,
+        .stamp,
+        .doc-logo img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
 </style>

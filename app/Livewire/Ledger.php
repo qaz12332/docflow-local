@@ -7,6 +7,7 @@ use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
+use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -15,6 +16,8 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Ledger extends Component
 {
+    use ExportsCsv;
+
     // 销售收入表单
     public ?string $sale_date = null;
     public ?int $sale_customer_id = null;
@@ -30,6 +33,10 @@ class Ledger extends Component
     public string $pur_unit = '';
     public ?string $pur_price = null;
     public string $pur_remark = '';
+
+    // 日期范围筛选（作用于收入与采购）
+    public string $filterFrom = '';
+    public string $filterTo = '';
 
     public function mount(): void
     {
@@ -114,14 +121,71 @@ class Ledger extends Component
         $rec->delete();
     }
 
+    /**
+     * 把当前日期范围约束应用到查询（record_date 介于 from~to）。
+     */
+    protected function applyDateRange($query): void
+    {
+        if ($this->filterFrom !== '') {
+            $query->where('record_date', '>=', $this->filterFrom);
+        }
+        if ($this->filterTo !== '') {
+            $query->where('record_date', '<=', $this->filterTo);
+        }
+    }
+
+    public function exportSalesCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $query = SalesRecord::query()->with(['customer', 'order']);
+        $this->applyDateRange($query);
+        $rows = $query->orderByDesc('record_date')->orderByDesc('id')->get();
+
+        $headers = ['日期', '客户', '关联订单', '金额', '备注'];
+        $data = $rows->map(fn ($r) => [
+            $r->record_date,
+            $r->customer->name ?? '',
+            $r->order?->order_no ?? '',
+            $r->amount,
+            $r->remark ?? '',
+        ])->all();
+
+        return $this->csvResponse('销售收入_' . date('Ymd') . '.csv', $headers, $data);
+    }
+
+    public function exportPurchasesCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $query = PurchaseRecord::query();
+        $this->applyDateRange($query);
+        $rows = $query->orderByDesc('record_date')->orderByDesc('id')->get();
+
+        $headers = ['日期', '供应商', '品名', '数量', '单位', '单价', '金额', '备注'];
+        $data = $rows->map(fn ($r) => [
+            $r->record_date,
+            $r->supplier ?? '',
+            $r->product_name,
+            $r->qty,
+            $r->unit ?? '',
+            $r->unit_price,
+            $r->total,
+            $r->remark ?? '',
+        ])->all();
+
+        return $this->csvResponse('原料采购_' . date('Ymd') . '.csv', $headers, $data);
+    }
+
     public function render(): View
     {
-        $income = (float) SalesRecord::sum('amount');
-        $cost = (float) PurchaseRecord::sum('total');
+        $salesQuery = SalesRecord::query()->with(['customer', 'order']);
+        $purQuery = PurchaseRecord::query();
+        $this->applyDateRange($salesQuery);
+        $this->applyDateRange($purQuery);
+
+        $income = (float) (clone $salesQuery)->sum('amount');
+        $cost = (float) (clone $purQuery)->sum('total');
         $profit = $income - $cost;
 
-        $sales = SalesRecord::with(['customer', 'order'])->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
-        $purchases = PurchaseRecord::orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
+        $sales = $salesQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
+        $purchases = $purQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $inventories = Inventory::orderBy('product_name')->get();
 
         $customers = Customer::orderBy('name')->get();
