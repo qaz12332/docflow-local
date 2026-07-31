@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\Customer;
+use App\Models\CustomerFile;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\SalesRecord;
@@ -36,8 +37,12 @@ class CustomerShow extends Component
             ->orderByDesc('id')
             ->get();
 
+        $customerFiles = CustomerFile::where('customer_id', $customer->id)
+            ->orderByDesc('id')
+            ->get();
+
         $allTypes = config('document_types.types', []);
 
-        return view('livewire.customers.show', compact('customer', 'documents', 'orders', 'sales', 'allTypes'));
+        return view('livewire.customers.show', compact('customer', 'documents', 'orders', 'sales', 'customerFiles', 'allTypes'));
     }
 }

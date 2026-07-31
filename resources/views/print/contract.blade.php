@@ -70,8 +70,14 @@
     </div>
     <div class="section">
         <div class="doc-sec-title"><span class="t">三、付款方式</span><span class="line"></span></div>
-        <div class="remark">{{ $data['payment'] ?? '' }}</div>
+        <div class="remark">{{ $data['payment'] == 'custom' ? ($data['payment_custom'] ?? '') : match($data['payment'] ?? '') { 'prepay_50' => '预付 50%', 'prepay_100' => '预付 100%（全款到账后发货）', 'monthly_30' => '月结 30 天', default => ($data['payment'] ?? '') } }}</div>
     </div>
+
+    {{-- 法律条款（合并展示） --}}
+    @php $clauses = $data['legal_clauses'] ?? ''; @endphp
+    @if(!empty(trim($clauses)))
+    <div class="section">{!! nl2br(e($clauses)) !!}</div>
+    @else
     <div class="section">
         <div class="doc-sec-title"><span class="t">四、质量保证</span><span class="line"></span></div>
         <div class="remark">{{ $data['quality'] ?? '' }}</div>
@@ -89,6 +95,7 @@
         <div class="doc-sec-title"><span class="t">七、其他约定</span><span class="line"></span></div>
         <div class="remark">{{ $data['other_terms'] ?? '' }}</div>
     </div>
+    @endif
     @endif
 
     <div class="sign-grid">

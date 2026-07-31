@@ -54,11 +54,42 @@ class DocumentForm extends Component
         $this->issuedDate = now()->format('Y-m-d');
         $company = CompanySetting::current();
 
-        // 各类型的默认值
+        // 各类型的默认值（含业务常用预设）
         $this->data = match ($type) {
-            'quotation' => ['currency' => '¥', 'payment' => '', 'remark' => '', 'items' => [$this->blankItem('quotation')]],
-            'delivery'  => ['logistics' => '', 'shipper' => '', 'remark' => '', 'items' => [$this->blankItem('delivery')]],
-            'contract'  => ['currency' => '¥', 'delivery_term' => '', 'payment' => '', 'quality' => '', 'breach' => '', 'dispute' => '', 'other_terms' => '', 'items' => [$this->blankItem('contract')]],
+            'quotation' => [
+                'currency'     => '¥',
+                'payment'      => 'prepay_50',  // 预设：预付50%
+                'payment_custom' => '',          // 自定义付款方式（当 payment=custom 时使用）
+                'remark'       => "1. 以上报价含增值税 13%。\n2. 价格仅限本省交货，外省运费另计。\n3. 本报价单自双方签字/盖章确认后立即生效，有效期为 30 天。\n4. 付款方式见上方条款，逾期未付供方有权暂停发货。",
+                'items'        => [$this->blankItem('quotation')],
+            ],
+            'delivery'  => [
+                'logistics'    => '',
+                'shipper'      => '',
+                'remark'       => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
+                'items'        => [$this->blankItem('delivery')],
+            ],
+            'contract'  => [
+                'currency'      => '¥',
+                'delivery_term' => '',
+                'payment'       => 'prepay_50',
+                'payment_custom'=> '',
+                // 以下为固定法律条款模板（大部分情况无需修改）
+                'legal_clauses' => "一、质量保证\n" .
+                    "1. 供方保证所提供产品符合国家相关标准及双方确认的技术规格。\n" .
+                    "2. 需方应在收到货物后 7 个工作日内书面提出质量异议，逾期视为验收合格。\n\n" .
+                    "二、违约责任\n" .
+                    "1. 需方逾期付款的，每逾期一日按未付金额的 0.05% 支付违约金；逾期超过 30 日，供方有权解除合同并要求赔偿损失。\n" .
+                    "2. 供方逾期交货的，每逾期一日按合同总金额的 0.05% 支付违约金；因不可抗力导致的延期除外。\n\n" .
+                    "三、争议解决\n" .
+                    "1. 本合同履行过程中发生争议的，双方应友好协商解决。\n" .
+                    "2. 协商不成的，任何一方均可向供方所在地人民法院提起诉讼。\n\n" .
+                    "四、其他约定\n" .
+                    "1. 本合同一式两份，供需双方各执一份，具有同等法律效力。\n" .
+                    "2. 本合同自双方签字/盖章之日起生效。\n" .
+                    "3. 未尽事宜由双方另行签订补充协议，补充协议与本合同具有同等效力。",
+                'items'         => [$this->blankItem('contract')],
+            ],
             'statement' => [
                 'period_start' => now()->startOfMonth()->format('Y-m-d'),
                 'period_end'   => now()->endOfMonth()->format('Y-m-d'),
@@ -203,10 +234,13 @@ class DocumentForm extends Component
 
         $maps = [
             'quotation' => ['customer_name' => 'name', 'customer_address' => 'address'],
-            'delivery'  => ['customer_name' => 'name', 'customer_address' => 'address'],
+            'delivery'  => [
+                'customer_name'    => 'name',
+                'customer_address' => fn($c) => $c->shipping_address ?: $c->address,
+            ],
             'statement' => [
                 'customer_name'     => 'name',
-                'customer_address'  => 'address',
+                'customer_address'  => fn($c) => $c->shipping_address ?: $c->address,
                 'customer_contact'  => 'contact_name',
                 'customer_phone'    => 'phone',
             ],
@@ -220,7 +254,8 @@ class DocumentForm extends Component
         $map = $maps[$this->type] ?? [];
         foreach ($map as $dataKey => $custKey) {
             if (array_key_exists($dataKey, $this->data)) {
-                $this->data[$dataKey] = $c->{$custKey} ?? '';
+                $val = is_callable($custKey) ? $custKey($c) : ($c->{$custKey} ?? '');
+                $this->data[$dataKey] = $val;
             }
         }
     }

@@ -35,9 +35,15 @@
                 <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ $customer->credit_limit !== null ? '¥'.number_format($customer->credit_limit,2) : '—' }}</div>
             </div>
             <div class="sm:col-span-2 lg:col-span-4">
-                <div class="field-label">地址</div>
+                <div class="field-label">营业执照地址（注册地址）</div>
                 <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ $customer->address ?? '—' }}</div>
             </div>
+            @if($customer->shipping_address)
+            <div class="sm:col-span-2 lg:col-span-4">
+                <div class="field-label">收货地址</div>
+                <div class="mt-1 text-sm text-brand-600 dark:text-brand-400">{{ $customer->shipping_address }}</div>
+            </div>
+            @endif
             @if($customer->remark)
                 <div class="sm:col-span-2 lg:col-span-4">
                     <div class="field-label">备注</div>
@@ -45,6 +51,54 @@
                 </div>
             @endif
         </div>
+    </section>
+
+    {{-- 开票资料 --}}
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">开票资料</h3>
+        @if($customer->tax_number || $customer->bank_name || $customer->bank_account)
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @if($customer->tax_number)
+            <div>
+                <div class="field-label">统一社会信用代码 / 税号</div>
+                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200 font-mono">{{ $customer->tax_number }}</div>
+            </div>
+            @endif
+            @if($customer->bank_name)
+            <div>
+                <div class="field-label">开户行</div>
+                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ $customer->bank_name }}</div>
+            </div>
+            @endif
+            @if($customer->bank_account)
+            <div class="sm:col-span-2">
+                <div class="field-label">银行账号</div>
+                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200 font-mono">{{ $customer->bank_account }}</div>
+            </div>
+            @endif
+        </div>
+        @else
+        <p class="text-sm text-slate-400">暂无开票资料，可在编辑客户时补充。</p>
+        @endif
+    </section>
+
+    {{-- 证件文件 --}}
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">证件文件（{{ $customerFiles->count() }}）</h3>
+        @forelse($customerFiles as $file)
+        <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 mb-2 dark:border-slate-700 dark:bg-slate-900/50">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="inline-flex shrink-0 items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+                    {{ $file->typeLabel() }}
+                </span>
+                <span class="truncate text-sm text-slate-700 dark:text-slate-200">{{ $file->file_name }}</span>
+                <span class="shrink-0 text-xs text-slate-400">{{ round($file->file_size / 1024, 1) }} KB</span>
+            </div>
+            <a href="{{ $file->url() }}" target="_blank" class="shrink-0 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 / 下载</a>
+        </div>
+        @empty
+        <p class="text-sm text-slate-400">暂无上传的证件文件。可在编辑客户时上传营业执照、开票资料等。</p>
+        @endforelse
     </section>
 
     {{-- 关联文档 --}}

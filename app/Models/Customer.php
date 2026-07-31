@@ -12,6 +12,7 @@ class Customer extends Model
 
     protected $fillable = [
         'code', 'name', 'contact_name', 'phone', 'email', 'address',
+        'tax_number', 'bank_name', 'bank_account', 'shipping_address',
         'category', 'level', 'credit_limit', 'remark',
     ];
 
@@ -32,5 +33,10 @@ class Customer extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(CustomerFile::class);
     }
 }

@@ -97,10 +97,16 @@
     </div>
 </section>
 
-{{-- 发货信息 --}}
+{{-- 发货信息 & 备注 --}}
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-    <div>
-        <label class="field-label">发货人</label>
-        <input class="field-input" wire:model="data.shipper" value="{{ $data['shipper'] ?? '' }}">
+    <div class="space-y-4">
+        <div>
+            <label class="field-label">发货人</label>
+            <input class="field-input" wire:model="data.shipper" value="{{ $data['shipper'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">备注 / 责任说明 <span class="font-normal text-slate-400">（收货验收、责任划分等，可按需修改）</span></label>
+            <textarea class="field-input" rows="4" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
+        </div>
     </div>
 </section>

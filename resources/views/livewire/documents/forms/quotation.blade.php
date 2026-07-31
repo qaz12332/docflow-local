@@ -105,11 +105,33 @@
     <div class="space-y-4">
         <div>
             <label class="field-label">付款方式</label>
-            <textarea class="field-input" rows="2" wire:model="data.payment" placeholder="例如：预付 30%，发货前付清余款">{{ $data['payment'] ?? '' }}</textarea>
+            <div class="flex flex-wrap gap-2 mb-2">
+                @php
+                    $paymentOptions = [
+                        'prepay_50'   => '预付 50%',
+                        'prepay_100'  => '预付 100%（全款）',
+                        'monthly_30'  => '月结 30 天',
+                        'custom'      => '自定义',
+                    ];
+                @endphp
+                @foreach ($paymentOptions as $val => $label)
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition
+                        {{ ($data['payment'] ?? '') == $val
+                            ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
+                            : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-600 dark:text-slate-400' }}">
+                        <input type="radio" wire:model="data.payment" value="{{ $val }}"
+                               class="sr-only">
+                        {{ $label }}
+                    </label>
+                @endforeach
+            </div>
+            @if(($data['payment'] ?? '') == 'custom')
+            <textarea class="field-input" rows="2" wire:model="data.payment_custom" placeholder="输入自定义付款方式...">{{ $data['payment_custom'] ?? '' }}</textarea>
+            @endif
         </div>
         <div>
-            <label class="field-label">备注</label>
-            <textarea class="field-input" rows="2" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
+            <label class="field-label">备注 <span class="font-normal text-slate-400">（含税说明、生效条款等，可按需修改）</span></label>
+            <textarea class="field-input" rows="4" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
         </div>
     </div>
 </section>
