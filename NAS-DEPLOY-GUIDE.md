@@ -169,6 +169,12 @@ docker compose up -d --build
 
 ## 11. 进阶懒人法：直接拉现成镜像（已启用自动构建）
 
+> 📦 **当前最新版本：v0.8.5 已发布。CI 已自动构建好镜像推到 GHCR，直接 `pull` 拉取就是最新版，无需自己构建。**
+> 已部署过的 NAS，只需执行一次更新即可升级：
+> ```bash
+> docker compose -f docker-compose.pull.yml pull && docker compose -f docker-compose.pull.yml up -d
+> ```
+
 项目已配置 **GitHub Actions**：每次代码推到 `main`，GitHub 会自动构建镜像并推到 **GitHub 容器仓库(GHCR)**。你从此**不用再自己构建**。
 
 > 镜像地址：`ghcr.io/qaz12332/docflow-local:latest`（同时支持 x86 和 ARM 架构的 NAS）
