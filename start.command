@@ -88,31 +88,64 @@ else
 fi
 
 if command -v npm >/dev/null 2>&1; then
-  # 安装依赖 + 构建整体套一层超时围栏：最多 240 秒。
-  # 任何网络/权限异常导致卡死都会被终止，随后使用已有资源启动，不让一键启动卡住。
-  echo "🔨 正在安装依赖并构建前端（超时 240 秒将使用已有资源）..."
-  set +e
-  (
-    if [ -f package-lock.json ]; then
-      npm ci --no-audit --no-fund > /tmp/uplating_npm.log 2>&1 || npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
-    else
-      npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
-    fi
-    npm run build > /tmp/uplating_build.log 2>&1
-  ) &
-  NPM_PID=$!
-  for i in $(seq 1 480); do
-    if ! kill -0 "$NPM_PID" 2>/dev/null; then break; fi
-    sleep 0.5
-  done
-  if kill -0 "$NPM_PID" 2>/dev/null; then
-    echo "⏱  依赖安装/构建超过 240 秒，终止并使用已有资源"
-    kill "$NPM_PID" 2>/dev/null; wait "$NPM_PID" 2>/dev/null
-  else
-    wait "$NPM_PID" 2>/dev/null; NC=$?
-    if [ "$NC" -eq 0 ]; then echo "✅ 前端资源已构建"; else echo "⚠️  构建失败：$(tail -n 3 /tmp/uplating_build.log 2>/dev/null)"; fi
+  # 智能判断是否需要构建：node_modules 缺失 / 构建产物缺失 / 配置比产物更新 才构建
+  NEED_BUILD=0
+  if [ ! -d node_modules ]; then
+    NEED_BUILD=1
+  elif [ ! -f public/build/manifest.json ]; then
+    NEED_BUILD=1
+  elif [ package.json -nt public/build ] || [ vite.config.js -nt public/build ]; then
+    NEED_BUILD=1
   fi
-  set -e
+
+  if [ "$NEED_BUILD" -eq 0 ]; then
+    echo "✅ 前端资源已是最新，跳过构建"
+  else
+    # 构建整体套一层 240 秒超时围栏。
+    # 关键：用「哨兵文件」判断完成，而非 kill -0 轮询 PID ——
+    # 子 shell 结束后会变成僵尸进程，kill -0 对僵尸仍返回"存活"，
+    # 会导致循环空等满 240 秒（每次启动都像卡死）。哨兵文件在构建一结束就写入，循环立即跳出。
+    echo "🔨 正在安装依赖并构建前端（超时 240 秒将使用已有资源）..."
+    set +e
+    NPM_DONE="/tmp/uplating_npm_done_$$"
+    rm -f "$NPM_DONE"
+    (
+      if [ ! -d node_modules ]; then
+        if [ -f package-lock.json ]; then
+          npm ci --no-audit --no-fund > /tmp/uplating_npm.log 2>&1 || npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
+        else
+          npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
+        fi
+      fi
+      npm run build > /tmp/uplating_build.log 2>&1
+      echo $? > "$NPM_DONE"
+    ) &
+    NPM_PID=$!
+    # 轮询哨兵文件（最多 240 秒 = 480 次 × 0.5 秒），打点表示仍在构建
+    for i in $(seq 1 480); do
+      if [ -f "$NPM_DONE" ]; then break; fi
+      printf "." 2>/dev/null
+      sleep 0.5
+    done
+    echo ""
+    if [ -f "$NPM_DONE" ]; then
+      BUILD_RC=$(cat "$NPM_DONE" 2>/dev/null)
+      if [ "$BUILD_RC" = "0" ]; then
+        echo "✅ 前端资源已构建"
+      else
+        echo "⚠️  构建失败（使用已有资源）：$(tail -n 3 /tmp/uplating_build.log 2>/dev/null)"
+      fi
+    else
+      # 240 秒仍未完成 → 终止整个构建进程树（npm + vite 子进程），使用已有资源
+      echo "⏱  依赖安装/构建超过 240 秒，终止并使用已有资源"
+      pkill -P "$NPM_PID" 2>/dev/null     # 直接子进程 npm
+      pkill -f "vite build" 2>/dev/null    # vite 孙进程
+      kill "$NPM_PID" 2>/dev/null
+      sleep 1
+    fi
+    rm -f "$NPM_DONE"
+    set -e
+  fi
 else
   echo "⚠️  未找到 npm，跳过前端构建"
 fi
