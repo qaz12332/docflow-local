@@ -6,6 +6,7 @@ use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
 use Livewire\Attributes\Layout;
@@ -98,6 +99,95 @@ class Dashboard extends Component
             'lastProfit' => end($profitSeries),
         ];
 
-        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders', 'trend'));
+        // ===== 经营分析 =====
+
+        // ① 客户贡献度 Top5（已录入销售收入的客户，按金额汇总）
+        $custAgg = SalesRecord::whereNotNull('customer_id')
+            ->selectRaw('customer_id, SUM(amount) as total')
+            ->groupBy('customer_id')
+            ->orderByDesc('total')
+            ->with('customer')
+            ->get();
+        $custTotal = (float) $custAgg->sum('total');
+        $topCustomers = $custAgg->take(5)->map(function ($r) use ($custTotal) {
+            return [
+                'name' => $r->customer?->name ?? '未知客户',
+                'total' => (float) $r->total,
+                'pct' => $custTotal > 0 ? round((float) $r->total / $custTotal * 100, 1) : 0,
+            ];
+        })->values();
+
+        // ② 产品毛利 Top5（已结款销售订单明细，按产品聚合收入 vs 成本）
+        $prodAgg = OrderItem::query()
+            ->whereNotNull('product_id')
+            ->whereHas('order', fn ($q) => $q->where('type', Order::TYPE_SALE)->where('status', Order::STATUS_SETTLED))
+            ->with('product')
+            ->get()
+            ->groupBy('product_id')
+            ->map(function ($group) {
+                $revenue = (float) $group->sum('subtotal');
+                $cost = (float) $group->sum(fn ($it) => ($it->product?->cost ?? 0) * (float) $it->qty);
+                return [
+                    'name' => $group->first()->product?->name ?? '未知产品',
+                    'revenue' => $revenue,
+                    'cost' => $cost,
+                    'margin' => $revenue - $cost,
+                    'margin_pct' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : 0,
+                ];
+            })
+            ->sortByDesc('margin')
+            ->take(5)
+            ->values();
+
+        // ③ 应收账龄（未结款销售订单，按下单/对账日起算分桶）
+        $now = now();
+        $arBuckets = [
+            ['label' => '0–30天', 'amount' => 0.0],
+            ['label' => '31–60天', 'amount' => 0.0],
+            ['label' => '61–90天', 'amount' => 0.0],
+            ['label' => '90天以上', 'amount' => 0.0],
+        ];
+        $arTotal = 0.0;
+        Order::where('type', Order::TYPE_SALE)
+            ->where('status', '!=', Order::STATUS_SETTLED)
+            ->get()
+            ->each(function ($o) use ($now, &$arBuckets, &$arTotal) {
+                $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
+                $days = $base ? $now->diffInDays($base) : 0;
+                $amt = (float) $o->total_amount;
+                $arTotal += $amt;
+                if ($days <= 30) {
+                    $arBuckets[0]['amount'] += $amt;
+                } elseif ($days <= 60) {
+                    $arBuckets[1]['amount'] += $amt;
+                } elseif ($days <= 90) {
+                    $arBuckets[2]['amount'] += $amt;
+                } else {
+                    $arBuckets[3]['amount'] += $amt;
+                }
+            });
+
+        // ④ 库存预警（按库存升序取前 8，缺货/偏低标红）
+        $inventoryWarning = \App\Models\Inventory::orderBy('qty')->limit(8)->get()->map(function ($inv) {
+            $qty = (float) $inv->qty;
+            $level = $qty <= 0 ? 'out' : ($qty < 10 ? 'low' : 'ok');
+            return [
+                'name' => $inv->product_name ?: '未命名库存',
+                'qty' => $qty,
+                'unit' => $inv->unit,
+                'level' => $level,
+            ];
+        });
+
+        $analytics = [
+            'custTotal' => $custTotal,
+            'topCustomers' => $topCustomers,
+            'prodMargin' => $prodAgg,
+            'arBuckets' => $arBuckets,
+            'arTotal' => $arTotal,
+            'inventory' => $inventoryWarning,
+        ];
+
+        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders', 'trend', 'analytics'));
     }
 }

@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -42,6 +43,7 @@ class OrderForm extends Component
             $this->delivery_date = $order->delivery_date?->format('Y-m-d');
             $this->remark = $order->remark ?? '';
             $this->items = $order->items->map(fn ($it) => [
+                'product_id' => $it->product_id,
                 'product_name' => $it->product_name,
                 'spec' => $it->spec,
                 'qty' => $it->qty,
@@ -60,7 +62,38 @@ class OrderForm extends Component
 
     protected function blankItem(): array
     {
-        return ['product_name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'unit_price' => '', 'subtotal' => '0.00', 'remark' => ''];
+        return ['product_id' => '', 'product_name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'unit_price' => '', 'subtotal' => '0.00', 'remark' => ''];
+    }
+
+    /**
+     * 选中产品后，自动带出 产品名称 / 规格 / 单位 / 单价（订单明细列名）。
+     * 与 DocumentForm::applyProduct 同款思路，仅字段名对应订单明细。
+     */
+    public function applyProduct(int $i, $pid = null): void
+    {
+        if (! isset($this->items[$i])) {
+            return;
+        }
+        $pid = $pid ?: ($this->items[$i]['product_id'] ?? '');
+        if (! $pid) {
+            return;
+        }
+        $p = Product::find($pid);
+        if (! $p) {
+            return;
+        }
+        if (array_key_exists('product_name', $this->items[$i])) {
+            $this->items[$i]['product_name'] = $p->name;
+        }
+        if (array_key_exists('spec', $this->items[$i])) {
+            $this->items[$i]['spec'] = $p->spec ?? '';
+        }
+        if (array_key_exists('unit', $this->items[$i])) {
+            $this->items[$i]['unit'] = $p->unit ?? '';
+        }
+        if (array_key_exists('unit_price', $this->items[$i])) {
+            $this->items[$i]['unit_price'] = $p->price !== null ? (string) $p->price : '';
+        }
     }
 
     public function addItem(): void
@@ -146,6 +179,7 @@ class OrderForm extends Component
                 continue;
             }
             $order->items()->create([
+                'product_id' => ! empty($it['product_id']) ? $it['product_id'] : null,
                 'product_name' => $it['product_name'] ?? '',
                 'spec' => $it['spec'] ?? null,
                 'qty' => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
@@ -175,10 +209,11 @@ class OrderForm extends Component
     public function render(): View
     {
         $customers = Customer::orderBy('name')->get();
+        $productOptions = Product::orderBy('name')->get(['id', 'name', 'code']);
         $documents = $this->orderId
             ? Document::where('order_id', $this->orderId)->orderByDesc('id')->get()
             : collect();
 
-        return view('livewire.orders.form', compact('customers', 'documents'));
+        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents'));
     }
 }

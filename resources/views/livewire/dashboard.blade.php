@@ -78,6 +78,122 @@
         </div>
     </section>
 
+    {{-- 经营分析 --}}
+    <section>
+        <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <flux:icon name="chart-pie" class="h-4 w-4 text-brand-500" />
+            经营分析
+        </h3>
+        <div class="grid gap-5 lg:grid-cols-2">
+
+            {{-- 客户贡献度 --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-4 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">客户贡献度 · Top 5</h4>
+                    <span class="text-xs text-slate-400">合计 ¥{{ number_format($analytics['custTotal'], 0) }}</span>
+                </div>
+                @if ($analytics['topCustomers']->isNotEmpty())
+                    <div class="space-y-3">
+                        @foreach ($analytics['topCustomers'] as $c)
+                            <div>
+                                <div class="flex items-center justify-between text-sm">
+                                    <span class="truncate font-medium text-slate-800 dark:text-slate-100">{{ $c['name'] }}</span>
+                                    <span class="ml-2 shrink-0 text-slate-500 dark:text-slate-400">¥{{ number_format($c['total'], 0) }} · {{ $c['pct'] }}%</span>
+                                </div>
+                                <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                                    <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700 transition-all duration-500" style="width: {{ $c['pct'] }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="py-6 text-center text-sm text-slate-400">暂无销售收入数据（结款后自动统计）</p>
+                @endif
+            </div>
+
+            {{-- 产品毛利 --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-4 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">产品毛利 · Top 5</h4>
+                    <span class="text-xs text-slate-400">已结款销售订单</span>
+                </div>
+                @if ($analytics['prodMargin']->isNotEmpty())
+                    <div class="space-y-3">
+                        @foreach ($analytics['prodMargin'] as $p)
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
+                                    <div class="text-xs text-slate-400">收 ¥{{ number_format($p['revenue'], 0) }} · 本 ¥{{ number_format($p['cost'], 0) }}</div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <div class="text-sm font-bold {{ $p['margin'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600' }}">¥{{ number_format($p['margin'], 0) }}</div>
+                                    <div class="text-xs text-slate-400">{{ $p['margin_pct'] }}%</div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="py-6 text-center text-sm text-slate-400">暂无带产品的已结款订单</p>
+                @endif
+            </div>
+
+            {{-- 应收账龄 --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-4 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">应收账龄</h4>
+                    <span class="text-xs text-slate-400">未结款 ¥{{ number_format($analytics['arTotal'], 0) }}</span>
+                </div>
+                @if ($analytics['arTotal'] > 0)
+                    <div class="space-y-2.5">
+                        @foreach ($analytics['arBuckets'] as $b)
+                            @php
+                                $pct = $analytics['arTotal'] > 0 ? round($b['amount'] / $analytics['arTotal'] * 100) : 0;
+                                $isOverdue = $b['label'] === '90天以上';
+                            @endphp
+                            <div class="flex items-center gap-3">
+                                <span class="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">{{ $b['label'] }}</span>
+                                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                                    <div class="h-full rounded-full {{ $isOverdue ? 'bg-rose-500' : 'bg-amber-500' }} transition-all duration-500" style="width: {{ $pct }}%"></div>
+                                </div>
+                                <span class="w-20 shrink-0 text-right text-xs text-slate-600 dark:text-slate-300">¥{{ number_format($b['amount'], 0) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="py-6 text-center text-sm text-slate-400">无未结款应收 👍</p>
+                @endif
+            </div>
+
+            {{-- 库存预警 --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-4 flex items-center justify-between">
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">库存预警 · 低位 Top</h4>
+                    <span class="text-xs text-slate-400">按库存升序</span>
+                </div>
+                @if ($analytics['inventory']->isNotEmpty())
+                    <div class="space-y-2">
+                        @foreach ($analytics['inventory'] as $inv)
+                            <div class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 {{ $inv['level'] === 'out' ? 'bg-rose-50 dark:bg-rose-900/20' : ($inv['level'] === 'low' ? 'bg-amber-50 dark:bg-amber-900/20' : '') }}">
+                                <span class="truncate text-sm text-slate-800 dark:text-slate-100">{{ $inv['name'] }}</span>
+                                <div class="flex shrink-0 items-center gap-2">
+                                    <span class="text-sm font-medium text-slate-600 dark:text-slate-300">{{ number_format($inv['qty'], 1) }}{{ $inv['unit'] ? ' ' . $inv['unit'] : '' }}</span>
+                                    @if ($inv['level'] === 'out')
+                                        <span class="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-semibold text-white">缺货</span>
+                                    @elseif ($inv['level'] === 'low')
+                                        <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">偏低</span>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="py-6 text-center text-sm text-slate-400">暂无库存记录</p>
+                @endif
+            </div>
+
+        </div>
+    </section>
+
     {{-- 模块入口 --}}
     <section>
         <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">功能模块</h3>
