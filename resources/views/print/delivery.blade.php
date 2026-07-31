@@ -65,9 +65,9 @@
             <div class="sign-label">收货单位（签字 / 盖章）：</div>
             <div class="sign-line">签收人：　　　　　日期：</div>
         </div>
-        <div class="sign-box" style="text-align:right">
+        <div class="sign-box">
             @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="仓库专用章">@endif
-            <div class="sign-label" style="text-align:left">发货单位：{{ $company->company_name ?? '' }}</div>
+            <div class="sign-label">发货单位：{{ $company->company_name ?? '' }}</div>
             <div class="sign-line">送货人：　　　　　日期：</div>
         </div>
     </div>

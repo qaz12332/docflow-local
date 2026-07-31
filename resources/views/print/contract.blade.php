@@ -96,9 +96,9 @@
             <div class="sign-label">甲方（盖章）：{{ $data['party_a_name'] ?? '' }}</div>
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
-        <div class="sign-box" style="text-align:right">
+        <div class="sign-box">
             @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="业务专用章">@endif
-            <div class="sign-label" style="text-align:left">乙方（盖章）：{{ $company->company_name ?? '' }}</div>
+            <div class="sign-label">乙方（盖章）：{{ $company->company_name ?? '' }}</div>
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
     </div>

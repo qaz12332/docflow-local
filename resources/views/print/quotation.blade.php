@@ -78,11 +78,11 @@
     <div class="sign-grid">
         <div class="sign-box">
             <div class="sign-label">客户确认（签字 / 盖章）：</div>
-            <div class="sign-line">日期：</div>
+            <div class="sign-line">签收人：　　　　　日期：</div>
         </div>
-        <div class="sign-box" style="text-align:right">
+        <div class="sign-box">
             @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="业务专用章">@endif
-            <div class="sign-label" style="text-align:left">供方：{{ $company->company_name ?? '' }}</div>
+            <div class="sign-label">供方：{{ $company->company_name ?? '' }}</div>
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
     </div>

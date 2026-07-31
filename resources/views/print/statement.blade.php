@@ -105,9 +105,9 @@
             <div class="sign-label">供应商确认（盖章）：</div>
             <div class="sign-line">日期：{{ $data['doc_date'] ?? '' }}</div>
         </div>
-        <div class="sign-box" style="text-align:right">
+        <div class="sign-box">
             @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="财务专用章">@endif
-            <div class="sign-label" style="text-align:left">购货单位确认（盖章）：</div>
+            <div class="sign-label">购货单位确认（盖章）：</div>
             <div class="sign-line">日期：</div>
         </div>
     </div>

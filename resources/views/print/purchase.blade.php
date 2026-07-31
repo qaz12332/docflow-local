@@ -92,12 +92,12 @@
 
     <div class="sign-grid">
         <div class="sign-box">
-            @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" alt="业务专用章">@endif
+            @if($stampUrl)<img src="{{ $stampUrl }}" class="stamp" style="left:0;right:auto" alt="业务专用章">@endif
             <div class="sign-label">采购方（盖章）：</div>
             <div class="sign-line">日期：{{ $data['doc_date'] ?? '' }}</div>
         </div>
-        <div class="sign-box" style="text-align:right">
-            <div class="sign-label" style="text-align:left">供应商确认（盖章）：</div>
+        <div class="sign-box">
+            <div class="sign-label">供应商确认（盖章）：</div>
             <div class="sign-line">日期：</div>
         </div>
     </div>
