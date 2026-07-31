@@ -15,15 +15,22 @@
     <div class="doc-subtitle">DELIVERY NOTE</div>
     <hr class="doc-rule">
 
+    @php
+        $cust = $doc->customer;
+        $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+        $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+        $custReceiver = $data['receiver'] ?? ($cust?->contact_name ?? '');
+        $custPhone = $data['phone'] ?? ($cust?->phone ?? '');
+    @endphp
     <div class="doc-meta">
         <div>
-            客户：{{ $data['customer_name'] ?? '' }}<br>
-            收货地址：{{ $data['customer_address'] ?? '' }}<br>
-            收货人 / 电话：{{ $data['receiver'] ?? '' }}　{{ $data['phone'] ?? '' }}
+            客户：{{ $custName }}<br>
+            收货地址：{{ $custAddr }}<br>
+            收货人 / 电话：{{ $custReceiver }}　{{ $custPhone }}
         </div>
         <div class="right">
             送货单号：{{ $doc->doc_no }}<br>
-            日期：{{ $doc->issued_date ?? '' }}<br>
+            日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
             承运 / 物流：{{ $data['logistics'] ?? '——' }}
         </div>
     </div>

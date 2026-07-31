@@ -15,16 +15,23 @@
     <div class="doc-subtitle">QUOTATION</div>
     <hr class="doc-rule">
 
+    @php
+        $cust = $doc->customer;
+        $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+        $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+        $custContact = $data['contact'] ?? ($cust?->contact_name ?? '');
+        $custPhone = $data['phone'] ?? ($cust?->phone ?? '');
+    @endphp
     <div class="doc-meta">
         <div>
-            客户：{{ $data['customer_name'] ?? '' }}<br>
-            地址：{{ $data['customer_address'] ?? '' }}<br>
-            联系人 / 电话：{{ $data['contact'] ?? '' }}
+            客户：{{ $custName }}<br>
+            地址：{{ $custAddr }}<br>
+            联系人 / 电话：{{ $custContact }} {{ $custPhone }}
         </div>
         <div class="right">
             报价单号：{{ $doc->doc_no }}<br>
-            日期：{{ $doc->issued_date ?? '' }}<br>
-            有效期至：{{ $doc->valid_until ?? '——' }}
+            日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
+            有效期至：{{ $doc->valid_until?->format('Y-m-d') ?? '——' }}
         </div>
     </div>
 

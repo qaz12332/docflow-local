@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Customer;
 use App\Models\CustomerFile;
 use App\Models\Document;
+use App\Models\Order;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -88,6 +89,66 @@ class Files extends Component
         session()->flash('notify', '证件文件已删除');
     }
 
+    /**
+     * 从报价单 / 送货单 一键生成销售订单，并双向联动：
+     * - 订单记录 source_document_id（订单关联来源文档，先有报价才有订单）
+     * - 自动复制客户与明细行，跳转订单编辑页补全
+     */
+    public function createOrderFromDoc(int $docId): \Livewire\Features\SupportRedirects\Redirector
+    {
+        $doc = Document::with('customer')->findOrFail($docId);
+
+        // 解析客户：优先用已关联客户，否则按名称匹配客户库
+        $customerId = $doc->customer_id;
+        if (! $customerId && ! empty($doc->data['customer_name'])) {
+            $c = Customer::where('name', $doc->data['customer_name'])->first();
+            if ($c) {
+                $customerId = $c->id;
+                $doc->customer_id = $c->id;
+                $doc->save();
+            }
+        }
+
+        // 生成销售订单号（与 OrderForm::generateOrderNo 同规则）
+        $year = now()->year;
+        $count = Order::where('type', Order::TYPE_SALE)->whereYear('created_at', $year)->count() + 1;
+        $orderNo = sprintf('XS-%d-%04d', $year, $count);
+
+        $order = Order::create([
+            'order_no'           => $orderNo,
+            'customer_id'        => $customerId,
+            'source_document_id' => $doc->id,
+            'type'               => Order::TYPE_SALE,
+            'status'             => Order::STATUS_DRAFT,
+            'order_date'         => now()->format('Y-m-d'),
+            'total_amount'       => '0.00',
+            'remark'             => '由 ' . $doc->doc_no . ' 生成',
+        ]);
+
+        // 复制明细（报价单含单价；送货单无单价则金额为 0，可在订单页补全）
+        $total = 0;
+        foreach (($doc->data['items'] ?? []) as $it) {
+            $qty = is_numeric($it['qty'] ?? 0) ? (float) $it['qty'] : 0;
+            $price = is_numeric($it['price'] ?? 0) ? (float) $it['price'] : 0;
+            $subtotal = $qty * $price;
+            $total += $subtotal;
+            $order->items()->create([
+                'product_name' => $it['name'] ?? '',
+                'spec'         => $it['spec'] ?? null,
+                'qty'          => $qty,
+                'unit'         => $it['unit'] ?? null,
+                'unit_price'   => $price,
+                'subtotal'     => number_format($subtotal, 2, '.', ''),
+                'remark'       => $it['remark'] ?? null,
+            ]);
+        }
+        $order->update(['total_amount' => number_format($total, 2, '.', '')]);
+
+        session()->flash('notify', '已从 ' . $doc->doc_no . ' 生成销售订单 ' . $orderNo);
+
+        return $this->redirect(route('orders.edit', $order->id));
+    }
+
     public function render(): View
     {
         $allTypes = config('document_types.types', []);
@@ -108,7 +169,7 @@ class Files extends Component
         if ($this->filterCustomer !== '' && $showDocs) {
             $docQuery->where('customer_id', $this->filterCustomer);
         }
-        $docs = $showDocs ? $docQuery->orderByDesc('id')->paginate(18, pageName: 'docs') : new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 18);
+        $docs = $showDocs ? $docQuery->with(['generatedOrders', 'customer'])->orderByDesc('id')->paginate(18, pageName: 'docs') : new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 18);
 
         // ── 客户证件文件列表 ──
         $showCustFiles = ($this->filterSource === '' || $this->filterSource === 'customer_file');

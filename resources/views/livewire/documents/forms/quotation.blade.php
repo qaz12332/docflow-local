@@ -11,15 +11,6 @@
                 @endforeach
             </select>
         </div>
-        <div class="sm:col-span-2 lg:col-span-3">
-            <label class="field-label">关联订单（可选，自动带出客户与明细）</label>
-            <select class="field-input" wire:model="selectedOrderId">
-                <option value="">— 不关联订单 —</option>
-                @foreach ($saleOrders as $o)
-                    <option value="{{ $o->id }}" @selected($selectedOrderId == $o->id)>{{ $o->order_no }}</option>
-                @endforeach
-            </select>
-        </div>
         <div>
             <label class="field-label">客户名称</label>
             <input class="field-input" wire:model="data.customer_name" value="{{ $data['customer_name'] ?? '' }}">
@@ -115,14 +106,14 @@
                     ];
                 @endphp
                 @foreach ($paymentOptions as $val => $label)
-                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition
-                        {{ ($data['payment'] ?? '') == $val
-                            ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
-                            : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-600 dark:text-slate-400' }}">
-                        <input type="radio" wire:model="data.payment" value="{{ $val }}"
-                               class="sr-only">
+                    <button type="button" wire:click="$set('data.payment', '{{ $val }}')"
+                            class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition
+                            {{ ($data['payment'] ?? '') == $val
+                                ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
+                                : 'border-slate-200 text-slate-600 hover:border-brand-400 hover:text-brand-600 dark:border-slate-600 dark:text-slate-400' }}">
+                        @if(($data['payment'] ?? '') == $val)<span aria-hidden="true">✓</span>@endif
                         {{ $label }}
-                    </label>
+                    </button>
                 @endforeach
             </div>
             @if(($data['payment'] ?? '') == 'custom')

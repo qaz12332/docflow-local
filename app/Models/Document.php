@@ -44,4 +44,12 @@ class Document extends Model
     {
         return $this->belongsTo(Order::class);
     }
+
+    /**
+     * 由本文档生成的订单（报价单/送货单 → 销售订单）。
+     */
+    public function generatedOrders(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Order::class, 'source_document_id');
+    }
 }

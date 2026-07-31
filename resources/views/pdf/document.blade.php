@@ -43,7 +43,7 @@ $payLabel = function ($p) use ($data) {
         .sign-tbl td { width: 50%; vertical-align: bottom; padding: 8px; font-size: 10.5px; }
         .sign-label { margin-bottom: 22px; min-height: 16px; }
         .sign-line { border-top: 1px solid #374151; padding-top: 3px; font-size: 10px; color: #6b7280; }
-        .stamp { height: 78px; display: block; margin-left: auto; }
+        .stamp { height: 78px; display: block; margin: 0 auto; }
         .issuer { text-align: center; color: #9ca3af; font-size: 10px; letter-spacing: 1px; margin-top: 18px; }
         .lh { line-height: 1.7; }
         .center { text-align: center; }
@@ -76,17 +76,24 @@ $payLabel = function ($p) use ($data) {
 
     {{-- 报价单 --}}
     @case('quotation')
+        @php
+            $cust = $doc->customer;
+            $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+            $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+            $custContact = $data['contact'] ?? ($cust?->contact_name ?? '');
+            $custPhone = $data['phone'] ?? ($cust?->phone ?? '');
+        @endphp
         <div class="title">报 价 单</div>
         <div class="subtitle">QUOTATION</div>
         <hr class="rule">
         <table class="meta-tbl"><tr><td>
-            <div class="lh">客户：{{ $data['customer_name'] ?? '' }}<br>
-            地址：{{ $data['customer_address'] ?? '' }}<br>
-            联系人 / 电话：{{ $data['contact'] ?? '' }}</div>
+            <div class="lh">客户：{{ $custName }}<br>
+            地址：{{ $custAddr }}<br>
+            联系人 / 电话：{{ $custContact }} {{ $custPhone }}</div>
         </td><td>
             <div class="lh">报价单号：{{ $doc->doc_no }}<br>
-            日期：{{ $doc->issued_date ?? '' }}<br>
-            有效期至：{{ $doc->valid_until ?? '——' }}</div>
+            日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
+            有效期至：{{ $doc->valid_until?->format('Y-m-d') ?? '——' }}</div>
         </td></tr></table>
         <table class="doc-table">
             <thead><tr><th style="width:34px">序号</th><th>产品名称</th><th>规格</th><th style="width:54px">数量</th><th style="width:46px">单位</th><th style="width:78px">单价</th><th style="width:88px">金额</th></tr></thead>
@@ -114,16 +121,23 @@ $payLabel = function ($p) use ($data) {
 
     {{-- 送货单 --}}
     @case('delivery')
+        @php
+            $cust = $doc->customer;
+            $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+            $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+            $custReceiver = $data['receiver'] ?? ($cust?->contact_name ?? '');
+            $custPhone = $data['phone'] ?? ($cust?->phone ?? '');
+        @endphp
         <div class="title">送 货 单</div>
         <div class="subtitle">DELIVERY NOTE</div>
         <hr class="rule">
         <table class="meta-tbl"><tr><td>
-            <div class="lh">客户：{{ $data['customer_name'] ?? '' }}<br>
-            收货地址：{{ $data['customer_address'] ?? '' }}<br>
-            收货人 / 电话：{{ $data['receiver'] ?? '' }}　{{ $data['phone'] ?? '' }}</div>
+            <div class="lh">客户：{{ $custName }}<br>
+            收货地址：{{ $custAddr }}<br>
+            收货人 / 电话：{{ $custReceiver }}　{{ $custPhone }}</div>
         </td><td>
             <div class="lh">送货单号：{{ $doc->doc_no }}<br>
-            日期：{{ $doc->issued_date ?? '' }}<br>
+            日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
             承运 / 物流：{{ $data['logistics'] ?? '——' }}</div>
         </td></tr></table>
         <table class="doc-table">
@@ -149,16 +163,22 @@ $payLabel = function ($p) use ($data) {
 
     {{-- 销售合同 --}}
     @case('contract')
+        @php
+            $cust = $doc->customer;
+            $custName = $data['party_a_name'] ?? ($cust?->name ?? '');
+            $custAddr = $data['party_a_address'] ?? ($cust?->address ?? '');
+            $custRep = $data['party_a_rep'] ?? ($cust?->contact_name ?? '');
+        @endphp
         <div class="title">销 售 合 同</div>
         <div class="subtitle">SALES CONTRACT</div>
         <hr class="rule">
         <table class="meta-tbl"><tr><td>
-            <div class="lh">甲方（客户）：{{ $data['party_a_name'] ?? '' }}<br>
-            地址：{{ $data['party_a_address'] ?? '' }}<br>
-            法定代表人 / 代表：{{ $data['party_a_rep'] ?? '' }}</div>
+            <div class="lh">甲方（客户）：{{ $custName }}<br>
+            地址：{{ $custAddr }}<br>
+            法定代表人 / 代表：{{ $custRep }}</div>
         </td><td>
             <div class="lh">合同编号：{{ $doc->doc_no }}<br>
-            签订日期：{{ $doc->issued_date ?? '' }}<br>
+            签订日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
             乙方：{{ $company->company_name ?? '' }}</div>
         </td></tr></table>
         <div class="sec">一、标的及金额</div>
@@ -200,14 +220,21 @@ $payLabel = function ($p) use ($data) {
         <div class="subtitle">RECONCILIATION STATEMENT</div>
         <hr class="rule">
         <table class="meta-tbl"><tr>
-            <td>对账单号：<strong>{{ $doc->doc_no }}</strong><br>对账周期：{{ $data['period_start'] ?? '' }} 至 {{ $data['period_end'] ?? '' }}<br>日期：{{ $data['doc_date'] ?? $doc->issued_date ?? '' }}</td>
+            <td>对账单号：<strong>{{ $doc->doc_no }}</strong><br>对账周期：{{ $data['period_start'] ?? '' }} 至 {{ $data['period_end'] ?? '' }}<br>日期：{{ $data['doc_date'] ?? ($doc->issued_date?->format('Y-m-d') ?? '') }}</td>
             <td class="right">　</td>
         </tr></table>
         <table class="box-tbl" style="margin-bottom:8px"><tr>
             <td><div class="h">供货单位（我公司）</div>
                 <div class="lh">单位名称：{{ $company->company_name ?? '' }}<br>单位地址：{{ $company->address ?? '' }}<br>联系人及电话：{{ $company->phone ?? '' }}<br>收款账号：{{ $company->bank_name ?? '' }} {{ $company->bank_account ?? '' }}</div></td>
+            @php
+                $cust = $doc->customer;
+                $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+                $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+                $custContact = $data['customer_contact'] ?? ($cust?->contact_name ?? '');
+                $custPhone = $data['customer_phone'] ?? ($cust?->phone ?? '');
+            @endphp
             <td><div class="h">购货单位（客户）</div>
-                <div class="lh">客户名称：{{ $data['customer_name'] ?? '' }}<br>客户地址：{{ $data['customer_address'] ?? '' }}<br>联系人及电话：{{ $data['customer_contact'] ?? '' }} {{ $data['customer_phone'] ?? '' }}<br>收款账号：—</div></td>
+                <div class="lh">客户名称：{{ $custName }}<br>客户地址：{{ $custAddr }}<br>联系人及电话：{{ $custContact }} {{ $custPhone }}<br>收款账号：—</div></td>
         </tr></table>
         <table class="doc-table">
             <thead><tr><th style="width:62px">订单日期</th><th>品名</th><th style="width:94px">订单号</th><th style="width:62px">出货日期</th><th style="width:44px">数量</th><th style="width:38px">单位</th><th style="width:76px">单价(含税)</th><th style="width:90px">总金额</th><th style="width:62px">到期日</th><th>备注</th></tr></thead>
@@ -245,7 +272,7 @@ $payLabel = function ($p) use ($data) {
         <div class="subtitle">PURCHASE ORDER</div>
         <hr class="rule">
         <table class="meta-tbl"><tr>
-            <td>订单编号：<strong>{{ $doc->doc_no }}</strong><br>下单日期：{{ $data['doc_date'] ?? $doc->issued_date ?? '' }}<br>交货日期：{{ $data['delivery_date'] ?? '—' }}</td>
+            <td>订单编号：<strong>{{ $doc->doc_no }}</strong><br>下单日期：{{ $data['doc_date'] ?? ($doc->issued_date?->format('Y-m-d') ?? '') }}<br>交货日期：{{ $data['delivery_date'] ?? '—' }}</td>
             <td class="right">　</td>
         </tr></table>
         <table class="box-tbl" style="margin-bottom:8px"><tr>

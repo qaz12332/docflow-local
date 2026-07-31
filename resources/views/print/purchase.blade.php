@@ -22,7 +22,7 @@
     <div class="doc-meta">
         <div>订单编号：<strong>{{ $doc->doc_no }}</strong></div>
         <div class="right">
-            下单日期：{{ $data['doc_date'] ?? $doc->issued_date ?? '' }}<br>
+            下单日期：{{ $data['doc_date'] ?? ($doc->issued_date?->format('Y-m-d') ?? '') }}<br>
             交货日期：{{ $data['delivery_date'] ?? '—' }}
         </div>
     </div>

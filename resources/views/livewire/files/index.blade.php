@@ -34,84 +34,118 @@
         </button>
     </div>
 
-    {{-- ── 生成文档卡片 ── --}}
+    {{-- ── 生成文档表格 ── --}}
     @if($filterSource == '' || $filterSource == 'document')
-    <h3 class="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">生成文档（{{ $docs instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $docs->total() : count($docs->items ?? []) }}）</h3>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-8">
-        @forelse ($docs as $doc)
-            @php
-                $meta = $allTypes[$doc->type] ?? [];
-                $customer = $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? ($doc->data['supplier_name'] ?? '—'));
-            @endphp
-            <div class="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div class="flex items-center justify-between">
-                    <span class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
-                        {{ $meta['label'] ?? $doc->type }}
-                    </span>
-                    <span class="text-xs text-slate-400">{{ $doc->issued_date ?? '—' }}</span>
-                </div>
-                <div class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{{ $doc->doc_no }}</div>
-                <div class="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{{ $doc->title }}</div>
-                <div class="mt-1 text-xs text-slate-400">往来方：{{ $customer }}</div>
-
-                <div class="mt-4 flex gap-3 border-t border-slate-100 pt-3 dark:border-slate-700">
-                    <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
-                       class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">预览 / 打印</a>
-                    <a href="{{ route('documents.email', $doc->id) }}"
-                       class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">发邮件</a>
-                    <a href="{{ route('documents.edit', $doc->id) }}"
-                       class="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
-                </div>
-            </div>
-        @empty
-            @if($filterSource != 'customer_file')
-            <div class="col-span-full">
-                <x-empty-state icon="folder-open">
-                    没有匹配的生成文档。去「文件生成」创建报价单、合同、送货单等业务单据吧。
-                </x-empty-state>
-            </div>
-            @endif
-        @endforelse
+    <h3 class="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">生成文档（{{ $docs->total() }}）</h3>
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
+        <table class="w-full min-w-[860px] text-sm text-slate-700 dark:text-slate-200">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                <tr>
+                    <th class="px-4 py-3 text-left font-semibold">类型</th>
+                    <th class="px-4 py-3 text-left font-semibold">单号</th>
+                    <th class="px-4 py-3 text-left font-semibold">标题</th>
+                    <th class="px-4 py-3 text-left font-semibold">往来方</th>
+                    <th class="px-4 py-3 text-left font-semibold">签发日期</th>
+                    <th class="px-4 py-3 text-right font-semibold">操作</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                @forelse ($docs as $doc)
+                    @php
+                        $meta = $allTypes[$doc->type] ?? [];
+                        $customer = $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? ($doc->data['supplier_name'] ?? ($doc->customer?->name ?? '—')));
+                    @endphp
+                    <tr class="transition hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3 align-middle">
+                            <span class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+                                {{ $meta['label'] ?? $doc->type }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 align-middle font-medium text-slate-900 dark:text-white">{{ $doc->doc_no }}</td>
+                        <td class="px-4 py-3 align-middle max-w-[280px] truncate" title="{{ $doc->title }}">{{ $doc->title }}</td>
+                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400">{{ $customer }}</td>
+                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ $doc->issued_date?->format('Y-m-d') ?? '—' }}</td>
+                        <td class="px-4 py-3 align-middle text-right whitespace-nowrap">
+                            <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
+                               class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-900/30">打印</a>
+                            <a href="{{ route('documents.email', $doc->id) }}"
+                               class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-900/30">发邮件</a>
+                            <a href="{{ route('documents.edit', $doc->id) }}"
+                               class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50">编辑</a>
+                            @if(in_array($doc->type, ['quotation','delivery']))
+                                @if($doc->generatedOrders->isNotEmpty())
+                                    <a href="{{ route('orders.edit', $doc->generatedOrders->first()->id) }}"
+                                       class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20">已生成订单 ↗</a>
+                                @else
+                                    <button type="button" wire:click="createOrderFromDoc({{ $doc->id }})" wire:confirm="确认从 {{ $doc->doc_no }} 生成销售订单？"
+                                            class="inline-flex items-center rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-brand-700">生成订单</button>
+                                @endif
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-4 py-8">
+                            <x-empty-state icon="folder-open">
+                                没有匹配的生成文档。去「文件生成」创建报价单、合同、送货单等业务单据吧。
+                            </x-empty-state>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-    @if($docs instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $docs->hasPages())
-        <div class="mb-8">{{ $docs->links() }}</div>
+    @if($docs->hasPages())
+        <div class="mt-4">{{ $docs->links() }}</div>
     @endif
     @endif
 
-    {{-- ── 客户证件文件卡片 ── --}}
+    {{-- ── 客户证件文件表格 ── --}}
     @if($filterSource == '' || $filterSource == 'customer_file')
-    <h3 class="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">客户证件文件（{{ $custFiles instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $custFiles->total() : count($custFiles->items ?? []) }}）</h3>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @forelse ($custFiles as $file)
-            <div class="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div class="flex items-center justify-between">
-                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                        {{ $file->typeLabel() }}
-                    </span>
-                    <span class="text-xs text-slate-400">{{ round($file->file_size / 1024, 1) }} KB</span>
-                </div>
-                <div class="mt-3 text-sm font-semibold text-slate-900 dark:text-white truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</div>
-                <div class="mt-1 text-xs text-slate-400">客户：{{ $file->customer->name ?? '—' }}</div>
-
-                <div class="mt-4 flex gap-3 border-t border-slate-100 pt-3 dark:border-slate-700">
-                    <a href="{{ $file->url() }}" target="_blank"
-                       class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 / 下载</a>
-                    <button type="button" wire:click="deleteCustomerFile({{ $file->id }})" wire:confirm="确定删除「{{ $file->file_name }}」？"
-                            class="text-sm font-medium text-rose-400 hover:text-rose-600">删除</button>
-                </div>
-            </div>
-        @empty
-            @if($filterSource != 'document')
-            <div class="col-span-full">
-                <x-empty-state icon="folder-open">
-                    没有匹配的客户证件文件。在「客户管理 → 编辑客户」中可上传营业执照、开票资料等。
-                </x-empty-state>
-            </div>
-            @endif
-        @endforelse
+    <h3 class="mb-3 mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">客户证件文件（{{ $custFiles->total() }}）</h3>
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
+        <table class="w-full min-w-[760px] text-sm text-slate-700 dark:text-slate-200">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                <tr>
+                    <th class="px-4 py-3 text-left font-semibold">类型</th>
+                    <th class="px-4 py-3 text-left font-semibold">文件名</th>
+                    <th class="px-4 py-3 text-left font-semibold">客户</th>
+                    <th class="px-4 py-3 text-left font-semibold">大小</th>
+                    <th class="px-4 py-3 text-right font-semibold">操作</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                @forelse ($custFiles as $file)
+                    <tr class="transition hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="px-4 py-3 align-middle">
+                            <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                {{ $file->typeLabel() }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 align-middle max-w-[320px] truncate font-medium text-slate-900 dark:text-white" title="{{ $file->file_name }}">{{ $file->file_name }}</td>
+                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400">{{ $file->customer->name ?? '—' }}</td>
+                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ round($file->file_size / 1024, 1) }} KB</td>
+                        <td class="px-4 py-3 align-middle text-right whitespace-nowrap">
+                            <a href="{{ $file->url() }}" target="_blank"
+                               class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-900/30">查看 / 下载</a>
+                            <button type="button" wire:click="deleteCustomerFile({{ $file->id }})" wire:confirm="确定删除「{{ $file->file_name }}」？"
+                                    class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-rose-500 transition hover:bg-rose-50 dark:hover:bg-rose-900/20">删除</button>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="px-4 py-8">
+                            <x-empty-state icon="folder-open">
+                                没有匹配的客户证件文件。在「客户管理 → 编辑客户」中可上传营业执照、开票资料等。
+                            </x-empty-state>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-    @if($custFiles instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $custFiles->hasPages())
-        <div>{{ $custFiles->links() }}</div>
+    @if($custFiles->hasPages())
+        <div class="mt-4">{{ $custFiles->links() }}</div>
     @endif
     @endif
 </div>

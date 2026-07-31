@@ -214,6 +214,11 @@ class OrderForm extends Component
             ? Document::where('order_id', $this->orderId)->orderByDesc('id')->get()
             : collect();
 
-        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents'));
+        // 来源文档：本订单由哪张报价单 / 送货单生成（订单关联文档）
+        $sourceDoc = $this->orderId
+            ? (Order::find($this->orderId)?->sourceDocument)
+            : null;
+
+        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents', 'sourceDoc'));
     }
 }

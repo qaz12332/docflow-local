@@ -68,8 +68,8 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
     .sign-label { font-size: 11px; color: #374151; margin-bottom: 18px; min-height: 18px; }
     .sign-line { border-top: 1px solid #374151; padding-top: 3px; font-size: 10px; color: #6b7280; }
 
-    /* 印章：绝对定位覆盖在供方签名区上方，不影响布局流 */
-    .stamp { position: absolute; bottom: 0; right: 0; height: 95px; opacity: .92; z-index: 1; }
+    /* 印章：居中叠加在供方（我方公司）签名区正上方，呈盖章效果，不影响布局流 */
+    .stamp { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg); height: 92px; opacity: .9; z-index: 1; pointer-events: none; }
 
     /* 章节标题分隔线 */
     .doc-sec-title { display: flex; align-items: baseline; gap: 8px; font-weight: 700; color: #1f2937; font-size: 12px; margin: 12px 0 5px; }

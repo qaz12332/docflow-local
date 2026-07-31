@@ -63,6 +63,11 @@ class DocumentForm extends Component
                 'currency'     => '¥',
                 'payment'      => 'prepay_50',  // 预设：预付50%
                 'payment_custom' => '',          // 自定义付款方式（当 payment=custom 时使用）
+                // 客户字段键必须预先声明，否则 updatedSelectedCustomerId 的 array_key_exists 判断为假、自动带出被跳过（3.1 修复）
+                'customer_name'   => '',
+                'customer_address'=> '',
+                'contact'         => '',
+                'phone'           => '',
                 'remark'       => "1. 以上报价含增值税 13%。\n2. 价格仅限本省交货，外省运费另计。\n3. 本报价单自双方签字/盖章确认后立即生效，有效期为 30 天。\n4. 付款方式见上方条款，逾期未付供方有权暂停发货。",
                 'items'        => [$this->blankItem('quotation')],
             ],
@@ -240,7 +245,7 @@ class DocumentForm extends Component
         }
 
         $maps = [
-            'quotation' => ['customer_name' => 'name', 'customer_address' => 'address'],
+            'quotation' => ['customer_name' => 'name', 'customer_address' => 'address', 'contact' => 'contact_name', 'phone' => 'phone'],
             'delivery'  => [
                 'customer_name'    => 'name',
                 'customer_address' => fn($c) => $c->shipping_address ?: $c->address,

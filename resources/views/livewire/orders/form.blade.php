@@ -52,6 +52,21 @@
             </div>
         </section>
 
+        {{-- 来源文档（订单由报价单/送货单生成，体现联动） --}}
+        @if ($sourceDoc)
+            <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-800 dark:bg-emerald-900/20">
+                <div class="flex flex-wrap items-center gap-2 text-sm text-emerald-800 dark:text-emerald-300">
+                    <span class="font-semibold">来源文档：</span>
+                    <a href="{{ route('documents.print', $sourceDoc->id) }}" target="_blank"
+                       class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-medium text-emerald-700 hover:border-emerald-500 hover:text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">
+                        <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
+                        {{ $sourceDoc->typeLabel() }} · {{ $sourceDoc->doc_no }}
+                    </a>
+                    <span class="text-emerald-600/80 dark:text-emerald-400/80">（本订单由该文档生成）</span>
+                </div>
+            </section>
+        @endif
+
         {{-- 明细 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="mb-4 flex items-center justify-between">

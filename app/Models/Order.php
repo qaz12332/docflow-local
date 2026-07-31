@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     protected $fillable = [
-        'order_no', 'customer_id', 'type', 'status',
+        'order_no', 'customer_id', 'source_document_id', 'type', 'status',
         'order_date', 'delivery_date', 'reconcile_date', 'settle_date',
         'total_amount', 'currency', 'remark',
     ];
@@ -43,6 +43,14 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * 来源文档：本订单是由哪张报价单 / 送货单生成的（订单关联文档，先有报价才有订单）。
+     */
+    public function sourceDocument(): BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'source_document_id');
     }
 
     public function items(): HasMany

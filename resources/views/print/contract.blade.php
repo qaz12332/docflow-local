@@ -15,15 +15,21 @@
     <div class="doc-subtitle">SALES CONTRACT</div>
     <hr class="doc-rule">
 
+    @php
+        $cust = $doc->customer;
+        $custName = $data['party_a_name'] ?? ($cust?->name ?? '');
+        $custAddr = $data['party_a_address'] ?? ($cust?->address ?? '');
+        $custRep = $data['party_a_rep'] ?? ($cust?->contact_name ?? '');
+    @endphp
     <div class="doc-meta">
         <div>
-            甲方（客户）：{{ $data['party_a_name'] ?? '' }}<br>
-            地址：{{ $data['party_a_address'] ?? '' }}<br>
-            法定代表人 / 代表：{{ $data['party_a_rep'] ?? '' }}
+            甲方（客户）：{{ $custName }}<br>
+            地址：{{ $custAddr }}<br>
+            法定代表人 / 代表：{{ $custRep }}
         </div>
         <div class="right">
             合同编号：{{ $doc->doc_no }}<br>
-            签订日期：{{ $doc->issued_date ?? '' }}<br>
+            签订日期：{{ $doc->issued_date?->format('Y-m-d') ?? '' }}<br>
             乙方：{{ $company->company_name ?? '' }}
         </div>
     </div>
@@ -100,7 +106,7 @@
 
     <div class="sign-grid">
         <div class="sign-box">
-            <div class="sign-label">甲方（盖章）：{{ $data['party_a_name'] ?? '' }}</div>
+            <div class="sign-label">甲方（盖章）：{{ $custName }}</div>
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
         <div class="sign-box">

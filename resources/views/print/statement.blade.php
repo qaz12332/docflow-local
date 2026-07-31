@@ -23,7 +23,7 @@
         <div>对账单号：<strong>{{ $doc->doc_no }}</strong></div>
         <div class="right">
             对账周期：{{ $data['period_start'] ?? '' }} 至 {{ $data['period_end'] ?? '' }}<br>
-            日期：{{ $data['doc_date'] ?? $doc->issued_date ?? '' }}
+            日期：{{ $data['doc_date'] ?? ($doc->issued_date?->format('Y-m-d') ?? '') }}
         </div>
     </div>
 
@@ -36,10 +36,17 @@
             <div>收款账号：{{ $company->bank_name ?? '' }} {{ $company->bank_account ?? '' }}</div>
         </div>
         <div class="col">
+            @php
+                $cust = $doc->customer;
+                $custName = $data['customer_name'] ?? ($cust?->name ?? '');
+                $custAddr = $data['customer_address'] ?? ($cust?->address ?? '');
+                $custContact = $data['customer_contact'] ?? ($cust?->contact_name ?? '');
+                $custPhone = $data['customer_phone'] ?? ($cust?->phone ?? '');
+            @endphp
             <div class="h">购货单位（客户）</div>
-            <div>客户名称：{{ $data['customer_name'] ?? '' }}</div>
-            <div>客户地址：{{ $data['customer_address'] ?? '' }}</div>
-            <div>联系人及电话：{{ $data['customer_contact'] ?? '' }} {{ $data['customer_phone'] ?? '' }}</div>
+            <div>客户名称：{{ $custName }}</div>
+            <div>客户地址：{{ $custAddr }}</div>
+            <div>联系人及电话：{{ $custContact }} {{ $custPhone }}</div>
             <div>收款账号：—</div>
         </div>
     </div>
