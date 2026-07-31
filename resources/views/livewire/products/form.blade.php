@@ -13,6 +13,7 @@
                 <div>
                     <label class="field-label">产品编号</label>
                     <input class="field-input" wire:model="code" value="{{ $code }}" placeholder="如 P-001">
+                    <p class="field-help">新增时自动生成（P-xxx），可手动修改，留空则由系统生成。</p>
                 </div>
                 <div>
                     <label class="field-label">产品名称 <span class="text-rose-500">*</span></label>

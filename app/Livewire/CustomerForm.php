@@ -67,11 +67,40 @@ class CustomerForm extends Component
             $this->bank_name = $c->bank_name ?? '';
             $this->bank_account = $c->bank_account ?? '';
             $this->shipping_address = $c->shipping_address ?? '';
+        } else {
+            // 新增时预填自动编号，用户可手动修改或留空（保存时再补）
+            $this->code = $this->nextCustomerCode();
         }
+    }
+
+    /**
+     * 生成下一个客户编号：CUS- + 现有最大序号 + 1（3 位补零）。
+     */
+    protected function nextCustomerCode(): string
+    {
+        return $this->nextCode(Customer::class, 'code', 'CUS-');
+    }
+
+    /**
+     * 通用：取某模型字段中匹配前缀的现有最大尾号，返回 前缀 + (尾号+1) 补零。
+     */
+    protected function nextCode(string $model, string $column, string $prefix): string
+    {
+        $max = 0;
+        foreach ($model::where($column, 'like', $prefix . '%')->pluck($column) as $val) {
+            if (preg_match('/(\d+)$/', (string) $val, $m)) {
+                $max = max($max, (int) $m[1]);
+            }
+        }
+        return $prefix . str_pad($max + 1, 3, '0', STR_PAD_LEFT);
     }
 
     public function save(): Redirector
     {
+        if (! $this->customerId && empty($this->code)) {
+            $this->code = $this->nextCustomerCode();
+        }
+
         $this->credit_limit = $this->credit_limit === '' || $this->credit_limit === null
             ? null
             : $this->credit_limit;
@@ -110,6 +139,10 @@ class CustomerForm extends Component
      */
     public function uploadCustomerFile(): void
     {
+        if (empty($this->code)) {
+            $this->code = $this->nextCustomerCode();
+        }
+
         if (! $this->customerId) {
             // 先保存客户基本信息才能上传文件
             $this->credit_limit = $this->credit_limit === '' || $this->credit_limit === null

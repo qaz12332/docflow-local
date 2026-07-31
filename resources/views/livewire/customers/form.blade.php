@@ -15,6 +15,7 @@
                 <div>
                     <label class="field-label">客户编号</label>
                     <input class="field-input" wire:model="code" value="{{ $code }}" placeholder="如 CUS-001">
+                    <p class="field-help">新增时自动生成（CUS-xxx），可手动修改，留空则由系统生成。</p>
                 </div>
                 <div>
                     <label class="field-label">客户名称 <span class="text-rose-500">*</span></label>

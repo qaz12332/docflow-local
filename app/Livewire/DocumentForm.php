@@ -74,6 +74,10 @@ class DocumentForm extends Component
                 'delivery_term' => '',
                 'payment'       => 'prepay_50',
                 'payment_custom'=> '',
+                // 甲方（客户）信息：与「选择客户」自动带出 / 手动填写共用，需先声明键
+                'party_a_name'    => '',
+                'party_a_address' => '',
+                'party_a_rep'     => '',
                 // 以下为固定法律条款模板（大部分情况无需修改）
                 'legal_clauses' => "一、质量保证\n" .
                     "1. 供方保证所提供产品符合国家相关标准及双方确认的技术规格。\n" .
