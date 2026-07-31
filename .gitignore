@@ -37,6 +37,9 @@ Thumbs.db
 # 数据备份（本地生成，不纳入版本控制）
 /storage/backups/
 
+# 邮件 PDF 中文字体缓存（ttf + ufm，由 app:install-pdf-font 重新生成，源字体在 resources/fonts）
+/storage/fonts/
+
 # 调试脚本（不应提交）
 /diag.php
 /status.php

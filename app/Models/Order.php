@@ -55,6 +55,11 @@ class Order extends Model
         return $this->hasMany(SalesRecord::class);
     }
 
+    public function purchaseRecords(): HasMany
+    {
+        return $this->hasMany(PurchaseRecord::class);
+    }
+
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);

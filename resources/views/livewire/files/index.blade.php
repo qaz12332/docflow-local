@@ -57,6 +57,8 @@
                 <div class="mt-4 flex gap-3 border-t border-slate-100 pt-3 dark:border-slate-700">
                     <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
                        class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">预览 / 打印</a>
+                    <a href="{{ route('documents.email', $doc->id) }}"
+                       class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">发邮件</a>
                     <a href="{{ route('documents.edit', $doc->id) }}"
                        class="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
                 </div>

@@ -3,6 +3,7 @@
 use App\Livewire\Dashboard;
 use App\Livewire\Documents;
 use App\Livewire\DocumentForm;
+use App\Livewire\EmailDocument;
 use App\Livewire\Customers;
 use App\Livewire\CustomerForm;
 use App\Livewire\CustomerShow;
@@ -21,6 +22,7 @@ Route::get('/documents', Documents::class)->name('documents.index');
 Route::get('/documents/create/{type}', DocumentForm::class)->name('documents.create');
 Route::get('/documents/{id}/edit', DocumentForm::class)->name('documents.edit');
 Route::get('/documents/{id}/print', [DocumentPrintController::class, 'show'])->name('documents.print');
+Route::get('/documents/{document}/email', EmailDocument::class)->name('documents.email');
 Route::get('/customers', Customers::class)->name('customers.index');
 Route::get('/customers/create', CustomerForm::class)->name('customers.create');
 Route::get('/customers/{id}', CustomerShow::class)->name('customers.show');
