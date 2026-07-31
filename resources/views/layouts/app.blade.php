@@ -55,6 +55,7 @@
                             ['name' => 'dashboard', 'label' => '概览', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
                             ['name' => 'documents', 'label' => '文件生成', 'icon' => 'document-plus', 'route' => 'documents.index'],
                             ['name' => 'customers', 'label' => '客户管理', 'icon' => 'user-group', 'route' => 'customers.index'],
+                            ['name' => 'products', 'label' => '产品库', 'icon' => 'tag', 'route' => 'products.index'],
                             ['name' => 'orders', 'label' => '订单跟进', 'icon' => 'queue-list', 'route' => 'orders.index'],
                             ['name' => 'ledger', 'label' => '记账管理', 'icon' => 'chart-pie', 'route' => 'ledger.index'],
                             ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index'],

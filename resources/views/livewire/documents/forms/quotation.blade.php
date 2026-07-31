@@ -61,6 +61,7 @@
         <table class="w-full text-sm">
             <thead class="text-xs uppercase tracking-wide text-slate-400">
                 <tr>
+                    <th class="px-2 py-2 text-left">选产品</th>
                     <th class="px-2 py-2 text-left">产品名称</th>
                     <th class="px-2 py-2 text-left">规格</th>
                     <th class="px-2 py-2 text-left">数量</th>
@@ -73,6 +74,14 @@
             <tbody>
                 @foreach (($data['items'] ?? []) as $i => $it)
                     <tr class="border-t border-slate-100 dark:border-slate-700">
+                        <td class="p-1">
+                            <select class="field-input w-full text-xs" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
+                                <option value="">— 手填 —</option>
+                                @foreach ($productOptions as $po)
+                                    <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>
+                                @endforeach
+                            </select>
+                        </td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>

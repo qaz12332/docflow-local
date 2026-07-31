@@ -6,6 +6,7 @@ use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
@@ -271,6 +272,41 @@ class DocumentForm extends Component
     }
 
     /**
+     * 在某条明细行选中产品后，从该产品的主数据自动带出 名称/规格/单位/单价。
+     * 仅覆盖当前类型明细行已存在的键（statement 无 spec 列、delivery 无 price 列，自动跳过对应字段）。
+     */
+    public function applyProduct(int $i, $pid = null): void
+    {
+        $items = $this->data['items'] ?? [];
+        if (! isset($items[$i])) {
+            return;
+        }
+        $pid = $pid ?: ($items[$i]['product_id'] ?? '');
+        if (! $pid) {
+            return;
+        }
+        $p = Product::find($pid);
+        if (! $p) {
+            return;
+        }
+
+        if (array_key_exists('name', $items[$i])) {
+            $items[$i]['name'] = $p->name;
+        }
+        if (array_key_exists('spec', $items[$i])) {
+            $items[$i]['spec'] = $p->spec ?? '';
+        }
+        if (array_key_exists('unit', $items[$i])) {
+            $items[$i]['unit'] = $p->unit ?? '';
+        }
+        if (array_key_exists('price', $items[$i])) {
+            $items[$i]['price'] = $p->price !== null ? (string) $p->price : '';
+        }
+
+        $this->data['items'] = $items;
+    }
+
+    /**
      * 自动核算明细金额与合计。
      * - quotation / contract：行金额 = 数量×单价，合计累加。
      * - statement：行金额 = 数量×单价(含税)；本月发生 = 累加；累计应付 = 期初 + 本月发生 - 本月付款；并生成大写金额。
@@ -370,6 +406,7 @@ class DocumentForm extends Component
             'meta'            => $meta,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
             'saleOrders'      => Order::where('type', Order::TYPE_SALE)->orderByDesc('id')->get(['id', 'order_no', 'customer_id']),
+            'productOptions'  => Product::orderBy('name')->get(['id', 'name', 'code', 'spec', 'unit', 'price']),
         ]);
     }
 
