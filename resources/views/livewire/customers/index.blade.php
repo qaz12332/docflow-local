@@ -40,6 +40,7 @@
                         <th class="px-5 py-3">分类</th>
                         <th class="px-5 py-3">分级</th>
                         <th class="px-5 py-3">信用额度</th>
+                        <th class="px-5 py-3 text-center">文档数</th>
                         <th class="px-5 py-3 text-right">操作</th>
                     </tr>
                 </thead>
@@ -47,7 +48,9 @@
                     @forelse ($customers as $c)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $c->code ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-800 dark:text-slate-100">{{ $c->name }}</td>
+                            <td class="px-5 py-3 text-slate-800 dark:text-slate-100">
+                                <a href="{{ route('customers.show', $c->id) }}" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ $c->name }}</a>
+                            </td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->category ?? '—' }}</td>
@@ -57,6 +60,9 @@
                                 @else — @endif
                             </td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
+                            <td class="px-5 py-3 text-center">
+                                <a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a>
+                            </td>
                             <td class="px-5 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('customers.edit', $c->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
@@ -67,7 +73,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-5 py-10 text-center text-sm text-slate-400">还没有客户，点击右上角新增。</td>
+                            <td colspan="9" class="px-5 py-10 text-center text-sm text-slate-400">还没有客户，点击右上角新增。</td>
                         </tr>
                     @endforelse
                 </tbody>

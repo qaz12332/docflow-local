@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\CompanySetting;
+use App\Models\Customer;
 use App\Models\Document;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -21,6 +22,9 @@ class DocumentForm extends Component
     public ?string $validUntil = null;
     public array $data = [];
 
+    // 关联客户（从客户库选择后自动带出信息并写入 documents.customer_id）
+    public $selectedCustomerId = '';
+
     public function mount(?string $type = null, ?int $id = null): void
     {
         if ($id) {
@@ -32,6 +36,7 @@ class DocumentForm extends Component
             $this->issuedDate = $doc->issued_date?->format('Y-m-d');
             $this->validUntil = $doc->valid_until?->format('Y-m-d');
             $this->data = $doc->data ?? [];
+            $this->selectedCustomerId = $doc->customer_id ?: '';
             return;
         }
 
@@ -156,6 +161,46 @@ class DocumentForm extends Component
     }
 
     /**
+     * 选择客户后，按文档类型把客户主数据自动带出到对应字段。
+     * - quotation/delivery/statement：customer_name / customer_address（+ statement 的 contact/phone）
+     * - contract：甲方 party_a_name / party_a_address / party_a_rep
+     * 仅覆盖当前类型 data 中已存在的键，避免写入无关字段。
+     */
+    public function updatedSelectedCustomerId($value): void
+    {
+        if (! $value) {
+            return;
+        }
+        $c = Customer::find($value);
+        if (! $c) {
+            return;
+        }
+
+        $maps = [
+            'quotation' => ['customer_name' => 'name', 'customer_address' => 'address'],
+            'delivery'  => ['customer_name' => 'name', 'customer_address' => 'address'],
+            'statement' => [
+                'customer_name'     => 'name',
+                'customer_address'  => 'address',
+                'customer_contact'  => 'contact_name',
+                'customer_phone'    => 'phone',
+            ],
+            'contract'  => [
+                'party_a_name'    => 'name',
+                'party_a_address' => 'address',
+                'party_a_rep'     => 'contact_name',
+            ],
+        ];
+
+        $map = $maps[$this->type] ?? [];
+        foreach ($map as $dataKey => $custKey) {
+            if (array_key_exists($dataKey, $this->data)) {
+                $this->data[$dataKey] = $c->{$custKey} ?? '';
+            }
+        }
+    }
+
+    /**
      * 自动核算明细金额与合计。
      * - quotation / contract：行金额 = 数量×单价，合计累加。
      * - statement：行金额 = 数量×单价(含税)；本月发生 = 累加；累计应付 = 期初 + 本月发生 - 本月付款；并生成大写金额。
@@ -215,6 +260,7 @@ class DocumentForm extends Component
             'title'       => $title,
             'issued_date' => $this->issuedDate,
             'valid_until' => $this->validUntil ?: null,
+            'customer_id' => $this->selectedCustomerId ?: null,
             'data'        => $this->data,
         ];
 
@@ -249,7 +295,8 @@ class DocumentForm extends Component
         $meta = config("document_types.types.{$this->type}", []);
 
         return view('livewire.documents.form', [
-            'meta' => $meta,
+            'meta'            => $meta,
+            'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Customer;
 use App\Models\Document;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -15,6 +16,7 @@ class Files extends Component
 
     public string $search = '';
     public string $filterType = '';
+    public string $filterCustomer = '';
 
     public function updatingSearch(): void
     {
@@ -22,6 +24,11 @@ class Files extends Component
     }
 
     public function updatingFilterType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterCustomer(): void
     {
         $this->resetPage();
     }
@@ -39,10 +46,14 @@ class Files extends Component
         if ($this->filterType !== '') {
             $query->where('type', $this->filterType);
         }
+        if ($this->filterCustomer !== '') {
+            $query->where('customer_id', $this->filterCustomer);
+        }
 
         $docs = $query->orderByDesc('id')->paginate(18);
         $allTypes = config('document_types.types', []);
+        $customers = Customer::orderBy('name')->get(['id', 'name']);
 
-        return view('livewire.files.index', compact('docs', 'allTypes'));
+        return view('livewire.files.index', compact('docs', 'allTypes', 'customers'));
     }
 }

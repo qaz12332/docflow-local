@@ -16,6 +16,12 @@
                 @endif
             @endforeach
         </select>
+        <select wire:model.live="filterCustomer" class="field-input w-auto py-1.5">
+            <option value="">全部客户</option>
+            @foreach ($customers as $cust)
+                <option value="{{ $cust->id }}">{{ $cust->name }}</option>
+            @endforeach
+        </select>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

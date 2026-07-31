@@ -2,6 +2,15 @@
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
     <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">合同双方</h3>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+            <label class="field-label">选择客户（作为甲方，自动带出名称/地址/代表，留空可手填）</label>
+            <select class="field-input" wire:model="selectedCustomerId">
+                <option value="">— 手动输入 / 不在客户库 —</option>
+                @foreach ($customerOptions as $opt)
+                    <option value="{{ $opt->id }}" @selected($selectedCustomerId == $opt->id)>{{ $opt->name }}@if($opt->code)（{{ $opt->code }}）@endif</option>
+                @endforeach
+            </select>
+        </div>
         <div>
             <label class="field-label">甲方（客户）名称</label>
             <input class="field-input" wire:model="data.party_a_name" value="{{ $data['party_a_name'] ?? '' }}">
