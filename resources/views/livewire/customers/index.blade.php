@@ -81,7 +81,7 @@
                     @empty
                         <tr>
                             <td colspan="9">
-                                <x-empty-state icon="user-group" cta="{{ ['url' => route('customers.create'), 'label' => '+ 新增客户'] }}">
+                                <x-empty-state icon="user-group" :cta="['url' => route('customers.create'), 'label' => '+ 新增客户']">
                                     还没有客户档案。添加客户后，生成文件时可直接带出抬头与联系方式。
                                 </x-empty-state>
                             </td>

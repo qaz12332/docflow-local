@@ -113,7 +113,7 @@
                     @empty
                         <tr>
                             <td colspan="7">
-                                <x-empty-state icon="queue-list" cta="{{ ['url' => route('orders.create'), 'label' => '+ 新增订单'] }}">
+                                <x-empty-state icon="queue-list" :cta="['url' => route('orders.create'), 'label' => '+ 新增订单']">
                                     还没有订单。录入销售 / 采购订单后，可跟踪「发货 → 对账 → 结款」全流程。
                                 </x-empty-state>
                             </td>
