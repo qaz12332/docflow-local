@@ -64,13 +64,13 @@
     </table>
 
     <div class="section" style="margin-top:14px">
-        <div class="section-title">付款方式</div>
+        <div class="doc-sec-title"><span class="t">付款方式</span><span class="line"></span></div>
         <div class="remark">{{ $data['payment'] ?? '' }}</div>
     </div>
 
     @if(!empty($data['remark']))
     <div class="section">
-        <div class="section-title">备注</div>
+        <div class="doc-sec-title"><span class="t">备注</span><span class="line"></span></div>
         <div class="remark">{{ $data['remark'] }}</div>
     </div>
     @endif
@@ -86,6 +86,8 @@
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
     </div>
+
+    <div class="doc-issuer">— 本报价单由 {{ $company->company_name ?? '' }} 出具 —</div>
 </div>
 </body>
 </html>

@@ -52,7 +52,7 @@
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
                         <td class="p-1 text-right">
-                            <button type="button" wire:click="removeItem({{ $i }})"
+                            <button type="button" wire:click="removeItem('items', {{ $i }})"
                                     class="text-rose-400 hover:text-rose-600" title="删除此行">✕</button>
                         </td>
                     </tr>

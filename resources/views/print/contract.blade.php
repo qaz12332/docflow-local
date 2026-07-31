@@ -29,7 +29,7 @@
     </div>
 
     <div class="section">
-        <div class="section-title">一、标的及金额</div>
+        <div class="doc-sec-title"><span class="t">一、标的及金额</span><span class="line"></span></div>
         <table class="doc-table">
             <thead>
                 <tr>
@@ -65,28 +65,28 @@
     </div>
 
     <div class="section">
-        <div class="section-title">二、交货期</div>
+        <div class="doc-sec-title"><span class="t">二、交货期</span><span class="line"></span></div>
         <div class="remark">{{ $data['delivery_term'] ?? '' }}</div>
     </div>
     <div class="section">
-        <div class="section-title">三、付款方式</div>
+        <div class="doc-sec-title"><span class="t">三、付款方式</span><span class="line"></span></div>
         <div class="remark">{{ $data['payment'] ?? '' }}</div>
     </div>
     <div class="section">
-        <div class="section-title">四、质量保证</div>
+        <div class="doc-sec-title"><span class="t">四、质量保证</span><span class="line"></span></div>
         <div class="remark">{{ $data['quality'] ?? '' }}</div>
     </div>
     <div class="section">
-        <div class="section-title">五、违约责任</div>
+        <div class="doc-sec-title"><span class="t">五、违约责任</span><span class="line"></span></div>
         <div class="remark">{{ $data['breach'] ?? '' }}</div>
     </div>
     <div class="section">
-        <div class="section-title">六、争议解决</div>
+        <div class="doc-sec-title"><span class="t">六、争议解决</span><span class="line"></span></div>
         <div class="remark">{{ $data['dispute'] ?? '' }}</div>
     </div>
     @if(!empty($data['other_terms']))
     <div class="section">
-        <div class="section-title">七、其他约定</div>
+        <div class="doc-sec-title"><span class="t">七、其他约定</span><span class="line"></span></div>
         <div class="remark">{{ $data['other_terms'] ?? '' }}</div>
     </div>
     @endif
@@ -102,6 +102,8 @@
             <div class="sign-line">代表签字：　　　　日期：</div>
         </div>
     </div>
+
+    <div class="doc-issuer">— 本合同由 {{ $company->company_name ?? '' }} 制定 —</div>
 </div>
 </body>
 </html>

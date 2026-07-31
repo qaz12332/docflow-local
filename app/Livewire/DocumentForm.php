@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\CompanySetting;
 use App\Models\Document;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -36,56 +37,146 @@ class DocumentForm extends Component
 
         $this->type = $type;
         $this->issuedDate = now()->format('Y-m-d');
+        $company = CompanySetting::current();
 
         // 各类型的默认值
         $this->data = match ($type) {
             'quotation' => ['currency' => '¥', 'payment' => '', 'remark' => '', 'items' => [$this->blankItem('quotation')]],
             'delivery'  => ['logistics' => '', 'shipper' => '', 'remark' => '', 'items' => [$this->blankItem('delivery')]],
             'contract'  => ['currency' => '¥', 'delivery_term' => '', 'payment' => '', 'quality' => '', 'breach' => '', 'dispute' => '', 'other_terms' => '', 'items' => [$this->blankItem('contract')]],
-            default     => ['items' => [['name' => '']]],
+            'statement' => [
+                'period_start' => now()->startOfMonth()->format('Y-m-d'),
+                'period_end'   => now()->endOfMonth()->format('Y-m-d'),
+                'doc_date'     => now()->format('Y-m-d'),
+                'customer_name' => '', 'customer_address' => '', 'customer_contact' => '', 'customer_phone' => '',
+                'opening' => '0.00', 'payment_made' => '0.00',
+                'remark' => "1. 发票未税金额必须与账单未税金额一致，如有偏差可能导致退票。\n2. 如有异议请于收到对账单后5个工作日内提出，逾期视为确认。",
+                'items' => [$this->blankItem('statement')],
+            ],
+            'manual' => [
+                'file_no' => '', 'version' => 'A', 'effective_date' => now()->format('Y-m-d'),
+                'prod_cn' => '', 'prod_en' => '',
+                'intro' => "（产品简介：工艺适用方式、镀层特性与典型用途）",
+                'features' => "（镀层特点：密度、硬度、pH 稳定性等关键指标）",
+                'conditions' => [$this->blankItem('conditions')],
+                'startup_materials' => [$this->blankItem('startup_materials')],
+                'replenish_materials' => [$this->blankItem('replenish_materials')],
+                'equipment' => "（设备要求：槽体、阳极、通风、加热、搅拌、过滤、整流等）",
+                'bath_steps' => "（建浴步骤）",
+                'maintenance' => "（药液补充及维护）",
+                'packaging' => [$this->blankItem('packaging')],
+                'storage' => "（存储和处理）",
+                'troubleshooting' => "（异常处理）",
+                'tech_support' => "请联系优镀表面技术工程师，以获取专业技术支持。",
+            ],
+            'msds' => [
+                'file_no' => '', 'version' => 'A', 'effective_date' => now()->format('Y-m-d'),
+                'prod_cn' => '', 'prod_en' => '',
+                'msds_items' => [
+                    ['item' => '物品名称', 'content' => ''],
+                    ['item' => '英文名称', 'content' => ''],
+                    ['item' => '其他名称', 'content' => '—'],
+                    ['item' => '建议用途', 'content' => ''],
+                    ['item' => '制造商', 'content' => $company?->company_name ?? ''],
+                    ['item' => '公司地址', 'content' => $company?->address ?? ''],
+                    ['item' => '联系电话', 'content' => $company?->phone ?? ''],
+                    ['item' => '紧急联络电话', 'content' => $company?->phone ?? ''],
+                ],
+                'hazard_class' => "（物品危害分类，例如：金属腐蚀物第1级、急毒性物质（吞食）第4级…）",
+                'signal_word' => '危险', 'symbol' => '（象征符号，例如：腐蚀）',
+                'hazard_msgs' => "（危害警告讯息，逐条列出）",
+                'precautions' => "（危害防范措施）",
+                'components' => [$this->blankItem('components')],
+                'first_aid' => "（急救措施：吸入 / 皮肤接触 / 眼睛接触 / 食入）",
+                'fire' => "（灭火措施）",
+                'spill' => "（泄漏处理方法）",
+                'handling' => "（安全处置与储存方法）",
+                'exposure' => "（暴露预防措施）",
+                'physchem' => [$this->blankItem('physchem')],
+                'stability' => "（安定性及反应性）",
+                'toxicity' => "（毒性资料）",
+                'eco' => "（生态资料）",
+                'disposal' => "（废弃处置方法）",
+                'transport_class' => '', 'transport_pkg' => '', 'transport_marine' => '否', 'transport_note' => '',
+                'regulatory' => "（法规资料，逐条列出）",
+                'references' => "（参考文献）",
+            ],
+            default => ['items' => [['name' => '']]],
         };
-    }
-
-    protected function blankItem(string $type): array
-    {
-        return match ($type) {
-            'quotation' => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => ''],
-            'delivery'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'remark' => ''],
-            'contract'  => ['name' => '', 'spec' => '', 'qty' => '', 'price' => '', 'amount' => ''],
-            default     => ['name' => ''],
-        };
-    }
-
-    public function addItem(): void
-    {
-        $this->data['items'][] = $this->blankItem($this->type);
-    }
-
-    public function removeItem(int $index): void
-    {
-        unset($this->data['items'][$index]);
-        $this->data['items'] = array_values($this->data['items']);
     }
 
     /**
-     * 自动核算明细金额与合计（报价单 / 合同）。
+     * 依「表键」返回空白行。quotation/delivery/contract/statement 共用 'items' 键。
+     */
+    protected function blankItem(string $key): array
+    {
+        return match ($key) {
+            'conditions'          => ['project' => '', 'range' => '', 'standard' => ''],
+            'startup_materials'   => ['name' => '', 'amount' => '', 'shelf' => ''],
+            'replenish_materials' => ['name' => '', 'amount' => '', 'shelf' => ''],
+            'packaging'           => ['name' => '', 'spec' => ''],
+            'msds_items'          => ['item' => '', 'content' => ''],
+            'components'          => ['name' => '', 'syn' => '', 'conc' => '', 'cas' => ''],
+            'physchem'            => ['item' => '', 'value' => ''],
+            default => match ($this->type) {
+                'quotation' => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => ''],
+                'delivery'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'remark' => ''],
+                'contract'  => ['name' => '', 'spec' => '', 'qty' => '', 'price' => '', 'amount' => ''],
+                'statement' => ['order_date' => '', 'name' => '', 'order_no' => '', 'ship_date' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'due_date' => '', 'remark' => ''],
+                default     => ['name' => ''],
+            },
+        };
+    }
+
+    public function addItem(string $key = 'items'): void
+    {
+        if (! isset($this->data[$key])) {
+            $this->data[$key] = [];
+        }
+        $this->data[$key][] = $this->blankItem($key);
+    }
+
+    public function removeItem(string $key, int $index): void
+    {
+        if (! isset($this->data[$key])) {
+            return;
+        }
+        unset($this->data[$key][$index]);
+        $this->data[$key] = array_values($this->data[$key]);
+    }
+
+    /**
+     * 自动核算明细金额与合计。
+     * - quotation / contract：行金额 = 数量×单价，合计累加。
+     * - statement：行金额 = 数量×单价(含税)；本月发生 = 累加；累计应付 = 期初 + 本月发生 - 本月付款；并生成大写金额。
      */
     protected function computeTotals(): void
     {
-        if (! in_array($this->type, ['quotation', 'contract'])) {
-            return;
+        $type = $this->type;
+
+        if (in_array($type, ['quotation', 'contract', 'statement'])) {
+            $total = 0;
+            $items = $this->data['items'] ?? [];
+            foreach ($items as $i => $it) {
+                $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
+                $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
+                $amount = $qty * $price;
+                $items[$i]['amount'] = number_format($amount, 2, '.', '');
+                $total += $amount;
+            }
+            $this->data['items'] = $items;
+
+            if ($type === 'statement') {
+                $opening = is_numeric($this->data['opening'] ?? null) ? (float) $this->data['opening'] : 0;
+                $paid = is_numeric($this->data['payment_made'] ?? null) ? (float) $this->data['payment_made'] : 0;
+                $payable = $opening + $total - $paid;
+                $this->data['period_amount'] = number_format($total, 2, '.', '');
+                $this->data['total_payable'] = number_format($payable, 2, '.', '');
+                $this->data['capital_cn'] = $this->amountToChinese($payable);
+            } else {
+                $this->data['total'] = number_format($total, 2, '.', '');
+            }
         }
-        $total = 0;
-        $items = $this->data['items'] ?? [];
-        foreach ($items as $i => $it) {
-            $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
-            $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
-            $amount = $qty * $price;
-            $items[$i]['amount'] = number_format($amount, 2, '.', '');
-            $total += $amount;
-        }
-        $this->data['items'] = $items;
-        $this->data['total'] = number_format($total, 2, '.', '');
     }
 
     protected function generateDocNo(): string
@@ -150,5 +241,88 @@ class DocumentForm extends Component
         return view('livewire.documents.form', [
             'meta' => $meta,
         ]);
+    }
+
+    /**
+     * 人民币金额转中文大写（用于对账单）。
+     */
+    protected function amountToChinese(float $number): string
+    {
+        $number = round($number, 2);
+        if ($number < 0) {
+            return '负' . $this->amountToChinese(-$number);
+        }
+        if ($number == 0) {
+            return '零圆整';
+        }
+
+        $cnNums = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+        $cnIntUnits = ['', '拾', '佰', '仟'];
+        $cnGroupUnits = ['', '万', '亿', '兆'];
+
+        $intPart = (int) $number;
+        $decPart = (int) round(($number - $intPart) * 100);
+
+        $result = '';
+        if ($intPart > 0) {
+            $s = (string) $intPart;
+            $len = strlen($s);
+            $groups = [];
+            for ($i = $len; $i > 0; $i -= 4) {
+                $groups[] = substr($s, max(0, $i - 4), min(4, $i));
+            }
+            $groups = array_reverse($groups);
+            $groupCount = count($groups);
+            foreach ($groups as $gi => $groupStr) {
+                $groupCn = $this->groupToChinese($groupStr, $cnNums, $cnIntUnits);
+                if ($groupCn !== '') {
+                    $result .= $groupCn . $cnGroupUnits[$groupCount - 1 - $gi];
+                } elseif ($gi < $groupCount - 1 && ! str_ends_with($result, '零')) {
+                    $result .= '零';
+                }
+            }
+            $result = rtrim($result, '零');
+            if ($result === '') {
+                $result = $cnNums[0];
+            }
+            $result .= '圆';
+        }
+
+        if ($decPart > 0) {
+            $jiao = (int) ($decPart / 10);
+            $fen = $decPart % 10;
+            if ($jiao > 0) {
+                $result .= $cnNums[$jiao] . '角';
+            }
+            if ($fen > 0) {
+                $result .= $cnNums[$fen] . '分';
+            }
+        } else {
+            $result .= '整';
+        }
+
+        return $result;
+    }
+
+    protected function groupToChinese(string $groupStr, array $cnNums, array $cnIntUnits): string
+    {
+        $len = strlen($groupStr);
+        $out = '';
+        $zero = false;
+        for ($i = 0; $i < $len; $i++) {
+            $d = (int) $groupStr[$i];
+            $unit = $cnIntUnits[$len - 1 - $i];
+            if ($d == 0) {
+                $zero = true;
+            } else {
+                if ($zero) {
+                    $out .= $cnNums[0];
+                    $zero = false;
+                }
+                $out .= $cnNums[$d] . $unit;
+            }
+        }
+
+        return $out;
     }
 }

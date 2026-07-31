@@ -56,7 +56,7 @@
     </table>
 
     <div class="section" style="margin-top:14px">
-        <div class="section-title">发货信息</div>
+        <div class="doc-sec-title"><span class="t">发货信息</span><span class="line"></span></div>
         <div class="remark">发货人：{{ $data['shipper'] ?? '' }}</div>
     </div>
 
@@ -71,6 +71,8 @@
             <div class="sign-line">送货人：　　　　　日期：</div>
         </div>
     </div>
+
+    <div class="doc-issuer">— 本送货单由 {{ $company->company_name ?? '' }} 出具 —</div>
 </div>
 </body>
 </html>

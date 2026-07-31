@@ -59,6 +59,23 @@
 
     .stamp { height: 110px; opacity: .92; margin-bottom: 4px; }
 
+    /* 章节标题 + 分隔线（与真实模板一致：一、标题 ────────） */
+    .doc-sec-title { display: flex; align-items: baseline; gap: 10px; font-weight: 700; color: #1f2937; font-size: 14px; margin: 18px 0 8px; }
+    .doc-sec-title .t { white-space: nowrap; }
+    .doc-sec-title .line { flex: 1 1 auto; border-bottom: 1px solid #cbd5e1; transform: translateY(-5px); }
+
+    /* 落款（"由 东莞优镀… 出具 / 制定"） */
+    .doc-issuer { text-align: center; color: #9ca3af; font-size: 11px; letter-spacing: 1px; margin-top: 28px; }
+
+    /* 双栏信息块（对账单双方表头） */
+    .dual-meta { display: flex; gap: 18px; font-size: 11.5px; margin: 12px 0; }
+    .dual-meta .col { flex: 1; border: 1px solid #d1d5db; padding: 8px 10px; }
+    .dual-meta .col .h { font-weight: 700; color: #374151; margin-bottom: 4px; }
+    .dual-meta .col div { line-height: 1.8; }
+
+    .capital { font-weight: 800; color: #111827; }
+    .num-cn { font-size: 13px; }
+
     @media print {
         .no-print { display: none !important; }
         .print-toolbar { display: none !important; }

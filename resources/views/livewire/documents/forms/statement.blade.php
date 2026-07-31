@@ -1,0 +1,103 @@
+{{-- 对账基本信息 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">对账基本信息</h3>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+            <label class="field-label">对账周期起</label>
+            <input type="date" class="field-input" wire:model="data.period_start" value="{{ $data['period_start'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">对账周期止</label>
+            <input type="date" class="field-input" wire:model="data.period_end" value="{{ $data['period_end'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">对账日期</label>
+            <input type="date" class="field-input" wire:model="data.doc_date" value="{{ $data['doc_date'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">期初累计应付(元)</label>
+            <input class="field-input" wire:model="data.opening" value="{{ $data['opening'] ?? '0.00' }}" placeholder="0.00">
+        </div>
+        <div>
+            <label class="field-label">客户名称</label>
+            <input class="field-input" wire:model="data.customer_name" value="{{ $data['customer_name'] ?? '' }}">
+        </div>
+        <div class="sm:col-span-3">
+            <label class="field-label">客户地址</label>
+            <input class="field-input" wire:model="data.customer_address" value="{{ $data['customer_address'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">联系人</label>
+            <input class="field-input" wire:model="data.customer_contact" value="{{ $data['customer_contact'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">联系电话</label>
+            <input class="field-input" wire:model="data.customer_phone" value="{{ $data['customer_phone'] ?? '' }}">
+        </div>
+        <div>
+            <label class="field-label">本月付款金额(元)</label>
+            <input class="field-input" wire:model="data.payment_made" value="{{ $data['payment_made'] ?? '0.00' }}" placeholder="0.00">
+        </div>
+    </div>
+    <p class="field-help">累计应付 = 期初累计 + 本月发生 − 本月付款，保存时自动计算并生成大写金额。</p>
+</section>
+
+{{-- 对账明细 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">对账明细</h3>
+        <button type="button" wire:click="addItem('items')"
+                class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
+            + 添加明细
+        </button>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                    <th class="px-2 py-2 text-left">订单日期</th>
+                    <th class="px-2 py-2 text-left">品名</th>
+                    <th class="px-2 py-2 text-left">订单号</th>
+                    <th class="px-2 py-2 text-left">出货日期</th>
+                    <th class="px-2 py-2 text-left">数量</th>
+                    <th class="px-2 py-2 text-left">单位</th>
+                    <th class="px-2 py-2 text-left">单价(含税)</th>
+                    <th class="px-2 py-2 text-left">总金额</th>
+                    <th class="px-2 py-2 text-left">到期日</th>
+                    <th class="px-2 py-2 text-left">备注</th>
+                    <th class="px-2 py-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (($data['items'] ?? []) as $i => $it)
+                    <tr class="border-t border-slate-100 dark:border-slate-700">
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.order_date" value="{{ $it['order_date'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.order_no" value="{{ $it['order_no'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.ship_date" value="{{ $it['ship_date'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.due_date" value="{{ $it['due_date'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                        <td class="p-1 text-right">
+                            <button type="button" wire:click="removeItem('items', {{ $i }})"
+                                    class="text-rose-400 hover:text-rose-600" title="删除此行">✕</button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    <p class="field-help">总金额 = 数量 × 单价(含税)，保存时自动计算。</p>
+</section>
+
+{{-- 备注 --}}
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <div>
+        <label class="field-label">备注</label>
+        <textarea class="field-input" rows="3" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
+    </div>
+</section>
