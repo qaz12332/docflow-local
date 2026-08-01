@@ -55,10 +55,16 @@
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
     <div class="mb-4 flex items-center justify-between">
         <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">对账明细</h3>
-        <button type="button" wire:click="addItem('items')"
-                class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
-            + 添加明细
-        </button>
+        <div class="flex items-center gap-2">
+            <button type="button" wire:click="generateStatementItems"
+                    class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                ⇩ 生成本期明细
+            </button>
+            <button type="button" wire:click="addItem('items')"
+                    class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
+                + 添加明细
+            </button>
+        </div>
     </div>
 
     <div class="overflow-x-auto">

@@ -30,8 +30,11 @@ class DocumentForm extends Component
     // 关联客户（从客户库选择后自动带出信息并写入 documents.customer_id）
     public $selectedCustomerId = '';
 
-    // 关联订单（销售类文档：报价/送货/合同，选中后带出客户 + 明细）
+    // 关联订单（销售类文档：送货/合同，选中后带出客户 + 明细）
     public $selectedOrderId = '';
+
+    // 关联报价单（合同页专用，选中后带出甲方信息 + 明细）
+    public $selectedQuotationId = '';
 
     // 关联产品（说明书/SDS：选中后自动带出产品代码到文件编号、以及产品名称）
     public $selectedProductId = '';
@@ -74,6 +77,11 @@ class DocumentForm extends Component
             'delivery'  => [
                 'logistics'    => '',
                 'shipper'      => '',
+                // 客户字段键必须先声明，否则 updatedSelectedCustomerId 的 array_key_exists 判断为假、自动带出被跳过（与报价单同款修复）
+                'customer_name'   => '',
+                'customer_address'=> '',
+                'receiver'        => '',
+                'phone'           => '',
                 'remark'       => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
                 'items'        => [$this->blankItem('delivery')],
             ],
@@ -326,6 +334,44 @@ class DocumentForm extends Component
     }
 
     /**
+     * 选择报价单后（仅合同）：自动带出甲方（客户）信息与明细。
+     * 同时回写 selectedCustomerId，使「选择客户」下拉保持与报价单一致。
+     */
+    public function updatedSelectedQuotationId($value): void
+    {
+        if ($this->type !== 'contract') {
+            return;
+        }
+        if (! $value) {
+            return;
+        }
+        $quote = Document::find($value);
+        if (! $quote) {
+            return;
+        }
+
+        $this->selectedCustomerId = $quote->customer_id ?: '';
+        $this->updatedSelectedCustomerId($this->selectedCustomerId);
+
+        $items = [];
+        foreach (($quote->data['items'] ?? []) as $it) {
+            if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
+                continue;
+            }
+            $items[] = [
+                'name'   => $it['name'] ?? '',
+                'spec'   => $it['spec'] ?? '',
+                'qty'    => $it['qty'] ?? '',
+                'price'  => $it['price'] ?? '',
+                'amount' => $it['amount'] ?? '',
+            ];
+        }
+        if (! empty($items)) {
+            $this->data['items'] = $items;
+        }
+    }
+
+    /**
      * 选择产品后（说明书/SDS）：把产品代码自动带出到「文件编号（产品代码）」框（即 doc_no），
      * 并自动带出产品名称（中文）。产品英文名维持手填（产品主数据暂无英文名段）。
      * 选产品不会清空已有明细/其它内容。
@@ -443,7 +489,9 @@ class DocumentForm extends Component
             'issued_date' => $this->issuedDate,
             'valid_until' => $this->validUntil ?: null,
             'customer_id' => $this->selectedCustomerId ?: null,
-            'order_id'    => $this->selectedOrderId ?: null,
+            'order_id'    => $this->type === 'contract'
+                ? ($this->selectedQuotationId ?: null)
+                : ($this->selectedOrderId ?: null),
             'data'        => $this->data,
         ];
 
@@ -473,6 +521,145 @@ class DocumentForm extends Component
         return redirect()->route('documents.print', $doc->id);
     }
 
+    /**
+     * 由已保存的销售合同一键生成「销售订单（草稿）」。
+     * - 复制合同甲方（客户）与标的明细；
+     * - source_document_id 指回本合同，便于反向追溯；
+     * - 已存在由本合同生成的订单时，直接跳转到已有订单，避免重复。
+     */
+    public function generateOrderFromContract(): Redirector
+    {
+        if ($this->type !== 'contract' || ! $this->docId) {
+            return redirect()->route('documents.edit', $this->docId);
+        }
+
+        $contract = Document::with('customer')->findOrFail($this->docId);
+
+        $existing = Order::where('source_document_id', $this->docId)->first();
+        if ($existing) {
+            session()->flash('notify', '该合同已生成订单：' . $existing->order_no);
+
+            return redirect()->route('orders.edit', $existing->id);
+        }
+
+        $items = [];
+        foreach (($contract->data['items'] ?? []) as $it) {
+            if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
+                continue;
+            }
+            $items[] = [
+                'product_id'   => $it['product_id'] ?? null,
+                'product_name' => $it['name'] ?? '',
+                'spec'         => $it['spec'] ?? null,
+                'qty'          => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
+                'unit'         => $it['unit'] ?? null,
+                'unit_price'   => is_numeric($it['price'] ?? 0) ? $it['price'] : 0,
+                'subtotal'     => is_numeric($it['amount'] ?? 0) ? $it['amount'] : 0,
+                'remark'       => $it['remark'] ?? null,
+            ];
+        }
+
+        $orderDate = $contract->issued_date?->format('Y-m-d') ?? now()->format('Y-m-d');
+        $order = Order::create([
+            'order_no'           => $this->generateSaleOrderNo(),
+            'customer_id'        => $contract->customer_id,
+            'source_document_id' => $this->docId,
+            'type'               => Order::TYPE_SALE,
+            'status'             => Order::STATUS_DRAFT,
+            'order_date'         => $orderDate,
+            'delivery_date'      => null,
+            'total_amount'       => number_format(collect($items)->sum('subtotal'), 2, '.', ''),
+            'currency'           => '¥',
+            'remark'             => '由合同 ' . $contract->doc_no . ' 生成',
+        ]);
+        $order->items()->createMany($items);
+
+        session()->flash('notify', '已根据合同生成销售订单（草稿）：' . $order->order_no);
+
+        return redirect()->route('orders.edit', $order->id);
+    }
+
+    /**
+     * 对账单：依据已选客户 + 对账周期，把该客户在对账周期内的（已出货/已对账）销售订单
+     * 明细逐行拉入对账明细。以出货日期优先、其次订单日期判定是否落在周期内。
+     */
+    public function generateStatementItems(): void
+    {
+        if ($this->type !== 'statement') {
+            return;
+        }
+        if (! $this->selectedCustomerId) {
+            session()->flash('notify', '请先选择客户，再生成对账明细');
+
+            return;
+        }
+
+        $start = $this->data['period_start'] ?? null;
+        $end = $this->data['period_end'] ?? null;
+
+        $orders = Order::with('items')
+            ->where('type', Order::TYPE_SALE)
+            ->where('customer_id', $this->selectedCustomerId)
+            ->whereIn('status', [Order::STATUS_SHIPPED, Order::STATUS_RECONCILED])
+            ->get();
+
+        $items = [];
+        foreach ($orders as $o) {
+            $ship = $o->delivery_date?->format('Y-m-d');
+            $orderDate = $o->order_date?->format('Y-m-d');
+
+            $inRange = false;
+            if ($ship && $start && $end && $ship >= $start && $ship <= $end) {
+                $inRange = true;
+            } elseif (! $ship && $orderDate && $start && $end && $orderDate >= $start && $orderDate <= $end) {
+                $inRange = true;
+            }
+            if (! $inRange) {
+                continue;
+            }
+
+            $due = $orderDate ? date('Y-m-d', strtotime($orderDate . ' +30 days')) : '';
+            foreach ($o->items as $it) {
+                $items[] = [
+                    'order_date' => $orderDate ?? '',
+                    'name'       => $it->product_name,
+                    'order_no'   => $o->order_no,
+                    'ship_date'  => $ship ?? '',
+                    'qty'        => $it->qty,
+                    'unit'       => $it->unit,
+                    'price'      => $it->unit_price,
+                    'amount'     => $it->subtotal,
+                    'due_date'   => $due,
+                    'remark'     => '',
+                ];
+            }
+        }
+
+        if (empty($items)) {
+            session()->flash('notify', '该客户在对账周期内没有已出货的订单');
+
+            return;
+        }
+
+        $this->data['items'] = $items;
+        $this->computeTotals();
+        session()->flash('notify', '已生成本期对账明细 ' . count($items) . ' 条');
+    }
+
+    /**
+     * 生成销售订单号（XS-年-序号），与 OrderForm::generateOrderNo 同款规则。
+     */
+    protected function generateSaleOrderNo(): string
+    {
+        $prefix = 'XS';
+        $year = now()->year;
+        $count = Order::where('type', Order::TYPE_SALE)
+            ->whereYear('created_at', $year)
+            ->count() + 1;
+
+        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+    }
+
     public function render(): View
     {
         $meta = config("document_types.types.{$this->type}", []);
@@ -480,7 +667,17 @@ class DocumentForm extends Component
         return view('livewire.documents.form', [
             'meta'            => $meta,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
-            'saleOrders'      => Order::where('type', Order::TYPE_SALE)->orderByDesc('id')->get(['id', 'order_no', 'customer_id']),
+            // 关联订单下拉：仅显示该客户（若已选）的「草稿」销售订单，便于送货单关联待发货订单
+            'saleOrders'      => Order::where('type', Order::TYPE_SALE)
+                ->when($this->selectedCustomerId, fn ($q) => $q->where('customer_id', $this->selectedCustomerId))
+                ->where('status', Order::STATUS_DRAFT)
+                ->orderByDesc('id')
+                ->get(['id', 'order_no', 'customer_id']),
+            // 关联报价单下拉（合同页）：仅显示该客户（若已选）的报价单
+            'quotationOptions' => Document::where('type', 'quotation')
+                ->when($this->selectedCustomerId, fn ($q) => $q->where('customer_id', $this->selectedCustomerId))
+                ->orderByDesc('id')
+                ->get(['id', 'doc_no', 'customer_id']),
             'productOptions'  => Product::orderBy('name')->get(['id', 'name', 'code', 'spec', 'unit', 'price']),
         ]);
     }

@@ -12,14 +12,23 @@
             </select>
         </div>
         <div class="sm:col-span-2">
-            <label class="field-label">关联订单（可选，自动带出甲方与明细）</label>
-            <select class="field-input" wire:model="selectedOrderId">
-                <option value="">— 不关联订单 —</option>
-                @foreach ($saleOrders as $o)
-                    <option value="{{ $o->id }}" @selected($selectedOrderId == $o->id)>{{ $o->order_no }}</option>
+            <label class="field-label">关联报价单（可选，自动带出甲方与明细）</label>
+            <select class="field-input" wire:model="selectedQuotationId">
+                <option value="">— 不关联报价单 —</option>
+                @foreach ($quotationOptions as $q)
+                    <option value="{{ $q->id }}" @selected($selectedQuotationId == $q->id)>{{ $q->doc_no }}</option>
                 @endforeach
             </select>
         </div>
+        @if($docId)
+        <div class="sm:col-span-2">
+            <button type="button" wire:click="generateOrderFromContract"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                ⇨ 生成销售订单（草稿）
+            </button>
+            <span class="field-help">根据本合同标的明细，一键生成一张草稿销售订单。</span>
+        </div>
+        @endif
         <div>
             <label class="field-label">甲方（客户）名称</label>
             <input class="field-input" wire:model="data.party_a_name" value="{{ $data['party_a_name'] ?? '' }}">
@@ -108,14 +117,14 @@
                     ];
                 @endphp
                 @foreach ($paymentOptions as $val => $label)
-                    <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition
-                        {{ ($data['payment'] ?? '') == $val
-                            ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
-                            : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-600 dark:text-slate-400' }}">
-                        <input type="radio" wire:model="data.payment" value="{{ $val }}"
-                               class="sr-only">
+                    <button type="button" wire:click="$set('data.payment', '{{ $val }}')"
+                            class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition
+                            {{ ($data['payment'] ?? '') == $val
+                                ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
+                                : 'border-slate-200 text-slate-600 hover:border-brand-400 hover:text-brand-600 dark:border-slate-600 dark:text-slate-400' }}">
+                        @if(($data['payment'] ?? '') == $val)<span aria-hidden="true">✓</span>@endif
                         {{ $label }}
-                    </label>
+                    </button>
                 @endforeach
             </div>
             @if(($data['payment'] ?? '') == 'custom')

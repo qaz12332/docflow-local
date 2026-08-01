@@ -1,47 +1,13 @@
-@php $pid = (int) ($it['product_id'] ?? 0); @endphp
-<div x-data='{
-        options: @js($productOptions),
-        index: {{ $i }},
-        pid: {{ $pid }},
-        q: "",
-        open: false,
-        selectedName() {
-            const f = this.options.find(o => o.id === this.pid);
-            return f ? f.name : "";
-        },
-        filtered() {
-            const q = (this.q || "").trim();
-            if (!q) return this.options.slice(0, 25);
-            return this.options.filter(o =>
-                (o.name && o.name.indexOf(q) !== -1) ||
-                (o.code && o.code.indexOf(q) !== -1)
-            ).slice(0, 25);
-        },
-        choose(o) {
-            this.pid = o.id;
-            this.q = "";
-            this.open = false;
-            $wire.set("data.items." + this.index + ".product_id", o.id);
-            $wire.call("applyProduct", this.index, o.id);
-        }
-    }'
-    class="relative" @click.outside="open = false">
-    <input type="text"
-           class="field-input w-full text-xs"
-           autocomplete="off"
-           placeholder="搜索产品名/编码…"
-           :value="open ? q : selectedName()"
-           @focus="open = true"
-           @input="q = $event.target.value; open = true"
-           @keydown.escape="open = false">
-    <template x-if="open">
-        <ul class="absolute z-30 mt-1 max-h-52 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-            <template x-for="o in filtered()" :key="o.id">
-                <li @click="choose(o)"
-                    class="cursor-pointer px-3 py-1.5 text-xs text-slate-700 hover:bg-brand-50 dark:text-slate-200 dark:hover:bg-brand-900/30"
-                    x-text="o.name + (o.code ? '（' + o.code + '）' : '') + (o.spec ? ' · ' + o.spec : '')"></li>
-            </template>
-            <li x-show="filtered().length === 0" class="px-3 py-2 text-xs text-slate-400">无匹配产品</li>
-        </ul>
-    </template>
-</div>
+@php
+    // 原生 select 替代原先的 Alpine 搜索拾取器。
+    // 原实现用 x-data='{ options: @js(...) }'，@js 渲染出 JSON.parse('...') 的单引号，
+    // 与外层 x-data 的单引号属性冲突，导致整页 Alpine 初始化失败、所有 Livewire wire:model 失效
+    // （客户自动带出、付款方式反馈、产品选择都挂掉）。这里改用与原 statement 明细同款的
+    // 原生 <select> + wire:change 调用 applyProduct，稳定可靠。
+@endphp
+<select class="field-input w-full text-xs" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
+    <option value="">— 手填 —</option>
+    @foreach ($productOptions as $po)
+        <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>
+    @endforeach
+</select>
