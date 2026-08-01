@@ -15,6 +15,16 @@
         </a>
     </div>
 
+    {{-- 快捷开单：基于该客户一键生成常用单据，自动带出抬头与联系方式 --}}
+    <div class="mb-6 flex flex-wrap gap-2">
+        <a href="{{ route('documents.create', ['type' => 'quotation', 'customer' => $customer->id]) }}"
+           class="magnetic rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">＋ 新建报价单</a>
+        <a href="{{ route('documents.create', ['type' => 'delivery', 'customer' => $customer->id]) }}"
+           class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建送货单</a>
+        <a href="{{ route('documents.create', ['type' => 'contract', 'customer' => $customer->id]) }}"
+           class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建合同</a>
+    </div>
+
     {{-- 客户信息 --}}
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -48,6 +48,7 @@
                         <th class="px-5 py-3">分级</th>
                         <th class="px-5 py-3">信用额度</th>
                         <th class="px-5 py-3 text-center">文档数</th>
+                        <th class="px-5 py-3">最近单据</th>
                         <th class="px-5 py-3 text-right">操作</th>
                     </tr>
                 </thead>
@@ -70,6 +71,17 @@
                             <td class="px-5 py-3 text-center">
                                 <a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a>
                             </td>
+                            <td class="px-5 py-3">
+                                @if($c->latestDocument)
+                                    <a href="{{ route('documents.print', $c->latestDocument->id) }}" target="_blank"
+                                       class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 dark:text-slate-200">
+                                        <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $docTypes[$c->latestDocument->type]['label'] ?? $c->latestDocument->type }}</span>
+                                        <span class="font-mono text-xs">{{ $c->latestDocument->doc_no }}</span>
+                                    </a>
+                                @else
+                                    <span class="text-slate-300 dark:text-slate-600">—</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('customers.edit', $c->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
@@ -80,7 +92,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9">
+                            <td colspan="10">
                                 <x-empty-state icon="user-group" :cta="['url' => route('customers.create'), 'label' => '+ 新增客户']">
                                     还没有客户档案。添加客户后，生成文件时可直接带出抬头与联系方式。
                                 </x-empty-state>

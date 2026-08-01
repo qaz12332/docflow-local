@@ -27,34 +27,81 @@
         </div>
     </section>
 
-    {{-- 数据概览 --}}
+    {{-- 业务概览（按业务流：客户 → 开单 → 跟进 → 对账） --}}
     <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">客户 / 订单</div>
-            <div class="mt-1 flex items-baseline gap-2">
-                <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['customers'] }}</span>
-                <span class="text-sm text-slate-400">/</span>
-                <span class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['orders'] }}</span>
-            </div>
-            <div class="mt-1 text-xs text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }} 笔待结款</div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">客户总数</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['customers'] }}</div>
+            <div class="mt-1 text-xs text-slate-400">业务起点 · 档案库</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">文件总数</div>
-            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['documents'] }}</div>
-            <div class="mt-1 text-xs text-slate-400">各类业务单据</div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">本月开单</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['docsThisMonth'] }}</div>
+            <div class="mt-1 text-xs text-slate-400">报价 / 送货 / 合同等</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">收入 / 成本</div>
-            <div class="mt-1 flex items-baseline gap-2 text-lg font-bold">
-                <span class="text-emerald-600 dark:text-emerald-400">¥{{ number_format($stats['income'],0) }}</span>
-                <span class="text-sm text-slate-400">/</span>
-                <span class="text-rose-600 dark:text-rose-400">¥{{ number_format($stats['cost'],0) }}</span>
-            </div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">待跟进订单</div>
+            <div class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }}</div>
+            <div class="mt-1 text-xs text-slate-400">发货 → 对账 → 结款</div>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">毛利</div>
-            <div class="mt-1 text-2xl font-bold {{ $stats['profit'] >= 0 ? 'text-brand-600 dark:text-brand-400' : 'text-rose-600' }}">¥{{ number_format($stats['profit'],0) }}</div>
-            <div class="mt-1 text-xs text-slate-400">收入 − 成本</div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">待对账</div>
+            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['pendingReconcile'] }}</div>
+            <div class="mt-1 text-xs text-slate-400">已发货待对账订单</div>
+        </div>
+    </section>
+
+    {{-- 本月财务脉冲 --}}
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-emerald-200/70 bg-emerald-50/40 p-4 dark:border-emerald-800/40 dark:bg-emerald-900/10">
+            <div class="text-xs text-slate-500 dark:text-slate-400">本月收入</div>
+            <div class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($stats['incomeMonth'], 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-rose-200/70 bg-rose-50/40 p-4 dark:border-rose-800/40 dark:bg-rose-900/10">
+            <div class="text-xs text-slate-500 dark:text-slate-400">本月成本</div>
+            <div class="mt-1 text-xl font-bold text-rose-600 dark:text-rose-400">¥{{ number_format($stats['costMonth'], 0) }}</div>
+        </div>
+        <div class="rounded-2xl border border-brand-200/70 bg-brand-50/40 p-4 dark:border-brand-800/40 dark:bg-brand-900/10">
+            <div class="text-xs text-slate-500 dark:text-slate-400">本月毛利</div>
+            <div class="mt-1 text-xl font-bold {{ $stats['profitMonth'] >= 0 ? 'text-brand-600 dark:text-brand-400' : 'text-rose-600' }}">¥{{ number_format($stats['profitMonth'], 0) }}</div>
+        </div>
+    </section>
+
+    {{-- 快捷待办入口 --}}
+    <section>
+        <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <flux:icon name="bolt" class="h-4 w-4 text-brand-500" />
+            快捷待办
+        </h3>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <a href="{{ route('orders.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">待跟进订单</div>
+                    <div class="text-lg font-bold text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }} 笔</div>
+                </div>
+                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
+            </a>
+            <a href="{{ route('ledger.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">待对账</div>
+                    <div class="text-lg font-bold text-slate-900 dark:text-white">{{ $stats['pendingReconcile'] }} 笔</div>
+                </div>
+                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
+            </a>
+            <a href="{{ route('documents.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">近期到期报价单</div>
+                    <div class="text-lg font-bold text-rose-600 dark:text-rose-400">{{ $stats['expiringQuotations'] }} 张</div>
+                </div>
+                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
+            </a>
+            <a href="{{ route('documents.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+                <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">去开新单</div>
+                    <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">报价 / 送货 / 合同…</div>
+                </div>
+                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
+            </a>
         </div>
     </section>
 

@@ -170,6 +170,13 @@ class DocumentForm extends Component
             default => ['items' => [['name' => '']]],
         };
         $this->initPrintSettings();
+
+        // 从客户页「一键开单」带入客户，并自动填充抬头/联系方式
+        $customerId = request()->query('customer');
+        if ($customerId) {
+            $this->selectedCustomerId = $customerId;
+            $this->updatedSelectedCustomerId($customerId);
+        }
     }
 
     /**

@@ -85,12 +85,17 @@ class Customers extends Component
             $query->where('category', $this->filterCategory);
         }
 
-        $customers = $query->orderBy('name')->withCount('documents')->paginate(15);
+        $customers = $query->orderBy('name')
+            ->withCount('documents')
+            ->with('latestDocument')
+            ->paginate(15);
         $categories = Customer::whereNotNull('category')
             ->distinct()
             ->orderBy('category')
             ->pluck('category');
 
-        return view('livewire.customers.index', compact('customers', 'categories'));
+        $docTypes = config('document_types.types', []);
+
+        return view('livewire.customers.index', compact('customers', 'categories', 'docTypes'));
     }
 }

@@ -35,6 +35,14 @@ class Customer extends Model
         return $this->hasMany(Document::class);
     }
 
+    /**
+     * 最近一张单据（用于客户列表「最近单据」快捷列）。
+     */
+    public function latestDocument(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Document::class)->latestOfMany();
+    }
+
     public function files(): HasMany
     {
         return $this->hasMany(CustomerFile::class);

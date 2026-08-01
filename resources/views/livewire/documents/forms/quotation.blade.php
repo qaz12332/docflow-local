@@ -66,12 +66,7 @@
                 @foreach (($data['items'] ?? []) as $i => $it)
                     <tr class="border-t border-slate-100 dark:border-slate-700">
                         <td class="p-1">
-                            <select class="field-input w-full text-xs" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
-                                <option value="">— 手填 —</option>
-                                @foreach ($productOptions as $po)
-                                    <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>
-                                @endforeach
-                            </select>
+                            @include('livewire.documents.partials.product-picker', ['i' => $i, 'it' => $it])
                         </td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>

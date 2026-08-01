@@ -45,9 +45,9 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
 
     .doc-rule { height: 2.5px; background: linear-gradient(90deg, var(--doc-brand), var(--doc-brand-2)); border: 0; margin: 4px 0 10px; border-radius: 2px; }
 
-    .doc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 30px; font-size: 11px; margin-bottom: 8px; }
+    .doc-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 30px; font-size: 11px; margin-bottom: 10px; }
     .doc-meta > div { line-height: 1.7; }
-    .doc-meta .right { text-align: left; }
+    .doc-meta .right { text-align: right; }
 
     .section { margin-bottom: 8px; }
     .section-title { font-weight: 700; color: var(--doc-brand); border-left: 3px solid var(--doc-brand); padding-left: 6px; margin-bottom: 5px; font-size: 12px; }

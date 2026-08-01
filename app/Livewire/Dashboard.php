@@ -42,15 +42,26 @@ class Dashboard extends Component
             ],
         ];
 
+        // 按业务流组织的概览指标：客户 → 本月开单 → 待跟进 → 待对账
+        $monthStart = now()->startOfMonth();
         $stats = [
             'customers' => Customer::count(),
-            'orders' => Order::count(),
+            'docsThisMonth' => Document::where('created_at', '>=', $monthStart)->count(),
             'ordersPending' => Order::where('status', '!=', Order::STATUS_SETTLED)->count(),
-            'documents' => Document::count(),
+            'pendingReconcile' => Order::where('status', Order::STATUS_SHIPPED)->count(),
+            'expiringQuotations' => Document::where('type', 'quotation')
+                ->whereNotNull('valid_until')
+                ->where('valid_until', '>=', today())
+                ->where('valid_until', '<=', today()->addDays(7))
+                ->count(),
             'income' => (float) SalesRecord::sum('amount'),
             'cost' => (float) PurchaseRecord::sum('total'),
         ];
         $stats['profit'] = $stats['income'] - $stats['cost'];
+        // 本月财务脉冲（经营趋势的补充）
+        $stats['incomeMonth'] = (float) SalesRecord::where('record_date', '>=', $monthStart)->sum('amount');
+        $stats['costMonth'] = (float) PurchaseRecord::where('record_date', '>=', $monthStart)->sum('total');
+        $stats['profitMonth'] = $stats['incomeMonth'] - $stats['costMonth'];
 
         $pendingOrders = Order::with('customer')
             ->where('status', '!=', Order::STATUS_SETTLED)
