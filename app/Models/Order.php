@@ -131,4 +131,32 @@ class Order extends Model
             }
         }
     }
+
+    /**
+     * 反向冲账：把本订单「已结款」时写入记账模块的收入 / 采购记录撤销，并回减库存。
+     * 与 postToLedger 对称 —— 由 Orders::revoke() 在订单由「已结款」退回时调用，
+     * 保证账目与订单状态一致（不出现「订单已退回但账上仍有这笔收入/库存」的账实不符）。
+     * - 销售：删除该 order_id 的 SalesRecord；
+     * - 采购：按 order_id 删除 PurchaseRecord，并按明细回减库存（防止负库存，最少置 0）。
+     */
+    public function reverseFromLedger(): void
+    {
+        if ($this->type === self::TYPE_SALE) {
+            SalesRecord::where('order_id', $this->id)->delete();
+
+            return;
+        }
+
+        if ($this->type === self::TYPE_PURCHASE) {
+            foreach ($this->items as $item) {
+                $inv = Inventory::where('product_name', $item->product_name)->first();
+                if ($inv) {
+                    $inv->qty = max(0, (float) $inv->qty - (float) $item->qty);
+                    $inv->last_updated = now();
+                    $inv->save();
+                }
+            }
+            PurchaseRecord::where('order_id', $this->id)->delete();
+        }
+    }
 }

@@ -7,7 +7,9 @@ use App\Livewire\OrderForm;
 use App\Livewire\Orders;
 use App\Models\Customer;
 use App\Models\Document;
+use App\Models\Inventory;
 use App\Models\Order;
+use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -94,6 +96,91 @@ class SettlementAndDeliveryTest extends TestCase
         Livewire::test(DocumentForm::class, ['type' => 'statement', 'id' => $statement->id])
             ->call('settleStatement');
         $this->assertEquals(1, SalesRecord::count());
+    }
+
+    public function test_订单退回已结款反向冲账_销售(): void
+    {
+        $customer = Customer::create(['name' => '冲账销售']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9101',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '120.00',
+        ]);
+        $order->items()->create(['product_name' => 'P', 'qty' => 1, 'unit' => '件', 'unit_price' => '120', 'subtotal' => '120']);
+
+        $cmp = new Orders();
+        $cmp->advance($order->id); // reconciled -> settled + 入账
+        $this->assertEquals(1, SalesRecord::count());
+
+        $cmp->revoke($order->id); // settled -> reconciled + 反向冲账
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_RECONCILED, $order->status);
+        $this->assertEquals(0, SalesRecord::count(), '退回后销售记录应被冲销');
+    }
+
+    public function test_订单退回已结款回减库存_采购(): void
+    {
+        $customer = Customer::create(['name' => '冲账采购']);
+        $inv = Inventory::create(['product_name' => '原料Z', 'qty' => 10, 'unit' => 'kg']);
+
+        $order = Order::create([
+            'order_no' => 'CG-2026-9101',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_PURCHASE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '50.00',
+        ]);
+        $order->items()->create(['product_name' => '原料Z', 'qty' => 5, 'unit' => 'kg', 'unit_price' => '10', 'subtotal' => '50']);
+
+        $cmp = new Orders();
+        $cmp->advance($order->id); // settled + 入账 + 库存 10+5=15
+        $inv->refresh();
+        $this->assertEquals(15, (float) $inv->qty);
+        $this->assertEquals(1, PurchaseRecord::count());
+
+        $cmp->revoke($order->id); // 反向冲账：库存回减 + 采购记录删除
+        $inv->refresh();
+        $this->assertEquals(10, (float) $inv->qty, '退回后库存应回减');
+        $this->assertEquals(0, PurchaseRecord::count());
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_RECONCILED, $order->status);
+    }
+
+    public function test_对账单保存写入reconcile_date(): void
+    {
+        $customer = Customer::create(['name' => '对账日期']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9102',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_SHIPPED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '80.00',
+        ]);
+        $order->items()->create(['product_name' => 'A', 'qty' => 1, 'unit' => '件', 'unit_price' => '80', 'subtotal' => '80']);
+
+        $statement = Document::create([
+            'type' => 'statement',
+            'doc_no' => 'YD-2026-9101',
+            'title' => '对账单 YD-2026-9101',
+            'customer_id' => $customer->id,
+            'issued_date' => '2026-08-10',
+            'data' => [
+                'period_start' => '2026-08-01', 'period_end' => '2026-08-31',
+                'items' => [['order_no' => 'XS-2026-9102', 'name' => 'A', 'qty' => 1, 'amount' => '80.00']],
+            ],
+        ]);
+
+        Livewire::test(DocumentForm::class, ['type' => 'statement', 'id' => $statement->id])
+            ->call('save');
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_RECONCILED, $order->status);
+        $this->assertNotNull($order->reconcile_date, '对账单保存应写入对账日期');
     }
 
     public function test_orders_advance_推进到已结款时仍入账(): void

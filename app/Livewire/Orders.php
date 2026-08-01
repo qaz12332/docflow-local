@@ -84,6 +84,10 @@ class Orders extends Component
         }
         $next = $flow[$idx + 1];
         $order->status = $next;
+        if ($next === Order::STATUS_SHIPPED) {
+            // 手动推进到「已发货」时补填出货日期（实际由送货单推进时会被送货单签发日覆盖）
+            $order->delivery_date = $order->delivery_date ?? now();
+        }
         if ($next === Order::STATUS_RECONCILED) {
             $order->reconcile_date = $order->reconcile_date ?? now();
         }
@@ -104,6 +108,10 @@ class Orders extends Component
             return;
         }
         $prev = $flow[$idx - 1];
+        // 由「已结款」退回时，先反向冲账（删除自动入账的销售/采购记录并回减库存），保证账实一致
+        if ($order->status === Order::STATUS_SETTLED) {
+            $order->reverseFromLedger();
+        }
         $order->status = $prev;
         if ($prev !== Order::STATUS_RECONCILED) {
             $order->reconcile_date = null;

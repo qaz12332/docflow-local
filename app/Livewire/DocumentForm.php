@@ -540,9 +540,8 @@ class DocumentForm extends Component
             return;
         }
         $order->status = Order::STATUS_SHIPPED;
-        if (! $order->delivery_date) {
-            $order->delivery_date = $doc->issued_date ?? now();
-        }
+        // 始终以送货单签发日作为出货日期（它才是真实发货日）；手动 advance 到已发货时填的 now() 会被此处覆盖
+        $order->delivery_date = $doc->issued_date ?? now();
         $order->save();
     }
 
@@ -566,7 +565,7 @@ class DocumentForm extends Component
 
         Order::whereIn('order_no', $orderNos)
             ->where('status', Order::STATUS_SHIPPED)
-            ->update(['status' => Order::STATUS_RECONCILED]);
+            ->update(['status' => Order::STATUS_RECONCILED, 'reconcile_date' => now()]);
     }
 
     /**
@@ -724,8 +723,19 @@ class DocumentForm extends Component
             ->where('status', Order::STATUS_SHIPPED)
             ->get();
 
-        $items = [];
+        // 增量追加：保留本对账单已有的明细（含已对账/已结款的订单，避免整表替换导致已对账订单丢失），
+        // 仅把周期内「新增」的已出货订单补进来。
+        $existingNos = collect($this->data['items'] ?? [])
+            ->pluck('order_no')
+            ->filter()
+            ->unique();
+
+        $items = $this->data['items'] ?? [];
+        $added = 0;
         foreach ($orders as $o) {
+            if ($existingNos->contains($o->order_no)) {
+                continue;
+            }
             $ship = $o->delivery_date?->format('Y-m-d');
             $orderDate = $o->order_date?->format('Y-m-d');
 
@@ -754,6 +764,7 @@ class DocumentForm extends Component
                     'remark'     => '',
                 ];
             }
+            $added++;
         }
 
         if (empty($items)) {
@@ -764,7 +775,9 @@ class DocumentForm extends Component
 
         $this->data['items'] = $items;
         $this->computeTotals();
-        session()->flash('notify', '已生成本期对账明细 ' . count($items) . ' 条');
+        session()->flash('notify', $added > 0
+            ? '已追加本期对账明细 ' . $added . ' 笔订单'
+            : '本期没有可追加的新订单（现有明细已保留）');
     }
 
     /**
