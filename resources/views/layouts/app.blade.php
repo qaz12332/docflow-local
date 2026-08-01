@@ -51,27 +51,40 @@
                 {{-- 导航 --}}
                 <nav class="flex-1 space-y-1 overflow-y-auto px-4 py-4">
                     @php
-                        $nav = [
-                            ['name' => 'dashboard', 'label' => '概览', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
-                            ['name' => 'documents', 'label' => '文件生成', 'icon' => 'document-plus', 'route' => 'documents.index'],
-                            ['name' => 'customers', 'label' => '客户管理', 'icon' => 'user-group', 'route' => 'customers.index'],
-                            ['name' => 'products', 'label' => '产品库', 'icon' => 'tag', 'route' => 'products.index'],
-                            ['name' => 'orders', 'label' => '订单跟进', 'icon' => 'queue-list', 'route' => 'orders.index'],
-                            ['name' => 'ledger', 'label' => '记账管理', 'icon' => 'chart-pie', 'route' => 'ledger.index'],
-                            ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index'],
+                        // 导航按业务流分组：主线（获客→出单→履约）在前，辅助管理（配置/归档）在后
+                        $navGroups = [
+                            'top' => [
+                                ['name' => 'dashboard', 'label' => '概览', 'icon' => 'squares-2x2', 'route' => 'dashboard'],
+                            ],
+                            '业务主线' => [
+                                ['name' => 'customers', 'label' => '客户管理', 'icon' => 'user-group', 'route' => 'customers.index', 'active' => 'customers.*'],
+                                ['name' => 'documents', 'label' => '单据生成', 'icon' => 'document-plus', 'route' => 'documents.index', 'active' => 'documents.*'],
+                                ['name' => 'orders', 'label' => '订单跟进', 'icon' => 'queue-list', 'route' => 'orders.index', 'active' => 'orders.*'],
+                            ],
+                            '辅助管理' => [
+                                ['name' => 'products', 'label' => '产品库', 'icon' => 'tag', 'route' => 'products.index', 'active' => 'products.*'],
+                                ['name' => 'ledger', 'label' => '记账管理', 'icon' => 'chart-pie', 'route' => 'ledger.index', 'active' => 'ledger.*'],
+                                ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index', 'active' => 'files.*'],
+                            ],
                         ];
                     @endphp
 
-                    @foreach ($nav as $item)
-                        @php $active = request()->routeIs($item['route']); @endphp
-                        <a href="{{ route($item['route']) }}"
-                           class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
-                                  {{ $active
-                                      ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
-                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
-                            <flux:icon name="{{ $item['icon'] }}" class="h-5 w-5" />
-                            <span>{{ $item['label'] }}</span>
-                        </a>
+                    @foreach ($navGroups as $groupLabel => $items)
+                        @if ($groupLabel !== 'top')
+                            <div class="my-2 border-t border-slate-100 dark:border-slate-800"></div>
+                            <div class="px-3 pb-1 pt-1 text-[11px] font-semibold tracking-wider text-slate-400 dark:text-slate-500">{{ $groupLabel }}</div>
+                        @endif
+                        @foreach ($items as $item)
+                            @php $active = request()->routeIs($item['active'] ?? $item['route']); @endphp
+                            <a href="{{ route($item['route']) }}"
+                               class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
+                                      {{ $active
+                                          ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
+                                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
+                                <flux:icon name="{{ $item['icon'] }}" class="h-5 w-5" />
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
                     @endforeach
                 </nav>
 

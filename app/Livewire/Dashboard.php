@@ -21,7 +21,7 @@ class Dashboard extends Component
 
         $modules = [
             [
-                'route' => 'documents.index', 'label' => '文件生成', 'icon' => 'document-plus',
+                'route' => 'documents.index', 'label' => '单据生成', 'icon' => 'document-plus',
                 'desc' => '报价单 · 送货单 · 合同 · MSDS · 说明书 · 对账单 · 采购订单', 'color' => 'from-blue-500 to-indigo-600',
             ],
             [
