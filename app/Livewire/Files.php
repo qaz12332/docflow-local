@@ -98,6 +98,15 @@ class Files extends Component
     {
         $doc = Document::with('customer')->findOrFail($docId);
 
+        // 防御：若该文档已生成过订单，直接跳转到已有订单，避免重复创建
+        // （视图层面已在已有订单时隐藏按钮，这里再做一层保护，防止被直接调用）
+        $existing = Order::where('source_document_id', $docId)->first();
+        if ($existing) {
+            session()->flash('notify', '该单据已生成订单：' . $existing->order_no);
+
+            return $this->redirect(route('orders.edit', $existing->id));
+        }
+
         // 解析客户：优先用已关联客户，否则按名称匹配客户库
         $customerId = $doc->customer_id;
         if (! $customerId && ! empty($doc->data['customer_name'])) {
@@ -109,10 +118,13 @@ class Files extends Component
             }
         }
 
-        // 生成销售订单号（与 OrderForm::generateOrderNo 同规则）
+        // 生成销售订单号（与 OrderForm::generateOrderNo / DocumentForm 同规则）
         $year = now()->year;
         $count = Order::where('type', Order::TYPE_SALE)->whereYear('created_at', $year)->count() + 1;
         $orderNo = sprintf('XS-%d-%04d', $year, $count);
+
+        // 订单日期与来源单据签发日保持一致（而非 now()），保证对账单「到期日=订单日+30天」口径统一
+        $orderDate = $doc->issued_date?->format('Y-m-d') ?? now()->format('Y-m-d');
 
         $order = Order::create([
             'order_no'           => $orderNo,
@@ -120,7 +132,8 @@ class Files extends Component
             'source_document_id' => $doc->id,
             'type'               => Order::TYPE_SALE,
             'status'             => Order::STATUS_DRAFT,
-            'order_date'         => now()->format('Y-m-d'),
+            'order_date'         => $orderDate,
+            'delivery_date'      => null,
             'total_amount'       => '0.00',
             'remark'             => '由 ' . $doc->doc_no . ' 生成',
         ]);
@@ -136,6 +149,7 @@ class Files extends Component
             $subtotal = $qty * $price;
             $total += $subtotal;
             $order->items()->create([
+                'product_id'   => $it['product_id'] ?? null,
                 'product_name' => $it['name'] ?? '',
                 'spec'         => $it['spec'] ?? null,
                 'qty'          => $qty,
