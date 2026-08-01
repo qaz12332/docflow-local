@@ -75,6 +75,28 @@ echo "✅ 依赖检查通过"
 echo "🗄  检查并运行数据库迁移..."
 "$PHP_BIN" artisan migrate --force 2>&1 | tail -3 || echo "⚠️  迁移未执行（可能无需迁移或暂时失败，将使用现有数据库）"
 
+# 4.2) 启动前自动备份数据库（兜底，防止意外清空后数据丢失）
+#      - 备份放 storage/backups/，文件名前缀 auto_before_start_ 与设置页手动备份 backup_* 区分
+#      - 仅保留最近 10 份自动备份，避免磁盘被占满
+#      - 备份失败不影响启动
+echo "💾 启动前自动备份数据库..."
+DB_FILE="database/database.sqlite"
+BACKUP_DIR="storage/backups"
+if [ -f "$DB_FILE" ]; then
+  mkdir -p "$BACKUP_DIR"
+  BK_TS="$(date +%Y%m%d_%H%M%S)"
+  BK_NAME="auto_before_start_${BK_TS}.sqlite"
+  if cp "$DB_FILE" "$BACKUP_DIR/$BK_NAME" 2>/dev/null; then
+    echo "✅ 数据库已备份: $BK_NAME"
+    # 仅保留最近 10 份自动备份（ls -t 按时间倒序，跳过前 10 个其余删除）
+    ls -1t "$BACKUP_DIR"/auto_before_start_*.sqlite 2>/dev/null | tail -n +11 | xargs rm -f 2>/dev/null || true
+  else
+    echo "⚠️  数据库备份失败（不影响启动，可稍后在设置页手动备份）"
+  fi
+else
+  echo "⚠️  未找到数据库文件，跳过备份（首次运行将自动创建空库）"
+fi
+
 # 5) 构建前端资源（优先 WorkBuddy 托管 Node 22，其次系统 node）
 echo "🎨 准备前端资源..."
 NODE_BIN_DIR="/Users/kuncao/.workbuddy/binaries/node/versions/22.22.2/bin"
