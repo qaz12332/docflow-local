@@ -498,11 +498,41 @@ class DocumentForm extends Component
         if ($this->docId) {
             $doc = Document::findOrFail($this->docId);
             $doc->update($attrs);
-
-            return $doc;
+        } else {
+            $doc = Document::create($attrs);
         }
 
-        return Document::create($attrs);
+        // 送货单保存后，自动把关联的草稿销售订单推进到「已发货」，
+        // 否则对账单（仅收 shipped/reconciled）将永远拉不到该订单，流程断裂。
+        // 仅推进 draft→shipped（幂等）；若已发货/对账/结款则不降级。
+        if ($this->type === 'delivery') {
+            $this->syncDeliveryToOrder($doc);
+        }
+
+        return $doc;
+    }
+
+    /**
+     * 送货单保存时联动关联订单：draft → shipped，并补填出货日期（仅当为空）。
+     * 可逆：订单页「退回」按钮可逐级回退；仅作用于本送货单关联的草稿销售订单。
+     */
+    protected function syncDeliveryToOrder(Document $doc): void
+    {
+        if (! $this->selectedOrderId) {
+            return;
+        }
+        $order = Order::where('type', Order::TYPE_SALE)
+            ->where('id', $this->selectedOrderId)
+            ->where('status', Order::STATUS_DRAFT)
+            ->first();
+        if (! $order) {
+            return;
+        }
+        $order->status = Order::STATUS_SHIPPED;
+        if (! $order->delivery_date) {
+            $order->delivery_date = $doc->issued_date ?? now();
+        }
+        $order->save();
     }
 
     public function save(): Redirector
