@@ -125,9 +125,12 @@ class Files extends Component
             'remark'             => '由 ' . $doc->doc_no . ' 生成',
         ]);
 
-        // 复制明细（报价单含单价；送货单无单价则金额为 0，可在订单页补全）
+        // 复制明细（合同含单价；跳过完全空白行，避免生成空订单行）
         $total = 0;
         foreach (($doc->data['items'] ?? []) as $it) {
+            if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
+                continue;
+            }
             $qty = is_numeric($it['qty'] ?? 0) ? (float) $it['qty'] : 0;
             $price = is_numeric($it['price'] ?? 0) ? (float) $it['price'] : 0;
             $subtotal = $qty * $price;

@@ -51,7 +51,12 @@ class DocumentForm extends Component
             $this->validUntil = $doc->valid_until?->format('Y-m-d');
             $this->data = $doc->data ?? [];
             $this->selectedCustomerId = $doc->customer_id ?: '';
-            $this->selectedOrderId = $doc->order_id ?: '';
+            // 合同的「关联报价单」存于独立的 quotation_id 列；送货单的 order_id 才是订单 id。
+            if ($doc->type === 'contract') {
+                $this->selectedQuotationId = $doc->quotation_id ?: '';
+            } else {
+                $this->selectedOrderId = $doc->order_id ?: '';
+            }
             $this->initPrintSettings();
             return;
         }
@@ -489,9 +494,9 @@ class DocumentForm extends Component
             'issued_date' => $this->issuedDate,
             'valid_until' => $this->validUntil ?: null,
             'customer_id' => $this->selectedCustomerId ?: null,
-            'order_id'    => $this->type === 'contract'
-                ? ($this->selectedQuotationId ?: null)
-                : ($this->selectedOrderId ?: null),
+            // 合同：order_id 留空，关联报价单写入独立的 quotation_id（order_id 外键指向 orders，不能存报价单 id）
+            'order_id'    => $this->type === 'contract' ? null : ($this->selectedOrderId ?: null),
+            'quotation_id'=> $this->type === 'contract' ? ($this->selectedQuotationId ?: null) : null,
             'data'        => $this->data,
         ];
 
@@ -503,10 +508,16 @@ class DocumentForm extends Component
         }
 
         // 送货单保存后，自动把关联的草稿销售订单推进到「已发货」，
-        // 否则对账单（仅收 shipped/reconciled）将永远拉不到该订单，流程断裂。
+        // 否则对账单（仅收 shipped）将永远拉不到该订单，流程断裂。
         // 仅推进 draft→shipped（幂等）；若已发货/对账/结款则不降级。
         if ($this->type === 'delivery') {
             $this->syncDeliveryToOrder($doc);
+        }
+
+        // 对账单保存后，把纳入明细的「已发货」订单推进到「已对账」，
+        // 闭环「月底对账」流程；已对账/结款不降级，重复保存幂等。
+        if ($this->type === 'statement') {
+            $this->reconcileStatementOrders($doc);
         }
 
         return $doc;
@@ -533,6 +544,29 @@ class DocumentForm extends Component
             $order->delivery_date = $doc->issued_date ?? now();
         }
         $order->save();
+    }
+
+    /**
+     * 对账单保存时联动：把明细中引用的「已发货」订单推进到「已对账」。
+     * - 仅作用于本对账单 items 里的 order_no，且状态须为 shipped（幂等，不降级）；
+     * - 因 generateStatementItems 仅拉 shipped 订单，故每张已发货订单只会被对账一次，
+     *   不会在后续对账单中重复计入。
+     */
+    protected function reconcileStatementOrders(Document $doc): void
+    {
+        $orderNos = collect($this->data['items'] ?? [])
+            ->pluck('order_no')
+            ->filter()
+            ->unique()
+            ->all();
+
+        if (empty($orderNos)) {
+            return;
+        }
+
+        Order::whereIn('order_no', $orderNos)
+            ->where('status', Order::STATUS_SHIPPED)
+            ->update(['status' => Order::STATUS_RECONCILED]);
     }
 
     public function save(): Redirector
@@ -630,7 +664,7 @@ class DocumentForm extends Component
         $orders = Order::with('items')
             ->where('type', Order::TYPE_SALE)
             ->where('customer_id', $this->selectedCustomerId)
-            ->whereIn('status', [Order::STATUS_SHIPPED, Order::STATUS_RECONCILED])
+            ->where('status', Order::STATUS_SHIPPED)
             ->get();
 
         $items = [];
@@ -697,15 +731,22 @@ class DocumentForm extends Component
         return view('livewire.documents.form', [
             'meta'            => $meta,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
-            // 关联订单下拉：仅显示该客户（若已选）的「草稿」销售订单，便于送货单关联待发货订单
+            // 关联订单下拉：默认仅显示该客户（若已选）的「草稿」销售订单，便于送货单关联待发货订单；
+            // 若已关联某个订单（编辑场景），即使已发货也一并列出，避免下拉空白。
             'saleOrders'      => Order::where('type', Order::TYPE_SALE)
-                ->when($this->selectedCustomerId, fn ($q) => $q->where('customer_id', $this->selectedCustomerId))
-                ->where('status', Order::STATUS_DRAFT)
+                ->where(function ($q) {
+                    $q->where('status', Order::STATUS_DRAFT);
+                    if ($this->selectedCustomerId) {
+                        $q->where('customer_id', $this->selectedCustomerId);
+                    }
+                })
+                ->when($this->selectedOrderId, fn ($q) => $q->orWhere('id', $this->selectedOrderId))
                 ->orderByDesc('id')
                 ->get(['id', 'order_no', 'customer_id']),
-            // 关联报价单下拉（合同页）：仅显示该客户（若已选）的报价单
+            // 关联报价单下拉（合同页）：该客户（若已选）的报价单；编辑时也已关联的报价单一并列出
             'quotationOptions' => Document::where('type', 'quotation')
                 ->when($this->selectedCustomerId, fn ($q) => $q->where('customer_id', $this->selectedCustomerId))
+                ->when($this->selectedQuotationId, fn ($q) => $q->orWhere('id', $this->selectedQuotationId))
                 ->orderByDesc('id')
                 ->get(['id', 'doc_no', 'customer_id']),
             'productOptions'  => Product::orderBy('name')->get(['id', 'name', 'code', 'spec', 'unit', 'price']),

@@ -72,7 +72,7 @@
                                class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-900/30">发邮件</a>
                             <a href="{{ route('documents.edit', $doc->id) }}"
                                class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50">编辑</a>
-                            @if(in_array($doc->type, ['quotation','delivery']))
+                            @if($doc->type === 'contract')
                                 @if($doc->generatedOrders->isNotEmpty())
                                     <a href="{{ route('orders.edit', $doc->generatedOrders->first()->id) }}"
                                        class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20">已生成订单 ↗</a>

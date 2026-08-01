@@ -9,7 +9,7 @@ class Document extends Model
     protected $table = 'documents';
 
     protected $fillable = [
-        'type', 'doc_no', 'customer_id', 'order_id', 'title',
+        'type', 'doc_no', 'customer_id', 'order_id', 'quotation_id', 'title',
         'issued_date', 'valid_until', 'status', 'data', 'pdf_path', 'created_by',
     ];
 
@@ -43,6 +43,14 @@ class Document extends Model
     public function order(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * 合同关联的报价单（contract.quotation_id → documents.id）。仅合同使用。
+     */
+    public function quotation(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Document::class, 'quotation_id');
     }
 
     /**
