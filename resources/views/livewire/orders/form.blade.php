@@ -5,6 +5,15 @@
             <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $orderId ? '编辑订单' : '新增订单' }}</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">订单号：{{ $order_no ?: '保存后自动生成' }}</p>
         </div>
+        @if ($orderId && $type === 'sale')
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" wire:click="generateDelivery"
+                        class="magnetic rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                        title="根据此订单一键生成送货单（关联本订单，保存后自动推进为已发货）">
+                    🚚 生成送货单
+                </button>
+            </div>
+        @endif
     </div>
 
     <form wire:submit.prevent="save" class="space-y-6">

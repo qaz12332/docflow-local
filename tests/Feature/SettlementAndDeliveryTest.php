@@ -1,0 +1,152 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\DocumentForm;
+use App\Livewire\OrderForm;
+use App\Livewire\Orders;
+use App\Models\Customer;
+use App\Models\Document;
+use App\Models\Order;
+use App\Models\SalesRecord;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class SettlementAndDeliveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_由销售订单一键生成送货单且幂等(): void
+    {
+        $customer = Customer::create(['name' => '送货客户']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9001',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_DRAFT,
+            'order_date' => '2026-08-01',
+            'total_amount' => '100.00',
+        ]);
+        $order->items()->createMany([
+            ['product_name' => '镀液A', 'spec' => '20L', 'qty' => 2, 'unit' => '桶', 'unit_price' => '40.00', 'subtotal' => '80.00', 'remark' => '备注1'],
+            ['product_name' => '镀液B', 'spec' => '10L', 'qty' => 1, 'unit' => '桶', 'unit_price' => '20.00', 'subtotal' => '20.00', 'remark' => ''],
+        ]);
+
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->call('generateDelivery');
+
+        $delivery = Document::where('type', 'delivery')->where('order_id', $order->id)->first();
+        $this->assertNotNull($delivery);
+        $this->assertEquals($customer->id, $delivery->customer_id);
+        $this->assertCount(2, $delivery->data['items']);
+        $this->assertEquals('镀液A', $delivery->data['items'][0]['name']);
+        $this->assertEquals('送货客户', $delivery->data['customer_name']);
+
+        // 幂等：再次点击只跳已有，不新建第二张送货单
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->call('generateDelivery');
+        $this->assertEquals(1, Document::where('type', 'delivery')->where('order_id', $order->id)->count());
+    }
+
+    public function test_对账单标记已结款推进订单并自动入账(): void
+    {
+        $customer = Customer::create(['name' => '结款客户']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9002',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'reconcile_date' => '2026-08-05',
+            'total_amount' => '300.00',
+        ]);
+        $order->items()->create([
+            'product_name' => '产品X', 'qty' => 3, 'unit' => '件', 'unit_price' => '100.00', 'subtotal' => '300.00',
+        ]);
+
+        $statement = Document::create([
+            'type' => 'statement',
+            'doc_no' => 'YD-2026-9001',
+            'title' => '对账单 YD-2026-9001',
+            'customer_id' => $customer->id,
+            'issued_date' => '2026-08-05',
+            'data' => [
+                'period_start' => '2026-08-01', 'period_end' => '2026-08-31',
+                'items' => [['order_no' => 'XS-2026-9002', 'name' => '产品X', 'qty' => 3, 'amount' => '300.00']],
+            ],
+        ]);
+
+        $this->assertEquals(0, SalesRecord::count());
+
+        Livewire::test(DocumentForm::class, ['type' => 'statement', 'id' => $statement->id])
+            ->call('settleStatement');
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_SETTLED, $order->status);
+        $this->assertNotNull($order->settle_date);
+        $this->assertEquals(1, SalesRecord::count());
+        $sr = SalesRecord::first();
+        $this->assertEquals($order->id, $sr->order_id);
+        $this->assertEquals(300.00, (float) $sr->amount);
+
+        // 幂等：重复结款不重复入账
+        Livewire::test(DocumentForm::class, ['type' => 'statement', 'id' => $statement->id])
+            ->call('settleStatement');
+        $this->assertEquals(1, SalesRecord::count());
+    }
+
+    public function test_orders_advance_推进到已结款时仍入账(): void
+    {
+        $customer = Customer::create(['name' => '推进客户']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9003',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'reconcile_date' => '2026-08-05',
+            'total_amount' => '120.00',
+        ]);
+        $order->items()->create([
+            'product_name' => 'P', 'qty' => 1, 'unit' => '件', 'unit_price' => '120', 'subtotal' => '120',
+        ]);
+
+        $this->assertEquals(0, SalesRecord::count());
+
+        $cmp = new Orders();
+        $cmp->advance($order->id);
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_SETTLED, $order->status);
+        $this->assertEquals(1, SalesRecord::count());
+    }
+
+    public function test_order_postToLedger_未结款跳过_已结款幂等(): void
+    {
+        $customer = Customer::create(['name' => '模型客户']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9004',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '200.00',
+        ]);
+        $order->items()->create([
+            'product_name' => 'Q', 'qty' => 2, 'unit' => '件', 'unit_price' => '100', 'subtotal' => '200',
+        ]);
+
+        // 未结款：不入账
+        $order->postToLedger();
+        $this->assertEquals(0, SalesRecord::count());
+
+        // 结款后入账，且重复调用不重复
+        $order->status = Order::STATUS_SETTLED;
+        $order->settle_date = now();
+        $order->postToLedger();
+        $this->assertEquals(1, SalesRecord::count());
+        $order->postToLedger();
+        $this->assertEquals(1, SalesRecord::count());
+    }
+}

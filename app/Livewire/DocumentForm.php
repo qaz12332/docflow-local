@@ -569,6 +569,63 @@ class DocumentForm extends Component
             ->update(['status' => Order::STATUS_RECONCILED]);
     }
 
+    /**
+     * 对账单「标记已结款」入口（按钮触发）：要求对账单已保存，再联动订单入账。
+     */
+    public function settleStatement(): void
+    {
+        if ($this->type !== 'statement') {
+            return;
+        }
+        if (! $this->docId) {
+            session()->flash('notify', '请先保存对账单，再标记结款');
+
+            return;
+        }
+        $doc = Document::findOrFail($this->docId);
+        $this->settleStatementOrders($doc);
+    }
+
+    /**
+     * 对账单「标记已结款」：把明细中引用的「已对账」订单推进到「已结款」并自动入账。
+     * - 仅作用于本对账单 items 里的 order_no，且状态须为 reconciled（幂等，不降级）；
+     * - 已结款订单不会被重复入账（postToLedger 按 order_id / order_item_id 去重）。
+     */
+    protected function settleStatementOrders(Document $doc): void
+    {
+        $orderNos = collect($this->data['items'] ?? [])
+            ->pluck('order_no')
+            ->filter()
+            ->unique()
+            ->all();
+
+        if (empty($orderNos)) {
+            session()->flash('notify', '对账单没有可结款的订单明细');
+
+            return;
+        }
+
+        $orders = Order::with('items')
+            ->whereIn('order_no', $orderNos)
+            ->where('status', Order::STATUS_RECONCILED)
+            ->get();
+
+        if ($orders->isEmpty()) {
+            session()->flash('notify', '没有可结款的订单（需先对账为「已对账」）');
+
+            return;
+        }
+
+        foreach ($orders as $order) {
+            $order->status = Order::STATUS_SETTLED;
+            $order->settle_date = $order->settle_date ?? now();
+            $order->save();
+            $order->postToLedger();
+        }
+
+        session()->flash('notify', '已标记结款 ' . $orders->count() . ' 笔订单，并自动入账记账模块');
+    }
+
     public function save(): Redirector
     {
         $doc = $this->persist();

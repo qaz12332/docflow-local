@@ -60,6 +60,11 @@
                     class="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700">
                 ⇩ 生成本期明细
             </button>
+            <button type="button" wire:click="settleStatement"
+                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                    title="将本期已对账订单推进为已结款，并自动写入记账模块">
+                ✓ 标记已结款
+            </button>
             <button type="button" wire:click="addItem('items')"
                     class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20 dark:bg-brand-500/20 dark:text-brand-300">
                 + 添加明细

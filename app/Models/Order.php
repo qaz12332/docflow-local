@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Inventory;
+use App\Models\PurchaseRecord;
+use App\Models\SalesRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -71,5 +74,61 @@ class Order extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
+    }
+
+    /**
+     * 结款入账：把本订单（状态须为「已结款」）产生的收入 / 采购记录写入记账模块。
+     * - 销售：按 order_id 去重生成 SalesRecord；
+     * - 采购：按 order_item_id 去重逐行生成 PurchaseRecord，并联动库存入库；
+     * - 仅当记录为本次新建时才累加库存，撤销结款→重新结款不会重复入库。
+     * 幂等：重复调用不会产生重复记账；非「已结款」状态直接跳过。
+     */
+    public function postToLedger(): void
+    {
+        if ($this->status !== self::STATUS_SETTLED) {
+            return;
+        }
+
+        if ($this->type === self::TYPE_SALE) {
+            SalesRecord::firstOrCreate(
+                ['order_id' => $this->id],
+                [
+                    'record_date' => $this->settle_date ?? now(),
+                    'customer_id' => $this->customer_id,
+                    'amount'      => $this->total_amount,
+                    'remark'      => '订单 ' . $this->order_no . ' 结款自动入账',
+                ]
+            );
+
+            return;
+        }
+
+        if ($this->type === self::TYPE_PURCHASE) {
+            $supplier = $this->customer?->name ?? '';
+            foreach ($this->items as $item) {
+                $rec = PurchaseRecord::firstOrCreate(
+                    ['order_item_id' => $item->id],
+                    [
+                        'order_id'     => $this->id,
+                        'record_date'  => $this->settle_date ?? now(),
+                        'supplier'     => $supplier,
+                        'product_name' => $item->product_name,
+                        'qty'          => $item->qty,
+                        'unit'         => $item->unit,
+                        'unit_price'   => $item->unit_price,
+                        'total'        => $item->subtotal,
+                        'remark'       => '采购订单 ' . $this->order_no . ' 结款自动入账',
+                    ]
+                );
+                // 仅当采购记录为本次新建时才入库，避免「撤销结款→重新结款」重复累加库存
+                if ($rec->wasRecentlyCreated) {
+                    $inv = Inventory::firstOrNew(['product_name' => $item->product_name]);
+                    $inv->qty = (float) $inv->qty + (float) $item->qty;
+                    $inv->unit = $item->unit ?: $inv->unit;
+                    $inv->last_updated = now();
+                    $inv->save();
+                }
+            }
+        }
     }
 }

@@ -206,6 +206,79 @@ class OrderForm extends Component
         return sprintf('%s-%d-%04d', $prefix, $year, $count);
     }
 
+    /**
+     * 由已保存的销售订单一键生成「送货单」，复制客户与明细并关联本订单。
+     * - order_id 指回本订单，保存送货单时会自动把订单推进到「已发货」；
+     * - 已存在由本订单生成的送货单时，直接跳转已有，避免重复。
+     */
+    public function generateDelivery(): Redirector
+    {
+        if (! $this->orderId) {
+            return redirect()->route('orders.edit', $this->orderId);
+        }
+
+        $order = Order::with('items', 'customer')->findOrFail($this->orderId);
+
+        $existing = Document::where('type', 'delivery')
+            ->where('order_id', $this->orderId)
+            ->first();
+        if ($existing) {
+            session()->flash('notify', '该订单已生成送货单：' . $existing->doc_no);
+
+            return redirect()->route('documents.edit', $existing->id);
+        }
+
+        $items = [];
+        foreach ($order->items as $it) {
+            if (($it->product_name ?? '') === '' && ($it->qty ?? '') === '') {
+                continue;
+            }
+            $items[] = [
+                'name'   => $it->product_name,
+                'spec'   => $it->spec,
+                'qty'    => $it->qty,
+                'unit'   => $it->unit,
+                'remark' => $it->remark,
+            ];
+        }
+
+        $docNo = $this->generateDeliveryDocNo();
+        $doc = Document::create([
+            'type'        => 'delivery',
+            'doc_no'      => $docNo,
+            'title'       => '送货单 ' . $docNo,
+            'issued_date' => now()->format('Y-m-d'),
+            'customer_id' => $order->customer_id,
+            'order_id'    => $order->id,
+            'data'        => [
+                'customer_name'    => $order->customer?->name ?? '',
+                'customer_address' => $order->customer?->shipping_address ?: $order->customer?->address ?? '',
+                'receiver'         => '',
+                'phone'            => $order->customer?->phone ?? '',
+                'logistics'        => '',
+                'shipper'          => '',
+                'remark' => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
+                'items' => $items,
+            ],
+        ]);
+
+        session()->flash('notify', '已根据订单生成送货单：' . $doc->doc_no);
+
+        return redirect()->route('documents.edit', $doc->id);
+    }
+
+    protected function generateDeliveryDocNo(): string
+    {
+        $meta = config('document_types.types.delivery', []);
+        $prefix = $meta['prefix'] ?? 'S';
+        $year = now()->year;
+        $count = Document::where('type', 'delivery')
+            ->whereYear('created_at', $year)
+            ->count() + 1;
+
+        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+    }
+
     public function render(): View
     {
         $customers = Customer::orderBy('name')->get();

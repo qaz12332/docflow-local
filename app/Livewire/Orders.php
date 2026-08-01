@@ -2,10 +2,7 @@
 
 namespace App\Livewire;
 
-use App\Models\Inventory;
 use App\Models\Order;
-use App\Models\PurchaseRecord;
-use App\Models\SalesRecord;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -92,45 +89,8 @@ class Orders extends Component
         }
         if ($next === Order::STATUS_SETTLED) {
             $order->settle_date = $order->settle_date ?? now();
-            if ($order->type === Order::TYPE_SALE) {
-                // 自动入账：销售订单结款后生成销售收入记录（按 order_id 去重，避免重复）
-                SalesRecord::firstOrCreate(
-                    ['order_id' => $order->id],
-                    [
-                        'record_date' => $order->settle_date,
-                        'customer_id' => $order->customer_id,
-                        'amount'       => $order->total_amount,
-                        'remark'       => '订单 ' . $order->order_no . ' 结款自动入账',
-                    ]
-                );
-            } elseif ($order->type === Order::TYPE_PURCHASE) {
-                // 自动入账：采购订单结款后按明细行逐行生成采购记录（按 order_item_id 去重），并联动库存入库
-                $supplier = $order->customer?->name ?? '';
-                foreach ($order->items as $item) {
-                    $rec = PurchaseRecord::firstOrCreate(
-                        ['order_item_id' => $item->id],
-                        [
-                            'order_id'     => $order->id,
-                            'record_date'  => $order->settle_date,
-                            'supplier'     => $supplier,
-                            'product_name' => $item->product_name,
-                            'qty'          => $item->qty,
-                            'unit'         => $item->unit,
-                            'unit_price'   => $item->unit_price,
-                            'total'        => $item->subtotal,
-                            'remark'       => '采购订单 ' . $order->order_no . ' 结款自动入账',
-                        ]
-                    );
-                    // 仅当采购记录为本次新建时才入库，避免「撤销结款→重新结款」重复累加库存
-                    if ($rec->wasRecentlyCreated) {
-                        $inv = Inventory::firstOrNew(['product_name' => $item->product_name]);
-                        $inv->qty = (float) $inv->qty + (float) $item->qty;
-                        $inv->unit = $item->unit ?: $inv->unit;
-                        $inv->last_updated = now();
-                        $inv->save();
-                    }
-                }
-            }
+            // 自动入账：结款后把收入 / 采购记录写入记账模块（幂等，详见 Order::postToLedger）
+            $order->postToLedger();
         }
         $order->save();
     }
