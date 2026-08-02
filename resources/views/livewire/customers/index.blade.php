@@ -40,38 +40,38 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
-                        <th class="px-5 py-3">编号</th>
-                        <th class="px-5 py-3">客户名称</th>
-                        <th class="px-5 py-3">联系人</th>
-                        <th class="px-5 py-3">电话</th>
-                        <th class="px-5 py-3">分类</th>
-                        <th class="px-5 py-3">分级</th>
-                        <th class="px-5 py-3">信用额度</th>
-                        <th class="px-5 py-3 text-center">文档数</th>
-                        <th class="px-5 py-3">最近单据</th>
-                        <th class="px-5 py-3 text-right">操作</th>
+                        <th class="px-4 py-3">编号</th>
+                        <th class="px-4 py-3">客户名称</th>
+                        <th class="px-4 py-3">联系人</th>
+                        <th class="px-4 py-3">电话</th>
+                        <th class="px-4 py-3">分类</th>
+                        <th class="px-4 py-3">分级</th>
+                        <th class="px-4 py-3">信用额度</th>
+                        <th class="px-4 py-3 text-center">文档数</th>
+                        <th class="px-4 py-3">最近单据</th>
+                        <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse ($customers as $c)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $c->code ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-800 dark:text-slate-100">
+                            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $c->code ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-800 dark:text-slate-100">
                                 <a href="{{ route('customers.show', $c->id) }}" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ $c->name }}</a>
                             </td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->category ?? '—' }}</td>
-                            <td class="px-5 py-3">
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->category ?? '—' }}</td>
+                            <td class="px-4 py-3">
                                 @if($c->level)
                                     <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $c->level }}</span>
                                 @else — @endif
                             </td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
-                            <td class="px-5 py-3 text-center">
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
+                            <td class="px-4 py-3 text-center">
                                 <a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a>
                             </td>
-                            <td class="px-5 py-3">
+                            <td class="px-4 py-3">
                                 @if($c->latestDocument)
                                     <a href="{{ route('documents.print', $c->latestDocument->id) }}" target="_blank"
                                        class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 dark:text-slate-200">
@@ -82,7 +82,7 @@
                                     <span class="text-slate-300 dark:text-slate-600">—</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('customers.edit', $c->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
                                     <button wire:click="delete({{ $c->id }})" wire:confirm="确定删除该客户？"
@@ -102,7 +102,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="px-5 py-3">
+        <div class="px-4 py-3">
             {{ $customers->links() }}
         </div>
     </div>

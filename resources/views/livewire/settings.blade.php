@@ -1,8 +1,8 @@
 <div class="mx-auto max-w-6xl space-y-6">
 
-    <div class="flex items-center justify-between">
+    <div class="mb-6 flex items-center justify-between">
         <div>
-            <h2 class="text-xl font-bold text-slate-900 dark:text-white">系统设置 · 公司表头</h2>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">系统设置 · 公司表头</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">此处信息将作为所有生成商务文件的统一抬头（公司名、税号、开户行、联系方式等）。</p>
         </div>
         <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">

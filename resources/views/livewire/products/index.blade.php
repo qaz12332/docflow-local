@@ -40,29 +40,29 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
-                        <th class="px-5 py-3">编号</th>
-                        <th class="px-5 py-3">产品名称</th>
-                        <th class="px-5 py-3">分类</th>
-                        <th class="px-5 py-3">规格</th>
-                        <th class="px-5 py-3">单位</th>
-                        <th class="px-5 py-3 text-right">标准售价</th>
-                        <th class="px-5 py-3 text-right">成本价</th>
-                        <th class="px-5 py-3">默认供应商</th>
-                        <th class="px-5 py-3 text-right">操作</th>
+                        <th class="px-4 py-3">编号</th>
+                        <th class="px-4 py-3">产品名称</th>
+                        <th class="px-4 py-3">分类</th>
+                        <th class="px-4 py-3">规格</th>
+                        <th class="px-4 py-3">单位</th>
+                        <th class="px-4 py-3 text-right">标准售价</th>
+                        <th class="px-4 py-3 text-right">成本价</th>
+                        <th class="px-4 py-3">默认供应商</th>
+                        <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse ($products as $p)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $p->code ?? '—' }}</td>
-                            <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $p->name }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $p->spec ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
-                            <td class="px-5 py-3 text-right text-slate-800 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
-                            <td class="px-5 py-3 text-right text-slate-600 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $p->supplier ?? '—' }}</td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $p->code ?? '—' }}</td>
+                            <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $p->name }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->spec ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
+                            <td class="px-4 py-3 text-right text-slate-800 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
+                            <td class="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->supplier ?? '—' }}</td>
+                            <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('products.edit', $p->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
                                     <button wire:click="delete({{ $p->id }})" wire:confirm="确定删除该产品？"
@@ -82,7 +82,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="px-5 py-3">
+        <div class="px-4 py-3">
             {{ $products->links() }}
         </div>
     </div>

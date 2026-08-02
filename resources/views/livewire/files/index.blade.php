@@ -5,7 +5,7 @@
     </div>
 
     {{-- 检索 --}}
-    <div class="mb-5 flex flex-wrap items-center gap-3">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
         <input type="text" wire:model.live="search" placeholder="搜索文件编号 / 标题 / 文件名"
                class="field-input w-72" wire:loading.class="opacity-60">
         <select wire:model.live="filterType" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
@@ -37,7 +37,7 @@
     {{-- ── 生成文档表格 ── --}}
     @if($filterSource == '' || $filterSource == 'document')
     <h3 class="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">生成文档（{{ $docs->total() }}）</h3>
-    <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <table class="w-full min-w-[860px] text-sm text-slate-700 dark:text-slate-200">
             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                 <tr>
@@ -103,7 +103,7 @@
     {{-- ── 客户证件文件表格 ── --}}
     @if($filterSource == '' || $filterSource == 'customer_file')
     <h3 class="mb-3 mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">客户证件文件（{{ $custFiles->total() }}）</h3>
-    <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
+    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <table class="w-full min-w-[760px] text-sm text-slate-700 dark:text-slate-200">
             <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                 <tr>

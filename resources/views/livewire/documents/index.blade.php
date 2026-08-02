@@ -32,7 +32,7 @@
 
     {{-- 已生成文件列表 --}}
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-700">
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">已生成文件（{{ $documents->count() }}）</h3>
             <select wire:model.live="filterType" class="field-input w-auto py-1.5 text-sm">
                 <option value="">全部类型</option>
@@ -46,25 +46,25 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
-                        <th class="px-5 py-3">文件编号</th>
-                        <th class="px-5 py-3">类型</th>
-                        <th class="px-5 py-3">标题</th>
-                        <th class="px-5 py-3">客户</th>
-                        <th class="px-5 py-3">日期</th>
-                        <th class="px-5 py-3 text-right">操作</th>
+                        <th class="px-4 py-3">文件编号</th>
+                        <th class="px-4 py-3">类型</th>
+                        <th class="px-4 py-3">标题</th>
+                        <th class="px-4 py-3">客户</th>
+                        <th class="px-4 py-3">日期</th>
+                        <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse ($documents as $doc)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $doc->doc_no ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $doc->title }}</td>
-                            <td class="px-5 py-3 text-slate-600 dark:text-slate-300">
+                            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $doc->doc_no ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $doc->title }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
                                 {{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}
                             </td>
-                            <td class="px-5 py-3 text-slate-500 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
+                            <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
                                        class="text-brand-600 hover:text-brand-700 dark:text-brand-400">打印</a>
@@ -77,7 +77,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-sm text-slate-400">还没有生成任何文件，点击上方卡片开始。</td>
+                            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">还没有生成任何文件，点击上方卡片开始。</td>
                         </tr>
                     @endforelse
                 </tbody>
