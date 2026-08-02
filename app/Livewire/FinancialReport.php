@@ -51,7 +51,8 @@ class FinancialReport extends Component
     }
 
     /**
-     * 自定义区间：仅做兜底校验，避免空值。
+     * 自定义区间：兜底空值，并纠正「开始 > 结束」的反向区间，
+     * 否则 SQL 查不到数据、报表一片空白，用户会误以为没数据。
      */
     public function applyCustom(): void
     {
@@ -60,6 +61,9 @@ class FinancialReport extends Component
         }
         if (! $this->to) {
             $this->to = now()->format('Y-m-d');
+        }
+        if ($this->from > $this->to) {
+            [$this->from, $this->to] = [$this->to, $this->from];
         }
     }
 

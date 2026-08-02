@@ -96,10 +96,12 @@
                 <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300">印章预览</h3>
                 <div class="grid grid-cols-3 gap-3">
                     @php
+                        // seals 可能为 null（新建公司行/字段被清空），先兜底成数组再索引，避免 null['finance'] 致命
+                        $seals = $setting?->seals ?? [];
                         $sealMap = [
-                            'finance'   => ['label' => '财务章', 'path' => $setting?->seals['finance'] ?? null],
-                            'warehouse' => ['label' => '仓库章', 'path' => $setting?->seals['warehouse'] ?? null],
-                            'business'  => ['label' => '业务章', 'path' => $setting?->seals['business'] ?? null],
+                            'finance'   => ['label' => '财务章', 'path' => $seals['finance'] ?? null],
+                            'warehouse' => ['label' => '仓库章', 'path' => $seals['warehouse'] ?? null],
+                            'business'  => ['label' => '业务章', 'path' => $seals['business'] ?? null],
                         ];
                     @endphp
                     @foreach ($sealMap as $seal)

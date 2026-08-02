@@ -210,6 +210,13 @@ class Settings extends Component
             return;
         }
 
+        // 还原前校验备份文件有效性，避免用损坏/空的备份覆盖实时库导致数据丢失
+        if (! $this->isValidSqlite($src)) {
+            $this->dispatch('notify', message: '该备份文件无效，无法还原', type: 'error');
+
+            return;
+        }
+
         $db = database_path('database.sqlite');
         $this->snapshotCurrent('restore_before_');
         copy($src, $db);
