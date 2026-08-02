@@ -30,7 +30,18 @@ class Customers extends Component
 
     public function delete(int $id): void
     {
-        Customer::findOrFail($id)->delete();
+        $customer = Customer::withCount(['orders', 'documents'])->findOrFail($id);
+
+        // 有关联订单或单据的客户不能删：软删除不会触发外键置空，
+        // 会导致这些已入账业务的客户归属变成「未知客户」、丢失审计关联。
+        // 请先处理（退回/作废）其业务，或保留客户档案；仅当无任何业务记录时才允许删除。
+        if ($customer->orders_count > 0 || $customer->documents_count > 0) {
+            session()->flash('notify', '该客户已有 ' . $customer->orders_count . ' 笔订单、' . $customer->documents_count . ' 张单据，不能直接删除。请先处理（退回/作废）其关联业务，或保留客户档案。');
+
+            return;
+        }
+
+        $customer->delete();
         session()->flash('notify', '已删除客户');
     }
 

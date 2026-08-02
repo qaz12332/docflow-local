@@ -30,11 +30,16 @@ class Orders extends Component
     public function delete(int $id): void
     {
         $order = Order::with('items')->findOrFail($id);
-        // 已结款订单删除前先冲账：删掉自动入账的收入/采购记录并回减库存，
-        // 否则外键 nullOnDelete 会让这些记录残留（收入照算、库存多算），账目与订单脱节。
+
+        // 已结款订单是已入账的财务凭证，禁止直接删除（否则丢失审计轨迹、收入凭空消失）。
+        // 如需作废，请先在列表点「退回」逐级撤销结款——账目会自动冲回，订单记录也保留。
+        // 草稿 / 已发货 / 已对账 阶段尚未入账，可正常删除。
         if ($order->status === Order::STATUS_SETTLED) {
-            $order->reverseFromLedger();
+            session()->flash('notify', '已结款订单不可直接删除：请先点「退回」撤销结款，账目会自动冲回。');
+
+            return;
         }
+
         $order->delete();
         session()->flash('notify', '已删除订单');
     }

@@ -237,7 +237,7 @@ class SettlementAndDeliveryTest extends TestCase
         $this->assertEquals(1, SalesRecord::count());
     }
 
-    public function test_删除已结款销售订单会冲销收入记录(): void
+    public function test_已结款销售订单不可直接删除_保留并计入收入(): void
     {
         $customer = Customer::create(['name' => '删除销售']);
         $order = Order::create([
@@ -254,13 +254,13 @@ class SettlementAndDeliveryTest extends TestCase
         $cmp->advance($order->id); // settled + 入账
         $this->assertEquals(1, SalesRecord::count());
 
-        // 删除已结款订单：应先反向冲账再删，收入记录随之消失，不留幽灵账目
+        // 已结款订单删除应被拦截：订单保留在系统、收入记录继续保留并计入收入（不丢失审计轨迹）
         $cmp->delete($order->id);
-        $this->assertEquals(0, SalesRecord::count(), '删除已结款订单应同步冲销收入记录');
-        $this->assertEquals(0, Order::where('order_no', 'XS-2026-9201')->count());
+        $this->assertEquals(1, SalesRecord::count(), '已结款订单删除应被拦截，收入记录保留');
+        $this->assertEquals(1, Order::where('order_no', 'XS-2026-9201')->count(), '已结款订单应保留在系统中');
     }
 
-    public function test_删除已结款采购订单会回减库存并删采购记录(): void
+    public function test_已结款采购订单不可直接删除_库存与记录保留(): void
     {
         $customer = Customer::create(['name' => '删除采购']);
         $inv = Inventory::create(['product_name' => '原料W', 'qty' => 10, 'unit' => 'kg']);
@@ -281,12 +281,12 @@ class SettlementAndDeliveryTest extends TestCase
         $this->assertEquals(16, (float) $inv->qty);
         $this->assertEquals(1, PurchaseRecord::count());
 
-        // 删除：冲账回减库存 + 删采购记录
+        // 删除应被拦截：库存与采购记录保留（要作废请先「退回」冲账）
         $cmp->delete($order->id);
         $inv->refresh();
-        $this->assertEquals(10, (float) $inv->qty, '删除已结款采购订单应回减库存');
-        $this->assertEquals(0, PurchaseRecord::count(), '删除已结款采购订单应同步删除采购记录');
-        $this->assertEquals(0, Order::where('order_no', 'CG-2026-9201')->count());
+        $this->assertEquals(16, (float) $inv->qty, '已结款采购订单删除应被拦截，库存保留');
+        $this->assertEquals(1, PurchaseRecord::count(), '已结款采购订单删除应被拦截，采购记录保留');
+        $this->assertEquals(1, Order::where('order_no', 'CG-2026-9201')->count());
     }
 
     public function test_已结款订单不允许在表单直接修改(): void
