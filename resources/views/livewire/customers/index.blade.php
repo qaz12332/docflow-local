@@ -85,7 +85,7 @@
                             <td class="px-5 py-3 text-right">
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('customers.edit', $c->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
-                                    <button wire:click.confirm="确定删除该客户？" wire:click="delete({{ $c->id }})"
+                                    <button wire:click="delete({{ $c->id }})" wire:confirm="确定删除该客户？"
                                             class="text-rose-500 hover:text-rose-600">删除</button>
                                 </div>
                             </td>

@@ -124,7 +124,7 @@ class Files extends Component
             ->whereYear('created_at', $year)
             ->whereNotNull('order_no')
             ->get(['order_no'])
-            ->map(fn ($o) => (int) substr((string) $o->order_no, -4))
+            ->map(fn ($o) => (int) substr((string) strrchr($o->order_no, '-') ?: '0', 1))
             ->max() ?? 0;
         $orderNo = sprintf('XS-%d-%04d', $year, $maxSeq + 1);
 

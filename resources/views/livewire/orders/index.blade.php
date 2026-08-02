@@ -91,7 +91,7 @@
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->type === 'purchase' ? '采购' : '销售' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->customer->name ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->customer?->name ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $o->order_date ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount, 2) }}</td>
                             <td class="px-4 py-3">
@@ -106,7 +106,7 @@
                                         <button wire:click="advance({{ $o->id }})" title="推进状态" class="rounded-lg bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300">推进 →</button>
                                     @endif
                                     <a href="{{ route('orders.edit', $o->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
-                                    <button wire:click.confirm="确定删除该订单？" wire:click="delete({{ $o->id }})" class="text-rose-500 hover:text-rose-600">删除</button>
+                                    <button wire:click="delete({{ $o->id }})" wire:confirm="确定删除该订单？" class="text-rose-500 hover:text-rose-600">删除</button>
                                 </div>
                             </td>
                         </tr>

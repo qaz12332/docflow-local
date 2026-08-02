@@ -284,7 +284,7 @@
                     @foreach ($pendingOrders as $o)
                         <tr>
                             <td class="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
-                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $o->customer->name ?? '—' }}</td>
+                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $o->customer?->name ?? '—' }}</td>
                             <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ \App\Models\Order::statusLabel($o->status) }}</td>
                             <td class="px-3 py-2 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount,2) }}</td>
                             <td class="px-3 py-2 text-right"><a href="{{ route('orders.edit', $o->id) }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">处理</a></td>

@@ -216,7 +216,7 @@ class OrderForm extends Component
             ->whereYear('created_at', $year)
             ->whereNotNull('order_no')
             ->get(['order_no'])
-            ->map(fn ($o) => (int) substr((string) $o->order_no, -4))
+            ->map(fn ($o) => (int) substr((string) strrchr($o->order_no, '-') ?: '0', 1))
             ->max() ?? 0;
 
         return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
@@ -293,7 +293,7 @@ class OrderForm extends Component
             ->whereYear('created_at', $year)
             ->whereNotNull('doc_no')
             ->get(['doc_no'])
-            ->map(fn ($d) => (int) substr((string) $d->doc_no, -4))
+            ->map(fn ($d) => (int) substr((string) strrchr($d->doc_no, '-') ?: '0', 1))
             ->max() ?? 0;
 
         return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);

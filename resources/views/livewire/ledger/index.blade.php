@@ -52,7 +52,7 @@
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">日期</th><th class="px-2 py-2">客户</th><th class="px-2 py-2">关联订单</th><th class="px-2 py-2">金额</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($sales as $s)
-                            <tr><td class="px-2 py-2 text-slate-500">{{ $s->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $s->customer->name ?? '—' }}</td><td class="px-2 py-2 text-slate-600">{{ $s->order?->order_no ?? '—' }}</td><td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($s->amount,2) }}</td></tr>
+                            <tr><td class="px-2 py-2 text-slate-500">{{ $s->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $s->customer?->name ?? '—' }}</td><td class="px-2 py-2 text-slate-600">{{ $s->order?->order_no ?? '—' }}</td><td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($s->amount,2) }}</td></tr>
                         @empty
                             <tr><td colspan="4" class="px-2 py-6 text-center text-sm text-slate-400">暂无收入记录（销售订单「标记已结款」后会自动出现）</td></tr>
                         @endforelse
@@ -104,7 +104,7 @@
                                 <td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $e->product_name }}@if($e->supplier) <span class="text-slate-400">· {{ $e->supplier }}</span>@endif</td>
                                 <td class="px-2 py-2 text-slate-600">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@else — @endif</td>
                                 <td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
-                                <td class="px-2 py-2 text-right"><button wire:click.confirm="删除该记录？" wire:click="deleteExpense({{ $e->id })" class="text-rose-500 hover:text-rose-600">删除</button></td>
+                                <td class="px-2 py-2 text-right"><button wire:click="deleteExpense({{ $e->id })" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="px-2 py-6 text-center text-sm text-slate-400">暂无支出记录</td></tr>
@@ -146,7 +146,7 @@
                     <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">日期</th><th class="px-2 py-2">原料</th><th class="px-2 py-2">消耗数量</th><th class="px-2 py-2"></th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($consumptions as $c)
-                            <tr><td class="px-2 py-2 text-slate-500">{{ $c->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $c->product_name }}</td><td class="px-2 py-2 text-slate-600">{{ $c->qty }} {{ $c->unit }}</td><td class="px-2 py-2 text-right"><button wire:click.confirm="删除该记录？" wire:click="deleteConsumption({{ $c->id }})" class="text-rose-500 hover:text-rose-600">删除</button></td></tr>
+                            <tr><td class="px-2 py-2 text-slate-500">{{ $c->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $c->product_name }}</td><td class="px-2 py-2 text-slate-600">{{ $c->qty }} {{ $c->unit }}</td><td class="px-2 py-2 text-right"><button wire:click="deleteConsumption({{ $c->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td></tr>
                         @empty
                             <tr><td colspan="4" class="px-2 py-6 text-center text-sm text-slate-400">暂无消耗记录</td></tr>
                         @endforelse

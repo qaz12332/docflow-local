@@ -70,7 +70,7 @@
                                        class="text-brand-600 hover:text-brand-700 dark:text-brand-400">打印</a>
                                     <a href="{{ route('documents.edit', $doc->id) }}"
                                        class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
-                                    <button wire:click.confirm="确定删除该文件？" wire:click="delete({{ $doc->id }})"
+                                    <button wire:click="delete({{ $doc->id }})" wire:confirm="确定删除该文件？"
                                             class="text-rose-500 hover:text-rose-600">删除</button>
                                 </div>
                             </td>
