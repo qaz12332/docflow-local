@@ -3,12 +3,16 @@
 namespace App\Livewire;
 
 use App\Models\CompanySetting;
+use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class Settings extends Component
 {
+    use WithFileUploads;
+
     public ?CompanySetting $setting = null;
 
     public string $company_name = '';
@@ -26,6 +30,9 @@ class Settings extends Component
     /** @var array<int, array{file:string,size:int,time:int}> */
     public array $backups = [];
     public bool $backupDone = false;
+
+    public $restoreUpload = null;
+    public bool $restored = false;
 
     protected function rules(): array
     {
@@ -188,6 +195,96 @@ class Settings extends Component
         while (count($paths) > $max) {
             @unlink(array_shift($paths));
         }
+    }
+
+    /**
+     * 从现有备份列表一键还原：先自动备份当前库（防误操作），再覆盖并清缓存。
+     */
+    public function restoreBackup(string $file): void
+    {
+        $file = basename($file);
+        $src = storage_path('backups/' . $file);
+        if (! is_file($src)) {
+            $this->dispatch('notify', message: '备份文件不存在', type: 'error');
+
+            return;
+        }
+
+        $db = database_path('database.sqlite');
+        $this->snapshotCurrent('restore_before_');
+        copy($src, $db);
+        $this->clearCaches();
+
+        $this->refreshBackups();
+        $this->restored = true;
+        $this->dispatch('notify', message: '已从「' . $file . '」还原，请重启服务使数据完全生效', type: 'success');
+    }
+
+    /**
+     * 上传外部备份文件还原（如从其他电脑拷贝来的 .sqlite）。
+     */
+    public function uploadBackup(): void
+    {
+        $this->validate([
+            'restoreUpload' => 'required|file|extensions:sqlite|max:10240',
+        ], [], ['restoreUpload' => '备份文件']);
+
+        $tmp = $this->restoreUpload->getRealPath();
+        if (! $this->isValidSqlite($tmp)) {
+            $this->addError('restoreUpload', '该文件不是有效的 SQLite 数据库（需 .sqlite 备份文件）');
+
+            return;
+        }
+
+        $db = database_path('database.sqlite');
+        $this->snapshotCurrent('restore_before_');
+        copy($tmp, $db);
+        $this->clearCaches();
+
+        $this->restoreUpload = null;
+        $this->refreshBackups();
+        $this->restored = true;
+        $this->dispatch('notify', message: '已用上传的备份还原，请重启服务使数据完全生效', type: 'success');
+    }
+
+    /**
+     * 还原前对当前库做一次快照，命名 restore_before_*，保证误操作可回退。
+     */
+    protected function snapshotCurrent(string $prefix): void
+    {
+        $db = database_path('database.sqlite');
+        if (! is_file($db)) {
+            return;
+        }
+        $dir = storage_path('backups');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        copy($db, $dir . '/' . $prefix . now()->format('Ymd_His') . '.sqlite');
+    }
+
+    protected function clearCaches(): void
+    {
+        try {
+            Artisan::call('cache:clear');
+        } catch (\Throwable $e) {
+        }
+        try {
+            Artisan::call('config:clear');
+        } catch (\Throwable $e) {
+        }
+    }
+
+    protected function isValidSqlite(string $path): bool
+    {
+        $h = fopen($path, 'rb');
+        if (! $h) {
+            return false;
+        }
+        $magic = fread($h, 16);
+        fclose($h);
+
+        return str_contains($magic, 'SQLite format 3');
     }
 
     public function render()

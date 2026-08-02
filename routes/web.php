@@ -13,8 +13,10 @@ use App\Livewire\Orders;
 use App\Livewire\OrderForm;
 use App\Livewire\Ledger;
 use App\Livewire\Files;
+use App\Livewire\FinancialReport;
 use App\Livewire\Settings;
 use App\Http\Controllers\DocumentPrintController;
+use App\Http\Controllers\FinancialReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', Dashboard::class)->name('dashboard');
@@ -34,5 +36,7 @@ Route::get('/orders', Orders::class)->name('orders.index');
 Route::get('/orders/create', OrderForm::class)->name('orders.create');
 Route::get('/orders/{id}/edit', OrderForm::class)->name('orders.edit');
 Route::get('/ledger', Ledger::class)->name('ledger.index');
+Route::get('/reports/financial', FinancialReport::class)->name('reports.financial');
+Route::get('/reports/financial/print', [FinancialReportController::class, 'print'])->name('reports.financial.print');
 Route::get('/files', Files::class)->name('files.index');
 Route::get('/settings', Settings::class)->name('settings.index');

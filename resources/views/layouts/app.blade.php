@@ -64,6 +64,7 @@
                             '辅助管理' => [
                                 ['name' => 'products', 'label' => '产品库', 'icon' => 'tag', 'route' => 'products.index', 'active' => 'products.*'],
                                 ['name' => 'ledger', 'label' => '记账管理', 'icon' => 'chart-pie', 'route' => 'ledger.index', 'active' => 'ledger.*'],
+                                ['name' => 'financial-report', 'label' => '财务报表', 'icon' => 'banknotes', 'route' => 'reports.financial', 'active' => 'reports.financial*'],
                                 ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index', 'active' => 'files.*'],
                             ],
                         ];

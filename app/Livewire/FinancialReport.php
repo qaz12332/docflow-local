@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\ConsumptionRecord;
+use App\Models\PurchaseRecord;
+use App\Models\SalesRecord;
+use App\Traits\ExportsCsv;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('layouts.app')]
+class FinancialReport extends Component
+{
+    use ExportsCsv;
+
+    public string $rangeMode = 'month';   // month | custom
+    public ?string $yearMonth = null;     // YYYY-MM
+    public ?string $from = null;
+    public ?string $to = null;
+
+    public bool $restored = false;
+
+    public function mount(): void
+    {
+        $this->yearMonth = now()->format('Y-m');
+        $this->applyMonth();
+    }
+
+    public function updatedRangeMode(): void
+    {
+        if ($this->rangeMode === 'month') {
+            $this->applyMonth();
+        }
+    }
+
+    /**
+     * 按「年月」计算 from/to 区间（覆盖整月）。
+     */
+    public function applyMonth(): void
+    {
+        if (! $this->yearMonth) {
+            $this->yearMonth = now()->format('Y-m');
+        }
+        $start = Carbon::parse($this->yearMonth . '-01')->startOfMonth();
+        $this->from = $start->format('Y-m-d');
+        $this->to = $start->copy()->endOfMonth()->format('Y-m-d');
+    }
+
+    /**
+     * 自定义区间：仅做兜底校验，避免空值。
+     */
+    public function applyCustom(): void
+    {
+        if (! $this->from) {
+            $this->from = now()->startOfMonth()->format('Y-m-d');
+        }
+        if (! $this->to) {
+            $this->to = now()->format('Y-m-d');
+        }
+    }
+
+    protected function rangeFilter($query)
+    {
+        return $query->where('record_date', '>=', $this->from)
+            ->where('record_date', '<=', $this->to);
+    }
+
+    /**
+     * 导出当前区间合并报表（收入 + 支出 + 生产消耗）为 CSV。
+     */
+    public function exportCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $incomeQuery = SalesRecord::with(['customer', 'order']);
+        $expenseQuery = PurchaseRecord::query();
+        $conQuery = ConsumptionRecord::query();
+        $this->rangeFilter($incomeQuery);
+        $this->rangeFilter($expenseQuery);
+        $this->rangeFilter($conQuery);
+
+        $rows = collect();
+        $incomeQuery->orderByDesc('record_date')->get()->each(function ($r) use ($rows) {
+            $rows->push(['收入', $r->record_date, $r->customer?->name ?? '', $r->order?->order_no ?? '', '', '', '', $r->amount, $r->remark ?? '']);
+        });
+        $expenseQuery->orderByDesc('record_date')->get()->each(function ($r) use ($rows) {
+            $rows->push(['支出·' . $r->categoryLabel(), $r->record_date, $r->supplier ?? '', $r->product_name, $r->qty, $r->unit ?? '', $r->unit_price, $r->total, $r->remark ?? '']);
+        });
+        $conQuery->orderByDesc('record_date')->get()->each(function ($r) use ($rows) {
+            $rows->push(['生产消耗', $r->record_date, '', $r->product_name, $r->qty, $r->unit ?? '', '', '', $r->remark ?? '']);
+        });
+
+        $headers = ['类型', '日期', '客户/对象', '项目', '数量', '单位', '单价', '金额', '备注'];
+
+        return $this->csvResponse('财务报表_' . $this->from . '_' . $this->to . '.csv', $headers, $rows->all());
+    }
+
+    public function render(): View
+    {
+        $incomeQuery = SalesRecord::with(['customer', 'order']);
+        $expenseQuery = PurchaseRecord::query();
+        $conQuery = ConsumptionRecord::query();
+        $this->rangeFilter($incomeQuery);
+        $this->rangeFilter($expenseQuery);
+        $this->rangeFilter($conQuery);
+
+        $income = (float) (clone $incomeQuery)->sum('amount');
+
+        // 支出按分类汇总（原材料 / 房租 / 水电 / 日常用品 / 其他）
+        $expenseByCat = (clone $expenseQuery)
+            ->get()
+            ->groupBy('category')
+            ->map(fn (Collection $g) => (float) $g->sum('total'))
+            ->toArray();
+
+        $expense = (float) array_sum($expenseByCat);
+        // 利润 = 收入 − 支出（生产消耗只扣库存、不计入利润，避免与原料采购重复算成本）
+        $profit = $income - $expense;
+
+        $sales = $incomeQuery->orderByDesc('record_date')->orderByDesc('id')->get();
+        $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->get();
+        $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->get();
+
+        return view('livewire.financial-report', compact(
+            'income', 'expense', 'profit', 'expenseByCat', 'sales', 'expenses', 'consumptions'
+        ));
+    }
+}
