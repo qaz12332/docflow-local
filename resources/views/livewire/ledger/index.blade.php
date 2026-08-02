@@ -11,7 +11,7 @@
     @endif
 
     {{-- 汇总 --}}
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="text-sm text-slate-500 dark:text-slate-400">销售收入</div>
             <div class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($income, 2) }}</div>
@@ -23,6 +23,10 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="text-sm text-slate-500 dark:text-slate-400">毛利</div>
             <div class="mt-1 text-2xl font-bold {{ $profit >= 0 ? 'text-brand-600 dark:text-brand-400' : 'text-rose-600' }}">¥{{ number_format($profit, 2) }}</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-sm text-slate-500 dark:text-slate-400">应收账款（未结款）</div>
+            <div class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">¥{{ number_format($receivableTotal, 2) }}</div>
         </div>
     </div>
 
@@ -166,6 +170,31 @@
                             <tr><td class="px-3 py-2 text-slate-800 dark:text-slate-100">{{ $inv->product_name }}</td><td class="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{{ number_format($inv->qty,2) }}</td><td class="px-3 py-2 text-slate-600">{{ $inv->unit ?? '—' }}</td><td class="px-3 py-2 text-slate-500">{{ $inv->last_updated ? $inv->last_updated->format('Y-m-d H:i') : '—' }}</td></tr>
                         @empty
                             <tr><td colspan="4" class="px-3 py-6 text-center text-sm text-slate-400">暂无库存</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        {{-- 应收账款明细 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <h3 class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">应收账款明细（未结款销售订单）</h3>
+            <p class="mb-3 text-xs text-slate-400">含「已发货」「已对账」但尚未结款的订单；推进到「已结款」后自动移出并计入收入</p>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">客户</th><th class="px-2 py-2">订单号</th><th class="px-2 py-2">状态</th><th class="px-2 py-2">金额</th><th class="px-2 py-2">逾期天数</th><th class="px-2 py-2"></th></tr></thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                        @forelse($receivableOrders as $r)
+                            <tr>
+                                <td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $r['customer_name'] }}</td>
+                                <td class="px-2 py-2 text-slate-600">{{ $r['order_no'] }}</td>
+                                <td class="px-2 py-2 text-slate-600">{{ $r['status_label'] }}</td>
+                                <td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($r['amount'], 2) }}</td>
+                                <td class="px-2 py-2 text-slate-600">{{ $r['days'] }} 天</td>
+                                <td class="px-2 py-2 text-right"><a href="{{ url('/orders/'.$r['id'].'/edit') }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 ›</a></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="px-2 py-6 text-center text-sm text-slate-400">暂无未结款应收 👍</td></tr>
                         @endforelse
                     </tbody>
                 </table>

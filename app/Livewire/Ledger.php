@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\ConsumptionRecord;
 use App\Models\Inventory;
+use App\Models\Order;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
 use App\Traits\ExportsCsv;
@@ -257,13 +258,37 @@ class Ledger extends Component
         $expense = (float) (clone $expenseQuery)->sum('total');
         $profit = $income - $expense;
 
+        // 应收账款（未结款销售订单：已发货 + 已对账），与仪表盘应收账龄口径一致
+        $receivableOrders = Order::with('customer')
+            ->where('type', Order::TYPE_SALE)
+            ->where('status', '!=', Order::STATUS_SETTLED)
+            ->orderByDesc('id')
+            ->get();
+        $receivableTotal = (float) $receivableOrders->sum('total_amount');
+        $now = now();
+        $receivableOrders = $receivableOrders->map(function ($o) use ($now) {
+            $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
+            // 逾期天数：自对账/下单日起算，未到期(时钟偏差或未来单)夹紧为 0，并取整避免小数
+            $days = $base ? max(0, (int) round($now->diffInDays($base))) : 0;
+            return [
+                'id' => $o->id,
+                'order_no' => $o->order_no,
+                'customer_name' => $o->customer?->name ?? '—',
+                'amount' => (float) $o->total_amount,
+                'status' => $o->status,
+                'status_label' => Order::statusLabel($o->status),
+                'days' => $days,
+            ];
+        });
+
         $sales = $salesQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $inventories = Inventory::orderBy('product_name')->get();
 
         return view('livewire.ledger.index', compact(
-            'income', 'expense', 'profit', 'sales', 'expenses', 'consumptions', 'inventories'
+            'income', 'expense', 'profit', 'sales', 'expenses', 'consumptions', 'inventories',
+            'receivableTotal', 'receivableOrders'
         ));
     }
 }
