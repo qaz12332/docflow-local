@@ -137,6 +137,18 @@ class OrderForm extends Component
 
     public function save(): Redirector
     {
+        // 已结款订单账目已入账（收入/采购记录 + 库存均已联动），不允许再改明细/金额，
+        // 否则记账模块里的 SalesRecord.amount / PurchaseRecord.total 会与订单脱节、库存被重复计算。
+        // 如需修改，请到「订单列表」先把订单退回（已结款→已对账→已发货→草稿）再编辑。
+        if ($this->orderId) {
+            $existing = Order::findOrFail($this->orderId);
+            if ($existing->status === Order::STATUS_SETTLED) {
+                session()->flash('notify', '该订单已「已结款」、账目已入账，不能直接修改。请先在「订单列表」退回后再改。');
+
+                return redirect()->route('orders.edit', $this->orderId);
+            }
+        }
+
         // 重新核算
         foreach ($this->items as $i => $it) {
             $qty = is_numeric($it['qty'] ?? 0) ? (float) $it['qty'] : 0;

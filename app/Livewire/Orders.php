@@ -29,7 +29,13 @@ class Orders extends Component
 
     public function delete(int $id): void
     {
-        Order::findOrFail($id)->delete();
+        $order = Order::with('items')->findOrFail($id);
+        // 已结款订单删除前先冲账：删掉自动入账的收入/采购记录并回减库存，
+        // 否则外键 nullOnDelete 会让这些记录残留（收入照算、库存多算），账目与订单脱节。
+        if ($order->status === Order::STATUS_SETTLED) {
+            $order->reverseFromLedger();
+        }
+        $order->delete();
         session()->flash('notify', '已删除订单');
     }
 

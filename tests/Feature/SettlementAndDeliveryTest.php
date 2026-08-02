@@ -236,4 +236,82 @@ class SettlementAndDeliveryTest extends TestCase
         $order->postToLedger();
         $this->assertEquals(1, SalesRecord::count());
     }
+
+    public function test_删除已结款销售订单会冲销收入记录(): void
+    {
+        $customer = Customer::create(['name' => '删除销售']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9201',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '150.00',
+        ]);
+        $order->items()->create(['product_name' => 'P', 'qty' => 1, 'unit' => '件', 'unit_price' => '150', 'subtotal' => '150']);
+
+        $cmp = new Orders();
+        $cmp->advance($order->id); // settled + 入账
+        $this->assertEquals(1, SalesRecord::count());
+
+        // 删除已结款订单：应先反向冲账再删，收入记录随之消失，不留幽灵账目
+        $cmp->delete($order->id);
+        $this->assertEquals(0, SalesRecord::count(), '删除已结款订单应同步冲销收入记录');
+        $this->assertEquals(0, Order::where('order_no', 'XS-2026-9201')->count());
+    }
+
+    public function test_删除已结款采购订单会回减库存并删采购记录(): void
+    {
+        $customer = Customer::create(['name' => '删除采购']);
+        $inv = Inventory::create(['product_name' => '原料W', 'qty' => 10, 'unit' => 'kg']);
+
+        $order = Order::create([
+            'order_no' => 'CG-2026-9201',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_PURCHASE,
+            'status' => Order::STATUS_RECONCILED,
+            'order_date' => '2026-08-01',
+            'total_amount' => '60.00',
+        ]);
+        $order->items()->create(['product_name' => '原料W', 'qty' => 6, 'unit' => 'kg', 'unit_price' => '10', 'subtotal' => '60']);
+
+        $cmp = new Orders();
+        $cmp->advance($order->id); // settled + 入库 10+6=16
+        $inv->refresh();
+        $this->assertEquals(16, (float) $inv->qty);
+        $this->assertEquals(1, PurchaseRecord::count());
+
+        // 删除：冲账回减库存 + 删采购记录
+        $cmp->delete($order->id);
+        $inv->refresh();
+        $this->assertEquals(10, (float) $inv->qty, '删除已结款采购订单应回减库存');
+        $this->assertEquals(0, PurchaseRecord::count(), '删除已结款采购订单应同步删除采购记录');
+        $this->assertEquals(0, Order::where('order_no', 'CG-2026-9201')->count());
+    }
+
+    public function test_已结款订单不允许在表单直接修改(): void
+    {
+        $customer = Customer::create(['name' => '锁定客户']);
+        $order = Order::create([
+            'order_no' => 'XS-2026-9202',
+            'customer_id' => $customer->id,
+            'type' => Order::TYPE_SALE,
+            'status' => Order::STATUS_SETTLED,
+            'order_date' => '2026-08-01',
+            'settle_date' => '2026-08-05',
+            'total_amount' => '200.00',
+        ]);
+        $order->items()->create(['product_name' => 'P', 'qty' => 2, 'unit' => '件', 'unit_price' => '100', 'subtotal' => '200']);
+
+        // 直接改金额保存应被拦截，订单总额不变、仍保持已结款
+        Livewire::test(OrderForm::class, ['id' => $order->id])
+            ->set('items.0.unit_price', '999')
+            ->set('total_amount_display', '1998.00')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $order->refresh();
+        $this->assertEquals(Order::STATUS_SETTLED, $order->status);
+        $this->assertEquals(200.00, (float) $order->total_amount, '已结款订单金额不应被直接修改');
+    }
 }

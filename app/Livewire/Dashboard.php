@@ -128,7 +128,10 @@ class Dashboard extends Component
             ];
         })->values();
 
-        // ② 产品毛利 Top5（已结款销售订单明细，按产品聚合收入 vs 成本）
+        // ② 产品收入 Top5（已结款销售订单明细，按产品聚合收入与营收占比）。
+        // 注：刻意只统计「收入」而非「毛利」——本系统的真实成本在记账模块按采购入账核算
+        // （含房租/水电等开销、且按原料采购时点计），与产品档案的标准成本不是同一口径，
+        // 在此直接算「毛利%」会与记账模块对不上、且未含管理费用，易误导，故仅展示收入与占比。
         $prodAgg = OrderItem::query()
             ->whereNotNull('product_id')
             ->whereHas('order', fn ($q) => $q->where('type', Order::TYPE_SALE)->where('status', Order::STATUS_SETTLED))
@@ -136,19 +139,15 @@ class Dashboard extends Component
             ->get()
             ->groupBy('product_id')
             ->map(function ($group) {
-                $revenue = (float) $group->sum('subtotal');
-                $cost = (float) $group->sum(fn ($it) => ($it->product?->cost ?? 0) * (float) $it->qty);
                 return [
                     'name' => $group->first()->product?->name ?? '未知产品',
-                    'revenue' => $revenue,
-                    'cost' => $cost,
-                    'margin' => $revenue - $cost,
-                    'margin_pct' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : 0,
+                    'revenue' => (float) $group->sum('subtotal'),
                 ];
             })
-            ->sortByDesc('margin')
+            ->sortByDesc('revenue')
             ->take(5)
             ->values();
+        $prodTotal = (float) $prodAgg->sum('revenue');
 
         // ③ 应收账龄（未结款销售订单，按下单/对账日起算分桶）
         $now = now();
@@ -194,6 +193,7 @@ class Dashboard extends Component
             'custTotal' => $custTotal,
             'topCustomers' => $topCustomers,
             'prodMargin' => $prodAgg,
+            'prodTotal' => $prodTotal,
             'arBuckets' => $arBuckets,
             'arTotal' => $arTotal,
             'inventory' => $inventoryWarning,

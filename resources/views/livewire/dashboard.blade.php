@@ -158,23 +158,26 @@
                 @endif
             </div>
 
-            {{-- 产品毛利 --}}
+            {{-- 产品收入 Top5 --}}
             <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <div class="mb-4 flex items-center justify-between">
-                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">产品毛利 · Top 5</h4>
+                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">产品收入 · Top 5</h4>
                     <span class="text-xs text-slate-400">已结款销售订单</span>
                 </div>
                 @if ($analytics['prodMargin']->isNotEmpty())
                     <div class="space-y-3">
                         @foreach ($analytics['prodMargin'] as $p)
+                            @php($pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0)
                             <div class="flex items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
-                                    <div class="text-xs text-slate-400">收 ¥{{ number_format($p['revenue'], 0) }} · 本 ¥{{ number_format($p['cost'], 0) }}</div>
+                                    <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                                        <div class="h-full rounded-full bg-brand-500" style="width:{{ $pct }}%"></div>
+                                    </div>
                                 </div>
                                 <div class="shrink-0 text-right">
-                                    <div class="text-sm font-bold {{ $p['margin'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600' }}">¥{{ number_format($p['margin'], 0) }}</div>
-                                    <div class="text-xs text-slate-400">{{ $p['margin_pct'] }}%</div>
+                                    <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($p['revenue'], 0) }}</div>
+                                    <div class="text-xs text-slate-400">{{ $pct }}%</div>
                                 </div>
                             </div>
                         @endforeach
