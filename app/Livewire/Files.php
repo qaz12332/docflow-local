@@ -67,7 +67,7 @@ class Files extends Component
             $d->doc_no,
             $allTypes[$d->type]['label'] ?? $d->type,
             $d->title,
-            $d->customer->name ?? '',
+            $d->customer?->name ?? '',
             $d->issued_date?->format('Y-m-d') ?? '',
             $d->valid_until?->format('Y-m-d') ?? '',
         ])->all();
@@ -118,10 +118,15 @@ class Files extends Component
             }
         }
 
-        // 生成销售订单号（与 OrderForm::generateOrderNo / DocumentForm 同规则）
+        // 生成销售订单号（与 OrderForm::generateOrderNo / DocumentForm 同规则：取当年最大序号 +1，避免删除后复用）
         $year = now()->year;
-        $count = Order::where('type', Order::TYPE_SALE)->whereYear('created_at', $year)->count() + 1;
-        $orderNo = sprintf('XS-%d-%04d', $year, $count);
+        $maxSeq = Order::where('type', Order::TYPE_SALE)
+            ->whereYear('created_at', $year)
+            ->whereNotNull('order_no')
+            ->get(['order_no'])
+            ->map(fn ($o) => (int) substr((string) $o->order_no, -4))
+            ->max() ?? 0;
+        $orderNo = sprintf('XS-%d-%04d', $year, $maxSeq + 1);
 
         // 订单日期与来源单据签发日保持一致（而非 now()），保证对账单「到期日=订单日+30天」口径统一
         $orderDate = $doc->issued_date?->format('Y-m-d') ?? now()->format('Y-m-d');

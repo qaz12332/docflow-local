@@ -471,11 +471,16 @@ class DocumentForm extends Component
         $meta = config("document_types.types.{$this->type}", []);
         $prefix = $meta['prefix'] ?? 'D';
         $year = now()->year;
-        $count = Document::where('type', $this->type)
+        // 取当年同类单据已用的最大序号 +1，而非 count()+1：
+        // 删除记录后 count 会回退，count()+1 会复用已用过的单号造成混淆。
+        $maxSeq = Document::where('type', $this->type)
             ->whereYear('created_at', $year)
-            ->count() + 1;
+            ->whereNotNull('doc_no')
+            ->get(['doc_no'])
+            ->map(fn ($d) => (int) substr((string) $d->doc_no, -4))
+            ->max() ?? 0;
 
-        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     protected function persist(): Document
@@ -787,11 +792,14 @@ class DocumentForm extends Component
     {
         $prefix = 'XS';
         $year = now()->year;
-        $count = Order::where('type', Order::TYPE_SALE)
+        $maxSeq = Order::where('type', Order::TYPE_SALE)
             ->whereYear('created_at', $year)
-            ->count() + 1;
+            ->whereNotNull('order_no')
+            ->get(['order_no'])
+            ->map(fn ($o) => (int) substr((string) $o->order_no, -4))
+            ->max() ?? 0;
 
-        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     public function render(): View

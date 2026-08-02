@@ -211,11 +211,15 @@ class OrderForm extends Component
     {
         $prefix = $this->type === Order::TYPE_PURCHASE ? 'CG' : 'XS';
         $year = now()->year;
-        $count = Order::where('type', $this->type)
+        // 取当年同类订单已用的最大序号 +1（而非 count()+1），避免删除订单后复用已用单号
+        $maxSeq = Order::where('type', $this->type)
             ->whereYear('created_at', $year)
-            ->count() + 1;
+            ->whereNotNull('order_no')
+            ->get(['order_no'])
+            ->map(fn ($o) => (int) substr((string) $o->order_no, -4))
+            ->max() ?? 0;
 
-        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     /**
@@ -284,11 +288,15 @@ class OrderForm extends Component
         $meta = config('document_types.types.delivery', []);
         $prefix = $meta['prefix'] ?? 'S';
         $year = now()->year;
-        $count = Document::where('type', 'delivery')
+        // 取当年送货单已用的最大序号 +1（而非 count()+1），避免删除后复用已用单号
+        $maxSeq = Document::where('type', 'delivery')
             ->whereYear('created_at', $year)
-            ->count() + 1;
+            ->whereNotNull('doc_no')
+            ->get(['doc_no'])
+            ->map(fn ($d) => (int) substr((string) $d->doc_no, -4))
+            ->max() ?? 0;
 
-        return sprintf('%s-%d-%04d', $prefix, $year, $count);
+        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     public function render(): View

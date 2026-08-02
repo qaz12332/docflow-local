@@ -123,7 +123,7 @@
                             </span>
                         </td>
                         <td class="px-4 py-3 align-middle max-w-[320px] truncate font-medium text-slate-900 dark:text-white" title="{{ $file->file_name }}">{{ $file->file_name }}</td>
-                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400">{{ $file->customer->name ?? '—' }}</td>
+                        <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400">{{ $file->customer?->name ?? '—' }}</td>
                         <td class="px-4 py-3 align-middle text-slate-500 dark:text-slate-400 whitespace-nowrap">{{ round($file->file_size / 1024, 1) }} KB</td>
                         <td class="px-4 py-3 align-middle text-right whitespace-nowrap">
                             <a href="{{ $file->url() }}" target="_blank"
