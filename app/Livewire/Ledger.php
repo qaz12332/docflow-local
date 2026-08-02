@@ -2,14 +2,12 @@
 
 namespace App\Livewire;
 
-use App\Models\Customer;
+use App\Models\ConsumptionRecord;
 use App\Models\Inventory;
-use App\Models\Order;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -18,103 +16,157 @@ class Ledger extends Component
 {
     use ExportsCsv;
 
-    // 销售收入表单
-    public ?string $sale_date = null;
-    public ?int $sale_customer_id = null;
-    public ?int $sale_order_id = null;
-    public ?string $sale_amount = null;
-    public string $sale_remark = '';
+    // 支出（花费）表单
+    public ?string $exp_date = null;
+    public string $exp_category = PurchaseRecord::CATEGORY_RAW_MATERIAL;
+    public string $exp_party = '';
+    public string $exp_product = '';
+    public ?string $exp_qty = null;
+    public string $exp_unit = '';
+    public ?string $exp_price = null;
+    public ?string $exp_amount = null;
+    public string $exp_remark = '';
 
-    // 原料采购表单
-    public ?string $pur_date = null;
-    public string $pur_supplier = '';
-    public string $pur_product = '';
-    public ?string $pur_qty = null;
-    public string $pur_unit = '';
-    public ?string $pur_price = null;
-    public string $pur_remark = '';
+    // 生产消耗（领料）表单
+    public ?string $con_date = null;
+    public ?int $con_inventory_id = null;
+    public ?string $con_qty = null;
+    public string $con_remark = '';
 
-    // 日期范围筛选（作用于收入与采购）
+    // 日期范围筛选（作用于收入 / 支出 / 消耗）
     public string $filterFrom = '';
     public string $filterTo = '';
 
     public function mount(): void
     {
-        $this->sale_date = now()->format('Y-m-d');
-        $this->pur_date = now()->format('Y-m-d');
+        $this->exp_date = now()->format('Y-m-d');
+        $this->con_date = now()->format('Y-m-d');
     }
 
-    public function addSale(): void
+    /**
+     * 登记支出：
+     * - 原材料采购：需填数量/单价，自动算总额，并联动库存入库；
+     * - 房租/水电/日常用品/其他：直接填金额，仅记一笔花费，不动库存。
+     */
+    public function addExpense(): void
     {
-        $data = $this->validate([
-            'sale_date' => 'required|date',
-            'sale_customer_id' => 'nullable|exists:customers,id',
-            'sale_order_id' => 'nullable|exists:orders,id',
-            'sale_amount' => 'required|numeric|min:0',
-            'sale_remark' => 'nullable|string',
-        ]);
+        $rules = [
+            'exp_date' => 'required|date',
+            'exp_category' => 'required|in:' . implode(',', array_keys(PurchaseRecord::$categoryLabels)),
+            'exp_product' => 'required|string|max:160',
+            'exp_party' => 'nullable|string|max:160',
+            'exp_remark' => 'nullable|string',
+        ];
+        if ($this->exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            $rules['exp_qty'] = 'required|numeric|min:0.0001';
+            $rules['exp_unit'] = 'nullable|string|max:20';
+            $rules['exp_price'] = 'required|numeric|min:0';
+        } else {
+            $rules['exp_amount'] = 'required|numeric|min:0.0001';
+        }
 
-        SalesRecord::create([
-            'record_date' => $data['sale_date'],
-            'customer_id' => $data['sale_customer_id'],
-            'order_id' => $data['sale_order_id'],
-            'amount' => $data['sale_amount'],
-            'remark' => $data['sale_remark'],
-        ]);
+        $data = $this->validate($rules);
 
-        $this->reset(['sale_customer_id', 'sale_order_id', 'sale_amount', 'sale_remark']);
-        session()->flash('notify', '已登记销售收入');
+        if ($this->exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            $qty = (float) $data['exp_qty'];
+            $price = (float) $data['exp_price'];
+            $total = number_format($qty * $price, 2, '.', '');
+
+            PurchaseRecord::create([
+                'record_date' => $data['exp_date'],
+                'category' => $this->exp_category,
+                'supplier' => $data['exp_party'],
+                'product_name' => $data['exp_product'],
+                'qty' => $data['exp_qty'],
+                'unit' => $data['exp_unit'],
+                'unit_price' => $data['exp_price'],
+                'total' => $total,
+                'remark' => $data['exp_remark'],
+            ]);
+
+            // 库存联动（入库增加）
+            $inv = Inventory::firstOrNew(['product_name' => $data['exp_product']]);
+            $inv->qty = (float) $inv->qty + $qty;
+            $inv->unit = $data['exp_unit'] ?: $inv->unit;
+            $inv->last_updated = now();
+            $inv->save();
+
+            $msg = '已登记原材料采购（库存已更新）';
+        } else {
+            PurchaseRecord::create([
+                'record_date' => $data['exp_date'],
+                'category' => $this->exp_category,
+                'supplier' => $data['exp_party'],
+                'product_name' => $data['exp_product'],
+                'qty' => 0,
+                'unit' => null,
+                'unit_price' => 0,
+                'total' => number_format((float) $data['exp_amount'], 2, '.', ''),
+                'remark' => $data['exp_remark'],
+            ]);
+
+            $msg = '已登记支出：' . (PurchaseRecord::$categoryLabels[$this->exp_category] ?? $this->exp_category);
+        }
+
+        $this->reset(['exp_party', 'exp_product', 'exp_qty', 'exp_unit', 'exp_price', 'exp_amount', 'exp_remark']);
+        session()->flash('notify', $msg);
     }
 
-    public function addPurchase(): void
+    /**
+     * 登记生产消耗（领料）：从库存中扣减原料，超库存报错；只动库存、不重复计入利润。
+     */
+    public function addConsumption(): void
     {
         $data = $this->validate([
-            'pur_date' => 'required|date',
-            'pur_supplier' => 'nullable|string|max:160',
-            'pur_product' => 'required|string|max:160',
-            'pur_qty' => 'required|numeric|min:0',
-            'pur_unit' => 'nullable|string|max:20',
-            'pur_price' => 'required|numeric|min:0',
-            'pur_remark' => 'nullable|string',
+            'con_date' => 'required|date',
+            'con_inventory_id' => 'required|exists:inventories,id',
+            'con_qty' => 'required|numeric|min:0.0001',
+            'con_remark' => 'nullable|string',
         ]);
 
-        $qty = (float) $data['pur_qty'];
-        $price = (float) $data['pur_price'];
-        $total = number_format($qty * $price, 2, '.', '');
+        $inv = Inventory::findOrFail($this->con_inventory_id);
+        $qty = (float) $this->con_qty;
+        if ($qty > (float) $inv->qty) {
+            $this->addError('con_qty', '消耗数量（' . $qty . ' ' . ($inv->unit ?? '') . '）超过当前库存（' . (float) $inv->qty . ' ' . ($inv->unit ?? '') . '），无法登记');
 
-        PurchaseRecord::create([
-            'record_date' => $data['pur_date'],
-            'supplier' => $data['pur_supplier'],
-            'product_name' => $data['pur_product'],
-            'qty' => $data['pur_qty'],
-            'unit' => $data['pur_unit'],
-            'unit_price' => $data['pur_price'],
-            'total' => $total,
-            'remark' => $data['pur_remark'],
-        ]);
+            return;
+        }
 
-        // 库存联动（入库增加）
-        $inv = Inventory::firstOrNew(['product_name' => $data['pur_product']]);
-        $inv->qty = (float) $inv->qty + $qty;
-        $inv->unit = $data['pur_unit'] ?: $inv->unit;
+        $inv->qty = (float) $inv->qty - $qty;
         $inv->last_updated = now();
         $inv->save();
 
-        $this->reset(['pur_supplier', 'pur_product', 'pur_qty', 'pur_unit', 'pur_price', 'pur_remark']);
-        session()->flash('notify', '已登记原料采购（库存已更新）');
+        ConsumptionRecord::create([
+            'record_date' => $data['con_date'],
+            'product_name' => $inv->product_name,
+            'qty' => $this->con_qty,
+            'unit' => $inv->unit,
+            'remark' => $data['con_remark'],
+        ]);
+
+        $this->reset(['con_inventory_id', 'con_qty', 'con_remark']);
+        session()->flash('notify', '已登记生产消耗（库存已扣减）');
     }
 
-    public function deleteSale(int $id): void
-    {
-        SalesRecord::findOrFail($id)->delete();
-    }
-
-    public function deletePurchase(int $id): void
+    public function deleteExpense(int $id): void
     {
         $rec = PurchaseRecord::findOrFail($id);
-        // 库存回滚
-        if ($inv = Inventory::where('product_name', $rec->product_name)->first()) {
+        // 仅原材料采购才联动库存回滚
+        if ($rec->category === PurchaseRecord::CATEGORY_RAW_MATERIAL
+            && $inv = Inventory::where('product_name', $rec->product_name)->first()) {
             $inv->qty = max(0, (float) $inv->qty - (float) $rec->qty);
+            $inv->last_updated = now();
+            $inv->save();
+        }
+        $rec->delete();
+    }
+
+    public function deleteConsumption(int $id): void
+    {
+        $rec = ConsumptionRecord::findOrFail($id);
+        // 回滚库存（把消耗的数量加回）
+        if ($inv = Inventory::where('product_name', $rec->product_name)->first()) {
+            $inv->qty = (float) $inv->qty + (float) $rec->qty;
             $inv->last_updated = now();
             $inv->save();
         }
@@ -152,47 +204,66 @@ class Ledger extends Component
         return $this->csvResponse('销售收入_' . date('Ymd') . '.csv', $headers, $data);
     }
 
-    public function exportPurchasesCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function exportExpenseCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
     {
         $query = PurchaseRecord::query();
         $this->applyDateRange($query);
         $rows = $query->orderByDesc('record_date')->orderByDesc('id')->get();
 
-        $headers = ['日期', '供应商', '品名', '数量', '单位', '单价', '金额', '备注'];
+        $headers = ['日期', '类别', '对象/供应商', '项目', '数量', '单位', '单价', '金额', '备注'];
         $data = $rows->map(fn ($r) => [
             $r->record_date,
+            $r->categoryLabel(),
             $r->supplier ?? '',
             $r->product_name,
-            $r->qty,
+            $r->category === PurchaseRecord::CATEGORY_RAW_MATERIAL ? $r->qty : '',
             $r->unit ?? '',
-            $r->unit_price,
+            $r->category === PurchaseRecord::CATEGORY_RAW_MATERIAL ? $r->unit_price : '',
             $r->total,
             $r->remark ?? '',
         ])->all();
 
-        return $this->csvResponse('原料采购_' . date('Ymd') . '.csv', $headers, $data);
+        return $this->csvResponse('支出明细_' . date('Ymd') . '.csv', $headers, $data);
+    }
+
+    public function exportConsumptionCsv(): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $query = ConsumptionRecord::query();
+        $this->applyDateRange($query);
+        $rows = $query->orderByDesc('record_date')->orderByDesc('id')->get();
+
+        $headers = ['日期', '原料', '消耗数量', '单位', '备注'];
+        $data = $rows->map(fn ($r) => [
+            $r->record_date,
+            $r->product_name,
+            $r->qty,
+            $r->unit ?? '',
+            $r->remark ?? '',
+        ])->all();
+
+        return $this->csvResponse('生产消耗_' . date('Ymd') . '.csv', $headers, $data);
     }
 
     public function render(): View
     {
         $salesQuery = SalesRecord::query()->with(['customer', 'order']);
-        $purQuery = PurchaseRecord::query();
+        $expenseQuery = PurchaseRecord::query();
+        $conQuery = ConsumptionRecord::query();
         $this->applyDateRange($salesQuery);
-        $this->applyDateRange($purQuery);
+        $this->applyDateRange($expenseQuery);
+        $this->applyDateRange($conQuery);
 
         $income = (float) (clone $salesQuery)->sum('amount');
-        $cost = (float) (clone $purQuery)->sum('total');
-        $profit = $income - $cost;
+        $expense = (float) (clone $expenseQuery)->sum('total');
+        $profit = $income - $expense;
 
         $sales = $salesQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
-        $purchases = $purQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
+        $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
+        $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $inventories = Inventory::orderBy('product_name')->get();
 
-        $customers = Customer::orderBy('name')->get();
-        $orders = Order::orderByDesc('id')->get();
-
         return view('livewire.ledger.index', compact(
-            'income', 'cost', 'profit', 'sales', 'purchases', 'inventories', 'customers', 'orders'
+            'income', 'expense', 'profit', 'sales', 'expenses', 'consumptions', 'inventories'
         ));
     }
 }

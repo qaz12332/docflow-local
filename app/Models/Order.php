@@ -110,6 +110,7 @@ class Order extends Model
                     ['order_item_id' => $item->id],
                     [
                         'order_id'     => $this->id,
+                        'category'     => PurchaseRecord::CATEGORY_RAW_MATERIAL,
                         'record_date'  => $this->settle_date ?? now(),
                         'supplier'     => $supplier,
                         'product_name' => $item->product_name,
