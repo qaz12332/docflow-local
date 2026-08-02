@@ -167,7 +167,9 @@
                 @if ($analytics['prodMargin']->isNotEmpty())
                     <div class="space-y-3">
                         @foreach ($analytics['prodMargin'] as $p)
-                            @php($pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0)
+                            @php
+                                $pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0;
+                            @endphp
                             <div class="flex items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
