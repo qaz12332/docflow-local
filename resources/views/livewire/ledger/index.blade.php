@@ -11,7 +11,7 @@
     @endif
 
     {{-- 汇总 --}}
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="text-sm text-slate-500 dark:text-slate-400">销售收入</div>
             <div class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($income, 2) }}</div>
@@ -31,7 +31,7 @@
     </div>
 
     {{-- 日期范围筛选 --}}
-    <div class="mb-5 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+    <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
         <span>日期</span>
         <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5">
         <span>至</span>
@@ -41,31 +41,30 @@
         @endif
     </div>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {{-- 销售收入（只读，由已结款订单自动登记） --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <h3 class="mb-1 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
-                <span>销售收入</span>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">销售收入</h3>
                 <button wire:click="exportSalesCsv" wire:loading.attr="disabled" class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
                     <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
                 </button>
-            </h3>
-            <p class="mb-3 text-xs text-slate-400">由「已结款订单」自动登记，无需手工录入</p>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">日期</th><th class="px-2 py-2">客户</th><th class="px-2 py-2">关联订单</th><th class="px-2 py-2">金额</th></tr></thead>
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-4 py-3">日期</th><th class="px-4 py-3">客户</th><th class="px-4 py-3">关联订单</th><th class="px-4 py-3">金额</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($sales as $s)
-                            <tr><td class="px-2 py-2 text-slate-500">{{ $s->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $s->customer?->name ?? '—' }}</td><td class="px-2 py-2 text-slate-600">{{ $s->order?->order_no ?? '—' }}</td><td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($s->amount,2) }}</td></tr>
+                            <tr><td class="px-4 py-3 text-slate-500">{{ $s->record_date }}</td><td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $s->customer?->name ?? '—' }}</td><td class="px-4 py-3 text-slate-600">{{ $s->order?->order_no ?? '—' }}</td><td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($s->amount,2) }}</td></tr>
                         @empty
-                            <tr><td colspan="4" class="px-2 py-6 text-center text-sm text-slate-400">暂无收入记录（销售订单「标记已结款」后会自动出现）</td></tr>
+                            <tr><td colspan="4" class="px-4 py-6 text-center text-sm text-slate-400">暂无收入记录（销售订单「标记已结款」后会自动出现）</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
         </section>
 
-        {{-- 支出登记 --}}
+        {{-- 登记支出 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <h3 class="mb-4 flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-200">
                 <span>登记支出</span>
@@ -99,19 +98,19 @@
             </form>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">日期</th><th class="px-2 py-2">类别</th><th class="px-2 py-2">项目</th><th class="px-2 py-2">数量</th><th class="px-2 py-2">金额</th><th class="px-2 py-2"></th></tr></thead>
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-4 py-3">日期</th><th class="px-4 py-3">类别</th><th class="px-4 py-3">项目</th><th class="px-4 py-3">数量</th><th class="px-4 py-3">金额</th><th class="px-4 py-3"></th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($expenses as $e)
                             <tr>
-                                <td class="px-2 py-2 text-slate-500">{{ $e->record_date }}</td>
-                                <td class="px-2 py-2 text-slate-600">{{ $e->categoryLabel() }}</td>
-                                <td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $e->product_name }}@if($e->supplier) <span class="text-slate-400">· {{ $e->supplier }}</span>@endif</td>
-                                <td class="px-2 py-2 text-slate-600">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@else — @endif</td>
-                                <td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
-                                <td class="px-2 py-2 text-right"><button wire:click="deleteExpense({{ $e->id })" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td>
+                                <td class="px-4 py-3 text-slate-500">{{ $e->record_date }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $e->categoryLabel() }}</td>
+                                <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $e->product_name }}@if($e->supplier) <span class="text-slate-400">· {{ $e->supplier }}</span>@endif</td>
+                                <td class="px-4 py-3 text-slate-600">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@else — @endif</td>
+                                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
+                                <td class="px-4 py-3 text-right"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-2 py-6 text-center text-sm text-slate-400">暂无支出记录</td></tr>
+                            <tr><td colspan="6" class="px-4 py-6 text-center text-sm text-slate-400">暂无支出记录</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -147,12 +146,12 @@
             </form>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">日期</th><th class="px-2 py-2">原料</th><th class="px-2 py-2">消耗数量</th><th class="px-2 py-2"></th></tr></thead>
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-4 py-3">日期</th><th class="px-4 py-3">原料</th><th class="px-4 py-3">消耗数量</th><th class="px-4 py-3"></th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($consumptions as $c)
-                            <tr><td class="px-2 py-2 text-slate-500">{{ $c->record_date }}</td><td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $c->product_name }}</td><td class="px-2 py-2 text-slate-600">{{ $c->qty }} {{ $c->unit }}</td><td class="px-2 py-2 text-right"><button wire:click="deleteConsumption({{ $c->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td></tr>
+                            <tr><td class="px-4 py-3 text-slate-500">{{ $c->record_date }}</td><td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $c->product_name }}</td><td class="px-4 py-3 text-slate-600">{{ $c->qty }} {{ $c->unit }}</td><td class="px-4 py-3 text-right"><button wire:click="deleteConsumption({{ $c->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td></tr>
                         @empty
-                            <tr><td colspan="4" class="px-2 py-6 text-center text-sm text-slate-400">暂无消耗记录</td></tr>
+                            <tr><td colspan="4" class="px-4 py-6 text-center text-sm text-slate-400">暂无消耗记录</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -160,16 +159,18 @@
         </section>
 
         {{-- 库存 --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">库存（由采购入库增加、生产消耗扣减）</h3>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">库存（采购入库增加 · 生产消耗扣减）</h3>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-3 py-2">产品/原料</th><th class="px-3 py-2">数量</th><th class="px-3 py-2">单位</th><th class="px-3 py-2">最近更新</th></tr></thead>
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-4 py-3">产品/原料</th><th class="px-4 py-3">数量</th><th class="px-4 py-3">单位</th><th class="px-4 py-3">最近更新</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($inventories as $inv)
-                            <tr><td class="px-3 py-2 text-slate-800 dark:text-slate-100">{{ $inv->product_name }}</td><td class="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{{ number_format($inv->qty,2) }}</td><td class="px-3 py-2 text-slate-600">{{ $inv->unit ?? '—' }}</td><td class="px-3 py-2 text-slate-500">{{ $inv->last_updated ? $inv->last_updated->format('Y-m-d H:i') : '—' }}</td></tr>
+                            <tr><td class="px-4 py-3 text-slate-800 dark:text-slate-100">{{ $inv->product_name }}</td><td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ number_format($inv->qty,2) }}</td><td class="px-4 py-3 text-slate-600">{{ $inv->unit ?? '—' }}</td><td class="px-4 py-3 text-slate-500">{{ $inv->last_updated ? $inv->last_updated->format('Y-m-d H:i') : '—' }}</td></tr>
                         @empty
-                            <tr><td colspan="4" class="px-3 py-6 text-center text-sm text-slate-400">暂无库存</td></tr>
+                            <tr><td colspan="4" class="px-4 py-6 text-center text-sm text-slate-400">暂无库存</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -177,24 +178,26 @@
         </section>
 
         {{-- 应收账款明细 --}}
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <h3 class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">应收账款明细（未结款销售订单）</h3>
-            <p class="mb-3 text-xs text-slate-400">含「已发货」「已对账」但尚未结款的订单；推进到「已结款」后自动移出并计入收入</p>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 lg:col-span-2">
+            <div class="border-b border-slate-100 px-4 py-3 dark:border-slate-700">
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">应收账款明细（未结款销售订单）</h3>
+                <p class="mt-0.5 text-xs text-slate-400">含「已发货」「已对账」但尚未结款的订单；推进到「已结款」后自动移出并计入收入</p>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-700/40"><tr><th class="px-2 py-2">客户</th><th class="px-2 py-2">订单号</th><th class="px-2 py-2">状态</th><th class="px-2 py-2">金额</th><th class="px-2 py-2">逾期天数</th><th class="px-2 py-2"></th></tr></thead>
+                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-4 py-3">客户</th><th class="px-4 py-3">订单号</th><th class="px-4 py-3">状态</th><th class="px-4 py-3">金额</th><th class="px-4 py-3">逾期天数</th><th class="px-4 py-3"></th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                         @forelse($receivableOrders as $r)
                             <tr>
-                                <td class="px-2 py-2 text-slate-700 dark:text-slate-200">{{ $r['customer_name'] }}</td>
-                                <td class="px-2 py-2 text-slate-600">{{ $r['order_no'] }}</td>
-                                <td class="px-2 py-2 text-slate-600">{{ $r['status_label'] }}</td>
-                                <td class="px-2 py-2 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($r['amount'], 2) }}</td>
-                                <td class="px-2 py-2 text-slate-600">{{ $r['days'] }} 天</td>
-                                <td class="px-2 py-2 text-right"><a href="{{ url('/orders/'.$r['id'].'/edit') }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 ›</a></td>
+                                <td class="px-4 py-3 text-slate-700 dark:text-slate-200">{{ $r['customer_name'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $r['order_no'] }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $r['status_label'] }}</td>
+                                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($r['amount'], 2) }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $r['days'] }} 天</td>
+                                <td class="px-4 py-3 text-right"><a href="{{ url('/orders/'.$r['id'].'/edit') }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 ›</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-2 py-6 text-center text-sm text-slate-400">暂无未结款应收 👍</td></tr>
+                            <tr><td colspan="6" class="px-4 py-6 text-center text-sm text-slate-400">暂无未结款应收 👍</td></tr>
                         @endforelse
                     </tbody>
                 </table>
