@@ -7,6 +7,11 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# 同分支/标签的新 push 会取消仍在跑的旧构建，避免排队浪费与重复推送
+concurrency:
+  group: docker-build-${{ github.ref }}
+  cancel-in-progress: true
+
 # 赋予 GITHUB_TOKEN 推送镜像到 GHCR 的权限
 permissions:
   contents: read
@@ -15,14 +20,17 @@ permissions:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      # 支持多架构（x86_64 与 ARM64，覆盖绝大多数 NAS）
-      - name: 设置 QEMU（多架构模拟）
-        uses: docker/setup-qemu-action@v3
-
+      # 仅构建 linux/amd64：目标 NAS（绿联 DX4600）为 x86_64，无需 arm64。
+      # 刻意移除 QEMU 多架构模拟的原因：@tailwindcss/oxide 与 lightningcss 是 Rust
+      # 原生 .node 二进制（经 optionalDependencies 按平台安装），在 QEMU 模拟 arm64
+      # 环境里 dlopen 加载会崩溃（illegal instruction / 无法加载），导致
+      # `npm run build`（vite build）退出码 1，整条多平台构建任务失败。
+      # 原生 runner 直接构建 amd64 可完全规避该问题。
       - name: 设置 Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -46,12 +54,12 @@ jobs:
             type=sha,prefix=sha-,format=short
             type=raw,value=latest,enable={{is_default_branch}}
 
-      # 构建并推送（多架构并行）
+      # 构建并推送（原生 amd64，无需 QEMU）
       - name: 构建并推送镜像
         uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

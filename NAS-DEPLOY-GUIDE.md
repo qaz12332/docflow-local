@@ -14,11 +14,17 @@
 | 一个 Cloudflare 账号（免费） | 出网隧道，让外网能打开 | 10 分钟 |
 | 一个 GitHub 账号（免费）     | 当备份保险箱      | 10 分钟 |
 
-> 没有域名也能用 Cloudflare 的临时地址先验证（`*.trycloudflare.com`），但**临时地址重启就变**，长期使用建议绑域名。
+> **没有域名怎么办？** 分两种走法，先对号入座：
+> - **有域名**（托管在 Cloudflare）：走下面第 1 章的完整流程（界面创建 Tunnel → 复制 Token）。
+> - **没有域名**（先用临时地址测试）：Cloudflare 界面里 **Public Hostname 强制要求选域名，跳不过去**，所以临时地址**不走界面创建**——改用 Quick Tunnel（见第 1 章末尾「路线 B」），无需域名、无需 Token、无需登录 Cloudflare，部署后从容器日志拿一个 `https://xxx.trycloudflare.com` 临时地址即可。⚠️ 临时地址**每次重启都会变**，只适合先验证"异地能访问"，长期使用请买域名（十几块/年）。
 
 ---
 
 ## 1. 第一步：在 Cloudflare 建 Tunnel 并复制 Token
+
+> **先选路线**：
+> - **路线 A（有域名，推荐长期）**：按下面 1~6 步走，拿到 Token 填进 .env。
+> - **路线 B（没域名，先用临时地址测试）**：**跳过整个第 1 章**，直接看文末「路线 B：无域名 → 临时地址（Quick Tunnel）」。
 
 1. 打开 <https://dash.cloudflare.com> 注册/登录。
 2. 左侧菜单点 **Zero Trust** → 首次进入会让你选套餐，选 **Free** 即可。
@@ -27,12 +33,33 @@
 5. 在 "Install and run a connector" 页面，找到一大串 `eyJhIjoi...` 开头的 **Token**（很长，别点复制错），**复制保存**（下一步填进 .env）。
 6. 切到 **Public Hostname** 标签页 → **Add a public hostname**：
    - Subdomain：填 `docflow`（或你喜欢的名字）
-   - Domain：选你托管在 Cloudflare 的域名（没有就先跳过这步，用临时地址）
+   - Domain：选你托管在 Cloudflare 的域名（⚠️ 这里**必须有域名**，没有就跳到文末「路线 B」）
    - Type：**HTTP**
-   - URL：填 **`c`**（注意是容器名，不是 localhost）
+   - URL：填 **`app`**（注意是 compose 里的服务名，不是 localhost）
    - 点 **Save**。
 
 > 进阶附注：本方案用 **Token 模式**，不需要下载 cert.pem / config.yml，也不需要登录 Cloudflare CLI，NAS 上只需要把 Token 填进去。
+
+---
+
+## 1.5 路线 B：无域名 → 临时地址（Quick Tunnel，零成本先验证）
+
+**适用**：还没有域名，想先确认"异地能不能访问"。**不需要**注册 Cloudflare、**不需要** Token、**不需要**做上面任何界面操作。只需两步：① 用「附录 A」的 compose（cloudflared 已配成 Quick Tunnel 模式）；② 部署后从容器日志抄临时地址。
+
+1. 用「附录 A」的 `docker-compose.yml`（**注意：附录 A 已经是 Quick Tunnel 模式，cloudflared 用的是 `--url http://app:80`，不再需要 Token**）。
+2. `.env` 里 `TUNNEL_TOKEN=` 和 `CF_TUNNEL_TOKEN=` 都留空；`APP_URL` 先填 `http://localhost:8080`。
+3. 按第 3 章正常部署。等 1~2 分钟，在 Docker 应用的**容器**列表里点开 **uplating-tunnel** → 点 **日志 / 查看日志**，往下翻找到类似：
+   ```
+   INF Registered tunnel connection connIndex=0 ...
+   INF +--------------------------------------------------------------------------------------------+
+   INF |  Your quick Tunnel has been created! Visit it at (it may take some time to be reachable):  |
+   INF |  https://随机字符.trycloudflare.com                                                        |
+   INF +--------------------------------------------------------------------------------------------+
+   ```
+   复制那个 `https://xxx.trycloudflare.com` 地址。
+4. 把 `.env` 的 `APP_URL` 改成这个临时地址，然后在 Docker 项目里点 **重启 / 重新部署**（第 7 章有详细按钮），同事就能用这个地址异地访问了。
+
+> ⚠️ **临时地址的代价**：① 地址是随机字符串，不好记；② **每次重启容器都会换一个新地址**，同事要重新拿地址；③ 仅适合验证，正式用请买域名后切回路线 A（域名十几块/年，教程第 7 章有升级步骤）。
 
 ---
 
@@ -60,18 +87,67 @@
 
 > 群晖（Container Manager）或威联通（Container Station）菜单名略有不同，但流程一致：新建项目 → 粘贴 compose → 部署。
 
-1. 在 NAS 的文件管理器里建一个文件夹（比如共享文件夹下 `uplating/`）。
-2. 把本项目的 `deploy/docker-compose.nas.yml` 内容复制进去，命名 `docker-compose.yml`（或直接在 UI 里粘贴内容）。
-3. 把本项目的 `deploy/.env.example` 内容复制进去，命名 **`.env`**，然后编辑：
-   - `APP_URL`：改成你的隧道域名，如 `https://docflow.你的域名.com`（没域名先填 `http://localhost:8080`）
-   - `CF_TUNNEL_TOKEN`：粘贴第一步复制的 Token
-   - `BACKUP_GITHUB_TOKEN`：粘贴第二步的令牌；`BACKUP_GITHUB_OWNER` 填你的 GitHub 用户名；`BACKUP_GITHUB_REPO` 填 `uplating-backup`
-   - `ADMIN_EMAIL / ADMIN_PASSWORD`：可改可不改（不改为默认，见下）
-4. 打开 NAS 的 **Docker（或 Container Manager）** 应用 → 左侧 **项目（Projects）** → 点 **新增 / 创建项目**：
-   - 项目名称：填 `uplating`
-   - 路径/来源：选你刚才放 compose 的文件夹
-   - 会自动读取 `docker-compose.yml` 和 `.env` → 点 **部署 / 应用**。
-5. 等待 1~2 分钟（首次要拉镜像 + 自动初始化）。看到 **uplating-app** 状态为"运行中"即可。
+**你只需要准备 2 个文件**（不用自己写，直接复制本指南「附录 A / 附录 B」的内容改几处即可）：
+| 文件名 | 作用 | 从哪里来 |
+|---|---|---|
+| `docker-compose.yml` | 告诉 NAS 跑哪 3 个容器 | 复制「附录 A」全文 |
+| `.env` | 你的专属配置（网址/令牌/密码） | 复制「附录 B」全文，改 2~3 处 |
+
+### 3.1 在 NAS 上建文件夹、放文件
+
+1. 打开 NAS 的 **文件管理** 应用（绿联叫"文件"或"文件管理"）。
+2. 在左侧找到你的**共享文件夹**（比如 `docker` 或 `共享`），进入后在空白处右键 → **新建文件夹**，命名为 **`uplating`**。
+3. 进入 `uplating` 文件夹 → 点右上角 **上传** 按钮（或把电脑上的文件拖进窗口）。
+4. 需要放进去两个文件（怎么生成见 3.2）：
+   - `docker-compose.yml`
+   - `.env`
+
+### 3.2 怎么得到这两个文件（二选一）
+
+**办法一：电脑上做好再上传（推荐）**
+1. 在电脑上打开记事本（Windows）/ 文本编辑（Mac），把本指南「附录 A」的内容**全选复制**粘贴进去，文件名保存为 `docker-compose.yml`（注意：不是 `docker-compose.yml.txt`）。
+2. 再新建一个记事本，把「附录 B」内容全选复制粘贴，按下面 3.3 的说明改 2~3 处，保存为 `.env`（同样别带 .txt 后缀）。
+3. 把这两个文件通过 **上传** 拖进 NAS 的 `uplating` 文件夹。
+
+**办法二：NAS 文件管理器里直接新建（绿联支持）**
+1. 在 `uplating` 文件夹里点 **新建文件** → 名字填 `docker-compose.yml` → 把「附录 A」内容粘贴进去保存。
+2. 同样新建 `.env` → 粘贴「附录 B」内容 → 按 3.3 修改 → 保存。
+
+### 3.3 在 .env 里改这 2~3 处（其余别动）
+
+| 行 | 改成什么 |
+|---|---|
+| `APP_URL=` 后面 | 路线 B（临时地址）先保持 `http://localhost:8080`；拿到临时地址后再改成 `https://xxx.trycloudflare.com` 并重启 |
+| `BACKUP_GITHUB_TOKEN=` 后面 | 粘贴你的 GitHub 令牌（`github_pat_...`） |
+| `TUNNEL_TOKEN=` / `CF_TUNNEL_TOKEN=` | 路线 B 留空即可（不删行，让 = 后面是空的） |
+
+### 3.4 让 NAS 能拉取系统镜像（必须先做！否则报 denied）
+
+> ⚠️ 系统镜像存放在 GitHub 私有仓库（`ghcr.io/qaz12332/docflow-local`），NAS 直接拉会报 `denied`。**部署前必须先登录一次**。
+
+1. 生成"能读包"的 GitHub 令牌（1 分钟）：
+   - 打开 <https://github.com/settings/tokens?type=beta> → **Generate new token**，名字填 `ghcr-read`
+   - **Repository access** → **Only select repositories** → 勾选 **`docflow-local`**（系统仓库）
+   - **Permissions → Repository permissions** → **Packages** → **Read**
+   - 生成后复制 `github_pat_...`
+2. 在 NAS 的 **Docker → 镜像 → 注册表/设置** 里添加 GHCR 登录：
+   - 注册表：`ghcr.io`　用户名：`qaz12332`　密码：粘贴上面的 `github_pat_...`
+3. 之后每次"重新部署"都会用这个登录态拉镜像。
+
+### 3.5 创建 Docker 项目（关键步骤，逐按钮）
+
+1. 打开 NAS 的 **Docker** 应用（绿联 UGOS 桌面上的 Docker/容器 图标）。
+2. 看左侧菜单，点 **项目（Projects）**。
+3. 点右上角 **创建项目 / 新建项目（Create project）**。
+4. 填项目名：`uplating`（随便起，能认出来就行）。
+5. **项目来源**：选 **文件夹路径 / 从文件夹创建**（不要选手动粘贴内容那个选项）→ 点 **选择文件夹** → 找到刚才的 `uplating` 文件夹 → 确认。系统会自动读到里面的 `docker-compose.yml` 和 `.env`。
+6. 点 **创建 / 确定 / 应用**，开始部署。
+7. 等待 1~3 分钟（首次要下载镜像 + 自动初始化）。在「容器」列表里应看到 3 个容器状态为**运行中**：
+   - `uplating-app`（网站本体）
+   - `uplating-scheduler`（定时备份）
+   - `uplating-tunnel`（出网隧道）
+
+> ⚠️ 如果状态是"退出/失败"，不要慌，先看「9. 常见问题」或 `docs/排障手册.md`；最常见的两个原因是：① `.env` 没和 `docker-compose.yml` 放同一个文件夹；② 端口 8080 被占用（改 `.env` 里 `APP_PORT=8080` 为 8081 再重建）。
 
 > 三个容器：`uplating-app`（网站本体，端口 8080）、`uplating-scheduler`（每天 03:00 自动备份）、`uplating-tunnel`（出网隧道）。宿主 **8080:80** 保留——隧道万一挂了，内网还能用 `http://NAS的IP:8080` 直连。
 
@@ -79,7 +155,7 @@
 
 ## 4. 第四步：首次登录（必须改密）
 
-1. 浏览器打开 `https://docflow.你的域名.com`（或内网 `http://NAS的IP:8080`）。
+1. 浏览器打开访问地址：路线 A 填 `https://docflow.你的域名.com`；**路线 B 填容器日志里的 `https://xxx.trycloudflare.com`**；内网测试都可用 `http://NAS的IP:8080`。
 2. 看到登录页，用**默认管理员**登录：
    | 项  | 值                       |
    | -- | ----------------------- |
@@ -133,3 +209,92 @@ php artisan tinker --execute='$u=App\Models\User::first(); $u->password="NewPass
 ## 9. 常见问题
 
 见 `docs/排障手册.md`（服务起不来 / 打不开 / 登录跳回 / 备份失败 / 隧道离线等）。
+
+---
+
+## 附录 A：docker-compose.yml（完整内容，直接全选复制）
+
+> 这是**路线 B（临时地址）**版本，cloudflared 已配成 Quick Tunnel 模式（`--url http://app:80`），不需要 Token。
+> 以后买了域名想切路线 A：把 cloudflared 的 `command` 改回 `tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}` 并把 Token 填进 `.env` 即可。
+
+```yaml
+services:
+  app:
+    image: ghcr.io/qaz12332/docflow-local:latest
+    container_name: uplating-app
+    ports:
+      - "8080:80"
+    env_file:
+      - ./.env
+    volumes:
+      - ./data/database:/var/www/html/database
+      - ./data/storage:/var/www/html/storage
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    image: ghcr.io/qaz12332/docflow-local:latest
+    container_name: uplating-scheduler
+    command: php artisan schedule:work
+    env_file:
+      - ./.env
+    volumes:
+      - ./data/database:/var/www/html/database
+      - ./data/storage:/var/www/html/storage
+    restart: unless-stopped
+    depends_on:
+      - app
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: uplating-tunnel
+    # 路线 B：Quick Tunnel 临时地址模式（无需 Token；从容器日志抄 https://xxx.trycloudflare.com）
+    command: tunnel --no-autoupdate run --url http://app:80
+    restart: unless-stopped
+    depends_on:
+      - app
+```
+
+## 附录 B：.env（完整内容，直接全选复制后改 2~3 处）
+
+> 把 `BACKUP_GITHUB_TOKEN=` 后面改成你的 GitHub 令牌；`TUNNEL_TOKEN=` / `CF_TUNNEL_TOKEN=` 路线 B 留空；`APP_URL` 拿到临时地址后再改。
+
+```bash
+# ── 应用 ──
+APP_URL=http://localhost:8080
+APP_TIMEZONE=Asia/Shanghai
+# 留空 = 容器首次启动自动生成；建议固定：docker compose exec app php artisan key:generate 后把 base64:... 填这里
+APP_KEY=
+
+# ── 初始管理员（首次启动自动创建；登录后强制改密）──
+ADMIN_NAME=管理员
+ADMIN_EMAIL=admin@u-plating.local
+ADMIN_PASSWORD=UPlating@2026
+
+# ── SQLite（WAL）──
+DB_JOURNAL_MODE=WAL
+DB_BUSY_TIMEOUT=5000
+DB_SYNCHRONOUS=NORMAL
+
+# ── 反向代理（Cloudflare Tunnel 必需，否则登录后重定向循环）──
+TRUSTED_PROXIES=*
+
+# ── Cloudflare Tunnel（路线 B 临时地址：下面两个都留空）──
+TUNNEL_TOKEN=
+CF_TUNNEL_TOKEN=
+
+# ── GitHub 备份保险箱 ──
+BACKUP_GITHUB_TOKEN=github_pat_改成你的令牌
+BACKUP_GITHUB_OWNER=qaz12332
+BACKUP_GITHUB_REPO=uplating-backup
+BACKUP_GITHUB_BRANCH=main
+BACKUP_PATH_PREFIX=uplating
+BACKUP_KEEP_LOCAL=20
+BACKUP_KEEP_REMOTE=30
+BACKUP_DAILY_AT=03:00
+```

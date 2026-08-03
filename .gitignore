@@ -37,6 +37,9 @@ Thumbs.db
 # 数据备份（本地生成，不纳入版本控制）
 /storage/backups/
 
+# NAS 部署环境变量（含真实 Token，绝不进版本库）
+/deploy/.env
+
 # 邮件 PDF 中文字体缓存（ttf + ufm，由 app:install-pdf-font 重新生成，源字体在 resources/fonts）
 /storage/fonts/
 
