@@ -119,8 +119,8 @@ class OrderForm extends Component
             return;
         }
         if (in_array($field, ['qty', 'unit_price'], true)) {
-            $qty = is_numeric($this->items[$i]['qty'] ?? 0) ? (float) $this->items[$i]['qty'] : 0;
-            $price = is_numeric($this->items[$i]['unit_price'] ?? 0) ? (float) $this->items[$i]['unit_price'] : 0;
+            $qty = is_numeric($this->items[$i]['qty'] ?? null) ? (float) $this->items[$i]['qty'] : 0;
+            $price = is_numeric($this->items[$i]['unit_price'] ?? null) ? (float) $this->items[$i]['unit_price'] : 0;
             $this->items[$i]['subtotal'] = number_format($qty * $price, 2, '.', '');
             $this->recalcTotal();
         }
@@ -130,7 +130,7 @@ class OrderForm extends Component
     {
         $t = 0;
         foreach ($this->items as $it) {
-            $t += is_numeric($it['subtotal'] ?? 0) ? (float) $it['subtotal'] : 0;
+            $t += is_numeric($it['subtotal'] ?? null) ? (float) $it['subtotal'] : 0;
         }
         $this->total_amount_display = number_format($t, 2, '.', '');
     }
@@ -151,8 +151,8 @@ class OrderForm extends Component
 
         // 重新核算
         foreach ($this->items as $i => $it) {
-            $qty = is_numeric($it['qty'] ?? 0) ? (float) $it['qty'] : 0;
-            $price = is_numeric($it['unit_price'] ?? 0) ? (float) $it['unit_price'] : 0;
+            $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
+            $price = is_numeric($it['unit_price'] ?? null) ? (float) $it['unit_price'] : 0;
             $this->items[$i]['subtotal'] = number_format($qty * $price, 2, '.', '');
         }
         $total = 0;
@@ -194,9 +194,9 @@ class OrderForm extends Component
                 'product_id' => ! empty($it['product_id']) ? $it['product_id'] : null,
                 'product_name' => $it['product_name'] ?? '',
                 'spec' => $it['spec'] ?? null,
-                'qty' => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
+                'qty' => is_numeric($it['qty'] ?? null) ? $it['qty'] : 0,
                 'unit' => $it['unit'] ?? null,
-                'unit_price' => is_numeric($it['unit_price'] ?? 0) ? $it['unit_price'] : 0,
+                'unit_price' => is_numeric($it['unit_price'] ?? null) ? $it['unit_price'] : 0,
                 'subtotal' => $it['subtotal'] ?? 0,
                 'remark' => $it['remark'] ?? null,
             ]);

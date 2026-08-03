@@ -151,8 +151,8 @@ class Files extends Component
             if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
                 continue;
             }
-            $qty = is_numeric($it['qty'] ?? 0) ? (float) $it['qty'] : 0;
-            $price = is_numeric($it['price'] ?? 0) ? (float) $it['price'] : 0;
+            $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
+            $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
             $subtotal = $qty * $price;
             $total += $subtotal;
             $order->items()->create([

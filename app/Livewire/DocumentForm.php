@@ -676,10 +676,10 @@ class DocumentForm extends Component
                 'product_id'   => $it['product_id'] ?? null,
                 'product_name' => $it['name'] ?? '',
                 'spec'         => $it['spec'] ?? null,
-                'qty'          => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
+                'qty'          => is_numeric($it['qty'] ?? null) ? $it['qty'] : 0,
                 'unit'         => $it['unit'] ?? null,
-                'unit_price'   => is_numeric($it['price'] ?? 0) ? $it['price'] : 0,
-                'subtotal'     => is_numeric($it['amount'] ?? 0) ? $it['amount'] : 0,
+                'unit_price'   => is_numeric($it['price'] ?? null) ? $it['price'] : 0,
+                'subtotal'     => is_numeric($it['amount'] ?? null) ? $it['amount'] : 0,
                 'remark'       => $it['remark'] ?? null,
             ];
         }
@@ -737,10 +737,10 @@ class DocumentForm extends Component
                 'product_id'   => $it['product_id'] ?? null,
                 'product_name' => $it['name'] ?? '',
                 'spec'         => $it['spec'] ?? null,
-                'qty'          => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
+                'qty'          => is_numeric($it['qty'] ?? null) ? $it['qty'] : 0,
                 'unit'         => $it['unit'] ?? null,
-                'unit_price'   => is_numeric($it['price'] ?? 0) ? $it['price'] : 0,
-                'subtotal'     => is_numeric($it['amount'] ?? 0) ? $it['amount'] : 0,
+                'unit_price'   => is_numeric($it['price'] ?? null) ? $it['price'] : 0,
+                'subtotal'     => is_numeric($it['amount'] ?? null) ? $it['amount'] : 0,
                 'remark'       => $it['remark'] ?? null,
             ];
         }
