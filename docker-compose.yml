@@ -1,3 +1,16 @@
+# ─────────────────────────────────────────────────────────────
+# 优镀文件管理系统 · 本地构建部署（v1.1.0 多用户 + 常驻版）
+#
+# 三个容器：
+#   app        —— Apache + PHP 应用（入口，宿主 8080:80 保留，Tunnel 挂了的后路）
+#   scheduler  —— 同一镜像，跑 `php artisan schedule:work`（每日 03:00 自动备份）
+#   cloudflared—— Cloudflare Tunnel 出站长连接（Token 模式，无需开放端口）
+#
+# 用法：
+#   1) 复制 deploy/.env.example → deploy/.env 并按需填写（Tunnel Token / GitHub 备份 / 域名）
+#   2) docker compose up -d --build
+# 首次启动 entrypoint 自动：建 SQLite → migrate → 建初始管理员（见 .env 的 ADMIN_*）
+# ─────────────────────────────────────────────────────────────
 services:
   app:
     build:
@@ -7,18 +20,47 @@ services:
     container_name: u-plating-docflow
     ports:
       - "8080:80"
+    env_file:
+      - ./deploy/.env
     environment:
-      # 如需用自定义 .env 覆盖镜像内置配置（如真实 SMTP 发信、固定 APP_KEY），
-      # 推荐改为挂载 ./deploy/.env，见 README「Docker 部署」一节。
-      APP_URL: "http://localhost:8080"
+      # 兜底：即使 deploy/.env 缺项也能以默认配置启动
+      APP_URL: "${APP_URL:-http://localhost:8080}"
     volumes:
       # 持久化 SQLite 数据库
       - db-data:/var/www/html/database
-      # 持久化上传文件 / 字体缓存 / 日志
+      # 持久化上传文件 / 字体缓存 / 日志 / 备份
       - storage-data:/var/www/html/storage
-      # 可选：用自定义 .env 覆盖（取消注释并创建 ./deploy/.env）
-      # - ./deploy/.env:/var/www/html/.env:ro
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    image: u-plating-docflow:latest
+    container_name: u-plating-scheduler
+    command: php artisan schedule:work
+    env_file:
+      - ./deploy/.env
+    environment:
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+    volumes:
+      # 与 app 共享同两个卷：同一份 SQLite / storage（WAL + busy_timeout 足够并发）
+      - db-data:/var/www/html/database
+      - storage-data:/var/www/html/storage
+    restart: unless-stopped
+    depends_on:
+      - app
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: u-plating-tunnel
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - app
 
 volumes:
   db-data:

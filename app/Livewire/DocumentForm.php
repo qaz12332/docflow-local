@@ -2,11 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
+use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
@@ -609,7 +611,11 @@ class DocumentForm extends Component
             return;
         }
         $doc = Document::findOrFail($this->docId);
-        $this->settleStatementOrders($doc);
+        $settled = $this->settleStatementOrders($doc);
+
+        if ($settled > 0) {
+            ActivityLogger::log(ActivityLog::ACTION_UPDATE, 'document', $doc->id, $doc->doc_no, '对账单结款');
+        }
     }
 
     /**
@@ -617,7 +623,7 @@ class DocumentForm extends Component
      * - 仅作用于本对账单 items 里的 order_no，且状态须为 reconciled（幂等，不降级）；
      * - 已结款订单不会被重复入账（postToLedger 按 order_id / order_item_id 去重）。
      */
-    protected function settleStatementOrders(Document $doc): void
+    protected function settleStatementOrders(Document $doc): int
     {
         $orderNos = collect($this->data['items'] ?? [])
             ->pluck('order_no')
@@ -628,7 +634,7 @@ class DocumentForm extends Component
         if (empty($orderNos)) {
             session()->flash('notify', '对账单没有可结款的订单明细');
 
-            return;
+            return 0;
         }
 
         // 必须限定 type=sale：对账单结的是「客户欠我们的销售款」。
@@ -643,7 +649,7 @@ class DocumentForm extends Component
         if ($orders->isEmpty()) {
             session()->flash('notify', '没有可结款的订单（需先对账为「已对账」）');
 
-            return;
+            return 0;
         }
 
         foreach ($orders as $order) {
@@ -654,11 +660,21 @@ class DocumentForm extends Component
         }
 
         session()->flash('notify', '已标记结款 ' . $orders->count() . ' 笔订单，并自动入账记账模块');
+
+        return $orders->count();
     }
 
     public function save(): Redirector
     {
+        $isNew = ! $this->docId;
         $doc = $this->persist();
+
+        if ($isNew) {
+            ActivityLogger::created($doc, 'document', $doc->doc_no);
+        } else {
+            ActivityLogger::updated($doc, 'document', $doc->doc_no);
+        }
+
         session()->flash('notify', '已保存：' . $doc->doc_no);
 
         return redirect()->route('documents.index');
@@ -666,7 +682,15 @@ class DocumentForm extends Component
 
     public function saveAndPrint(): Redirector
     {
+        $isNew = ! $this->docId;
         $doc = $this->persist();
+
+        if ($isNew) {
+            ActivityLogger::created($doc, 'document', $doc->doc_no);
+        } else {
+            ActivityLogger::updated($doc, 'document', $doc->doc_no);
+        }
+
         session()->flash('notify', '已保存：' . $doc->doc_no);
 
         return redirect()->route('documents.print', $doc->id);

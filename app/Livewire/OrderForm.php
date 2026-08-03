@@ -2,11 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -193,6 +195,12 @@ class OrderForm extends Component
             $order->update($attrs);
         } else {
             $order = Order::create($attrs);
+        }
+
+        if ($this->orderId) {
+            ActivityLogger::updated($order, 'order', $order->order_no);
+        } else {
+            ActivityLogger::created($order, 'order', $order->order_no);
         }
 
         // 同步明细

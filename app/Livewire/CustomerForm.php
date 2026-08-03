@@ -2,8 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\CustomerFile;
+use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -123,11 +125,14 @@ class CustomerForm extends Component
         ]);
 
         if ($this->customerId) {
-            Customer::findOrFail($this->customerId)->update($data);
+            $customer = Customer::findOrFail($this->customerId);
+            $customer->update($data);
+            ActivityLogger::updated($customer, 'customer', $customer->name);
             session()->flash('notify', '已更新客户');
         } else {
             $customer = Customer::create($data);
             $this->customerId = $customer->id;
+            ActivityLogger::created($customer, 'customer', $customer->name);
             session()->flash('notify', '已新增客户，可继续上传证件文件');
         }
 
@@ -204,7 +209,10 @@ class CustomerForm extends Component
             if (file_exists($fullPath)) {
                 @unlink($fullPath);
             }
+            $fileName = $file->file_name; // 删除类埋点：先取快照，后删除
             $file->delete();
+
+            ActivityLogger::deleted('file', $fileId, $fileName);
             session()->flash('notify_file', '文件已删除');
         }
     }

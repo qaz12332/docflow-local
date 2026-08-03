@@ -29,7 +29,22 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // v1.1.0 新增列：默认值与迁移保持一致（must_change_password 必须 false）
+            'is_admin' => false,
+            'is_active' => true,
+            'must_change_password' => false,
+            'last_login_at' => null,
         ];
+    }
+
+    /**
+     * 标记为管理员账号。
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
     }
 
     /**

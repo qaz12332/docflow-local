@@ -2,22 +2,54 @@
 #   docker compose -f docker-compose.pull.yml up -d
 # 镜像地址：ghcr.io/qaz12332/docflow-local:latest
 # 若仓库为私有，先登录：docker login ghcr.io  （用户名=GitHub 用户名，密码=有 read:packages 权限的 Token）
+#
+# v1.1.0：与 docker-compose.yml 同步追加 scheduler + cloudflared 两个容器。
+# ─────────────────────────────────────────────────────────────
 services:
   app:
     image: ghcr.io/qaz12332/docflow-local:latest
     container_name: u-plating-docflow
     ports:
       - "8080:80"
+    env_file:
+      - ./deploy/.env
     environment:
-      APP_URL: "http://localhost:8080"
+      APP_URL: "${APP_URL:-http://localhost:8080}"
     volumes:
       # 持久化 SQLite 数据库
       - db-data:/var/www/html/database
-      # 持久化上传文件 / 字体缓存 / 日志
+      # 持久化上传文件 / 字体缓存 / 日志 / 备份
       - storage-data:/var/www/html/storage
-      # 可选：用自定义 .env 覆盖（取消注释并创建 ./deploy/.env）
-      # - ./deploy/.env:/var/www/html/.env:ro
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    image: ghcr.io/qaz12332/docflow-local:latest
+    container_name: u-plating-scheduler
+    command: php artisan schedule:work
+    env_file:
+      - ./deploy/.env
+    environment:
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+    volumes:
+      - db-data:/var/www/html/database
+      - storage-data:/var/www/html/storage
+    restart: unless-stopped
+    depends_on:
+      - app
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: u-plating-tunnel
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - app
 
 volumes:
   db-data:

@@ -1,0 +1,152 @@
+classDiagram
+    class User {
+        +int id
+        +string name
+        +string email
+        +string password
+        +bool is_admin
+        +bool is_active
+        +bool must_change_password
+        +Carbon last_login_at
+        +string remember_token
+        +casts() array
+        +activityLogs() HasMany
+        +scopeActive(q) Builder
+    }
+
+    class ActivityLog {
+        +int id
+        +int user_id
+        +string user_name
+        +string action
+        +string subject_type
+        +int subject_id
+        +string subject_label
+        +string description
+        +string ip_address
+        +Carbon created_at
+        +bool timestamps = false
+        +user() BelongsTo
+        +getActionLabelAttribute() string
+        +actionLabels()$ array
+        +scopeFilter(q, filters) Builder
+    }
+
+    class ActivityLogger {
+        +log(action, type, id, label, desc)$ void
+        +created(model, type, label)$ void
+        +updated(model, type, label)$ void
+        +deleted(type, id, label)$ void
+        +exported(type, desc)$ void
+        -context()$ array
+    }
+
+    class BackupService {
+        -string backupDir
+        +run(bool manual) array
+        +snapshot() string
+        +compress(path) string
+        +pushToGitHub(gzPath) array
+        +pruneLocal(keep) int
+        +pruneRemote(keep) int
+        +listLocal() array
+        +lastStatus() array
+        -githubRequest(method, path, body) Response
+    }
+
+    class EnsureAccountUsable {
+        +handle(request, next) Response
+    }
+
+    class AuthController {
+        +logout(request) RedirectResponse
+    }
+
+    class Login {
+        +string email
+        +string password
+        +bool remember = true
+        +submit() Redirector
+        -throttleKey() string
+        +render() View
+    }
+
+    class PasswordChange {
+        +string current_password
+        +string password
+        +string password_confirmation
+        +bool forced
+        +mount() void
+        +submit() Redirector
+        +render() View
+    }
+
+    class Users {
+        +string search
+        +string filterStatus
+        +toggleActive(int id) void
+        +render() View
+    }
+
+    class UserForm {
+        +int id
+        +string name
+        +string email
+        +string password
+        +bool is_admin
+        +bool is_active
+        +mount(id) void
+        +save() Redirector
+        +render() View
+    }
+
+    class ActivityLogsPage {
+        +string filterUser
+        +string filterAction
+        +string dateFrom
+        +string dateTo
+        +string search
+        +updatingFilterUser() void
+        +exportCsv() StreamedResponse
+        +render() View
+    }
+
+    class BackupsPage {
+        +array localBackups
+        +array lastSuccess
+        +array lastFailure
+        +mount() void
+        +runNow() void
+        +downloadBackup(file) Response
+        +render() View
+    }
+
+    class BackupDatabase {
+        +string signature = "app:backup {--manual}"
+        +handle(BackupService) int
+    }
+
+    class CreateInitialAdmin {
+        +string signature = "app:create-initial-admin"
+        +handle() int
+    }
+
+    User "1" --> "0..*" ActivityLog : user_id (nullOnDelete)
+    ActivityLogger ..> ActivityLog : creates
+    ActivityLogger ..> User : reads Auth::user()
+    Login ..> ActivityLogger : login / login_failed
+    Login ..> User : Auth::attempt
+    AuthController ..> ActivityLogger : logout
+    PasswordChange ..> User : update password
+    PasswordChange ..> ActivityLogger : password_changed
+    Users ..> User : list / toggle
+    Users ..> ActivityLogger : user_enabled / user_disabled
+    UserForm ..> User : create / update
+    UserForm ..> ActivityLogger : user_created / user_updated
+    ActivityLogsPage ..> ActivityLog : query + paginate
+    BackupsPage ..> BackupService : runNow / listLocal
+    BackupsPage ..> ActivityLog : lastStatus
+    BackupDatabase ..> BackupService : run
+    BackupDatabase ..> ActivityLogger : backup_succeeded / failed
+    CreateInitialAdmin ..> User : first admin
+    EnsureAccountUsable ..> User : is_active / must_change_password

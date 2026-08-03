@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Customer;
+use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -41,7 +43,10 @@ class Customers extends Component
             return;
         }
 
+        $name = $customer->name; // 删除类埋点：先取快照，后删除
         $customer->delete();
+
+        ActivityLogger::deleted('customer', $id, $name);
         session()->flash('notify', '已删除客户');
     }
 
@@ -75,6 +80,8 @@ class Customers extends Component
             $c->credit_limit ?? '',
             $c->remark ?? '',
         ])->all();
+
+        ActivityLogger::exported('customer', '导出客户 CSV（' . $rows->count() . ' 条）');
 
         return $this->csvResponse('客户档案_' . date('Ymd') . '.csv', $headers, $data);
     }

@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Document;
+use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Livewire\Component;
@@ -25,7 +27,11 @@ class Documents extends Component
 
     public function delete(int $id): void
     {
-        Document::findOrFail($id)->delete();
+        $doc = Document::findOrFail($id);
+        $docNo = $doc->doc_no; // 删除类埋点：先取快照，后删除
+        $doc->delete();
+
+        ActivityLogger::deleted('document', $id, $docNo);
         session()->flash('notify', '文件已删除');
     }
 

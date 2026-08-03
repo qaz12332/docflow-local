@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
+use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -30,7 +32,11 @@ class Products extends Component
 
     public function delete(int $id): void
     {
-        Product::findOrFail($id)->delete();
+        $product = Product::findOrFail($id);
+        $name = $product->name; // 删除类埋点：先取快照，后删除
+        $product->delete();
+
+        ActivityLogger::deleted('product', $id, $name);
         session()->flash('notify', '已删除产品');
     }
 
@@ -63,6 +69,8 @@ class Products extends Component
             $p->supplier ?? '',
             $p->remark ?? '',
         ])->all();
+
+        ActivityLogger::exported('product', '导出产品 CSV（' . $rows->count() . ' 条）');
 
         return $this->csvResponse('产品库_' . date('Ymd') . '.csv', $headers, $data);
     }

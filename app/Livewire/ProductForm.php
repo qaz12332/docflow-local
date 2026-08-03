@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
+use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -87,10 +89,13 @@ class ProductForm extends Component
         ]);
 
         if ($this->productId) {
-            Product::findOrFail($this->productId)->update($data);
+            $product = Product::findOrFail($this->productId);
+            $product->update($data);
+            ActivityLogger::updated($product, 'product', $product->name);
             session()->flash('notify', '已更新产品');
         } else {
-            Product::create($data);
+            $product = Product::create($data);
+            ActivityLogger::created($product, 'product', $product->name);
             session()->flash('notify', '已新增产品');
         }
 

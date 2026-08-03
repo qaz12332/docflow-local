@@ -24,6 +24,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // SQLite 不允许直接 drop 带索引的列：up() 里显式建了 source_document_id 索引，
+        // 必须先删索引再删列，否则 migrate:rollback 会报
+        // "error in index orders_source_document_id_index after drop column"。
+        Schema::table('orders', function (Blueprint $table) {
+            $table->dropIndex(['source_document_id']);
+        });
+
         Schema::table('orders', function (Blueprint $table) {
             $table->dropConstrainedForeignId('source_document_id');
         });

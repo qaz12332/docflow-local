@@ -2,7 +2,10 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\CompanySetting;
+use App\Services\BackupService;
+use App\Support\ActivityLogger;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -90,28 +93,30 @@ class Settings extends Component
 
     /**
      * 立即备份本地数据库到 storage/backups/，并保留最近 20 份。
+     *
+     * v1.1.0：改用 VACUUM INTO 一致性快照（WAL 下 copy() 会漏 -wal 里未 checkpoint 的数据），
+     * 逻辑委托 BackupService::snapshot()，并补 backup_succeeded / backup_failed 埋点。
      */
     public function createBackup(): void
     {
-        $src = database_path('database.sqlite');
-        if (! is_file($src)) {
-            $this->dispatch('notify', message: '未找到数据库文件，无法备份', type: 'error');
-
-            return;
-        }
-
         $dir = storage_path('backups');
         if (! is_dir($dir)) {
             mkdir($dir, 0755, true);
         }
 
-        $dest = $dir.'/backup_'.now()->format('Ymd_His').'.sqlite';
-        copy($src, $dest);
+        try {
+            $dest = app(BackupService::class)->snapshot();
+            $this->pruneBackups();
+            $this->refreshBackups();
+            $this->backupDone = true;
 
-        $this->pruneBackups();
-        $this->refreshBackups();
-        $this->backupDone = true;
-        $this->dispatch('notify', message: '备份已创建：'.basename($dest));
+            ActivityLogger::log(ActivityLog::ACTION_BACKUP_SUCCEEDED, 'backup', null, basename($dest), '设置页手动备份（本地）');
+            $this->dispatch('notify', message: '备份已创建：' . basename($dest));
+        } catch (\Throwable $e) {
+            report($e);
+            ActivityLogger::log(ActivityLog::ACTION_BACKUP_FAILED, 'backup', null, null, '设置页备份失败：' . $e->getMessage());
+            $this->dispatch('notify', message: '备份失败：' . $e->getMessage(), type: 'error');
+        }
     }
 
     /**
@@ -256,18 +261,16 @@ class Settings extends Component
 
     /**
      * 还原前对当前库做一次快照，命名 restore_before_*，保证误操作可回退。
+     * v1.1.0：改走 VACUUM INTO（WAL 安全），不再 copy()。
      */
     protected function snapshotCurrent(string $prefix): void
     {
-        $db = database_path('database.sqlite');
-        if (! is_file($db)) {
-            return;
+        try {
+            app(BackupService::class)->snapshot($prefix);
+        } catch (\Throwable $e) {
+            // 还原前快照失败不阻塞还原主流程，只记录
+            report($e);
         }
-        $dir = storage_path('backups');
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        copy($db, $dir . '/' . $prefix . now()->format('Ymd_His') . '.sqlite');
     }
 
     protected function clearCaches(): void

@@ -1,0 +1,55 @@
+# ─────────────────────────────────────────────────────────────
+# 优镀文件管理系统 · 可移植部署模板（NAS：绿联 UGOS / 群晖 / 威联通）
+#
+# 用法（GUI 点击，见 NAS-DEPLOY-GUIDE.md）：
+#   1) 在 NAS 的 Docker → 项目/Container Manager 里新建项目；
+#   2) 粘贴本文件内容（或上传本文件）；
+#   3) 同目录放好 .env（复制 deploy/.env.example 并填写：APP_URL / CF_TUNNEL_TOKEN / BACKUP_*）；
+#   4) 部署。首次启动 entrypoint 自动：建 SQLite → migrate → 建初始管理员，零命令。
+#
+# 三容器拓扑：app（Apache+PHP，宿主 8080:80 保留后路）
+#             + scheduler（同镜像跑 schedule:work，每日 03:00 自动备份）
+#             + cloudflared（Cloudflare Tunnel Token 模式，出站长连接，无需开放端口）
+#
+# 端口 / 数据目录等占位变量在 .env 中统一配置，前缀只允许 ADMIN_* / BACKUP_* / CF_* + 基础项。
+# ─────────────────────────────────────────────────────────────
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/qaz12332/docflow-local:latest}
+    container_name: uplating-app
+    ports:
+      - "${APP_PORT:-8080}:80"
+    env_file:
+      - ./.env
+    volumes:
+      # 数据目录默认落在 compose 同目录 ./data/ 下，方便备份/迁移
+      - ${DB_DATA_PATH:-./data/database}:/var/www/html/database
+      - ${STORAGE_DATA_PATH:-./data/storage}:/var/www/html/storage
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  scheduler:
+    image: ${IMAGE:-ghcr.io/qaz12332/docflow-local:latest}
+    container_name: uplating-scheduler
+    command: php artisan schedule:work
+    env_file:
+      - ./.env
+    volumes:
+      - ${DB_DATA_PATH:-./data/database}:/var/www/html/database
+      - ${STORAGE_DATA_PATH:-./data/storage}:/var/www/html/storage
+    restart: unless-stopped
+    depends_on:
+      - app
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: uplating-tunnel
+    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - app

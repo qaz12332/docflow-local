@@ -20,6 +20,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // SQLite 不允许直接 drop 带索引的列：必须先删索引再删列，
+        // 否则 migrate:rollback / migrate:fresh 会报
+        // "error in index purchase_records_category_index after drop column"。
+        Schema::table('purchase_records', function (Blueprint $table) {
+            $table->dropIndex(['category']);
+        });
+
         Schema::table('purchase_records', function (Blueprint $table) {
             $table->dropColumn('category');
         });

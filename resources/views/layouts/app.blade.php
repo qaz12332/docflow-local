@@ -68,6 +68,15 @@
                                 ['name' => 'files', 'label' => '文件资源', 'icon' => 'folder-open', 'route' => 'files.index', 'active' => 'files.*'],
                             ],
                         ];
+
+                        // 「系统管理」仅管理员可见（页面本身 mount 会 403，导航一并隐藏）
+                        if (auth()->user()?->is_admin) {
+                            $navGroups['系统管理'] = [
+                                ['name' => 'users', 'label' => '用户管理', 'icon' => 'users', 'route' => 'users.index', 'active' => 'users.*'],
+                                ['name' => 'activity-logs', 'label' => '操作日志', 'icon' => 'document-text', 'route' => 'activity-logs.index', 'active' => 'activity-logs.*'],
+                                ['name' => 'backups', 'label' => '备份管理', 'icon' => 'archive-box', 'route' => 'backups.index', 'active' => 'backups.*'],
+                            ];
+                        }
                     @endphp
 
                     @foreach ($navGroups as $groupLabel => $items)
@@ -154,7 +163,11 @@
 
                     <div class="ml-1 flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-1.5 dark:bg-slate-800">
                         <flux:icon name="user-circle" class="h-6 w-6 text-slate-400" />
-                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">管理员</span>
+                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ auth()->user()?->name }}</span>
+                        <form method="POST" action="{{ route('logout') }}" class="ml-1">
+                            @csrf
+                            <button type="submit" class="text-xs font-medium text-slate-400 transition hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400">退出</button>
+                        </form>
                     </div>
                 </div>
             </header>

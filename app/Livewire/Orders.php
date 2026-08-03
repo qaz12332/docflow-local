@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Order;
+use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -40,7 +42,10 @@ class Orders extends Component
             return;
         }
 
+        $orderNo = $order->order_no; // 删除类埋点：先取快照，后删除
         $order->delete();
+
+        ActivityLogger::deleted('order', $id, $orderNo);
         session()->flash('notify', '已删除订单');
     }
 
@@ -82,6 +87,8 @@ class Orders extends Component
             $o->remark ?? '',
         ])->all();
 
+        ActivityLogger::exported('order', '导出订单 CSV（' . $rows->count() . ' 条）');
+
         return $this->csvResponse('订单_' . date('Ymd') . '.csv', $headers, $data);
     }
 
@@ -108,6 +115,8 @@ class Orders extends Component
             $order->postToLedger();
         }
         $order->save();
+
+        ActivityLogger::log(ActivityLog::ACTION_UPDATE, 'order', $order->id, $order->order_no, '推进到 ' . Order::statusLabel($next));
     }
 
     public function revoke(int $id): void
@@ -137,6 +146,8 @@ class Orders extends Component
             $order->settle_date = null;
         }
         $order->save();
+
+        ActivityLogger::log(ActivityLog::ACTION_UPDATE, 'order', $order->id, $order->order_no, '退回到 ' . Order::statusLabel($prev));
     }
 
     public function render(): View

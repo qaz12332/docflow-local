@@ -2,10 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\CustomerFile;
 use App\Models\Document;
 use App\Models\Order;
+use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -72,6 +74,8 @@ class Files extends Component
             $d->valid_until?->format('Y-m-d') ?? '',
         ])->all();
 
+        ActivityLogger::exported('file', '导出文件资源 CSV（' . $rows->count() . ' 条）');
+
         return $this->csvResponse('文件资源_' . date('Ymd') . '.csv', $headers, $data);
     }
 
@@ -85,7 +89,10 @@ class Files extends Component
 
         $fullPath = storage_path('app/public/' . $file->file_path);
         if (file_exists($fullPath)) @unlink($fullPath);
+        $fileName = $file->file_name; // 删除类埋点：先取快照，后删除
         $file->delete();
+
+        ActivityLogger::deleted('file', $fileId, $fileName);
         session()->flash('notify', '证件文件已删除');
     }
 

@@ -44,6 +44,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // SQLite 的索引名是全库唯一的：up() 把 customer_files_new 重命名为 customer_files 后，
+        // 索引仍叫 customer_files_new_customer_id_file_type_index（RENAME 不会同步改索引名）。
+        // 直接重建同名索引会报 "index ... already exists"，先删残留索引再走重建流程。
+        Schema::table('customer_files', function (Blueprint $table) {
+            $table->dropIndex('customer_files_new_customer_id_file_type_index');
+        });
+
         // 回滚：恢复为必填 + cascade（仅保留有客户的记录）
         Schema::create('customer_files_new', function (Blueprint $table) {
             $table->id();

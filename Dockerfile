@@ -25,9 +25,9 @@ RUN composer dump-autoload --optimize --no-scripts --no-interaction
 # ───────────────────────────────────────────────
 FROM php:8.3-apache AS app
 
-# 系统依赖（gd / intl / zip 等扩展所需）
+# 系统依赖（gd / intl / zip 等扩展所需；curl 供 compose healthcheck 探活 /up）
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpng-dev libjpeg-dev libfreetype6-dev libicu-dev libzip-dev git unzip \
+        libpng-dev libjpeg-dev libfreetype6-dev libicu-dev libzip-dev git unzip curl \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP 扩展

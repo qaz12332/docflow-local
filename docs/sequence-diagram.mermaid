@@ -1,0 +1,83 @@
+sequenceDiagram
+    autonumber
+    participant U as 浏览器(Windows)
+    participant CF as cloudflared
+    participant M as auth + EnsureAccountUsable
+    participant L as Auth\Login
+    participant A as Auth Guard
+    participant DB as SQLite(WAL)
+    participant LG as ActivityLogger
+    participant S as scheduler 容器
+    participant BS as BackupService
+    participant GH as GitHub Contents API
+
+    Note over U,DB: ① 首次启动初始化（entrypoint，无需任何命令）
+    S->>DB: php artisan migrate --force
+    S->>DB: app:create-initial-admin（users 为空才建）
+    DB-->>S: admin@u-plating.local / must_change_password=true
+
+    Note over U,DB: ② 登录（U-01）
+    U->>CF: GET https://docflow.域名/
+    CF->>M: HTTP /  (X-Forwarded-Proto: https)
+    M-->>U: 302 → /login（redirectGuestsTo）
+    U->>L: GET /login → layouts.guest 渲染
+    U->>L: submit(email, password, remember=true)
+    L->>L: RateLimiter 检查 login:{ip}:{email}
+    L->>A: Auth::attempt([email,password,is_active=1], remember)
+    A->>DB: select users where email & is_active
+    DB-->>A: user
+    A-->>L: true
+    L->>L: session()->regenerate()
+    L->>DB: saveQuietly(last_login_at=now)
+    L->>LG: log(LOGIN, user, id, name)
+    LG->>DB: insert activity_logs
+    L-->>U: 302 → /password/change（must_change_password=true）
+
+    Note over U,DB: ③ 强制改密（U-02）
+    U->>M: GET /password/change
+    M->>M: routeIs('password.change') → 放行（防死循环）
+    U->>L: submit(current, new, confirm)
+    L->>DB: update password, must_change_password=false
+    L->>LG: log(PASSWORD_CHANGED)
+    L-->>U: 302 → /（dashboard）
+
+    Note over U,DB: ④ 业务操作埋点（U-04，以删除单据为例）
+    U->>M: Livewire call Documents::delete(id)
+    M->>M: auth ✓ / is_active ✓ / must_change_password ✗ → 放行
+    U->>DB: 先取快照 doc_no
+    U->>DB: delete document
+    U->>LG: log(DELETE, 'document', id, doc_no)
+    LG->>DB: insert activity_logs
+    Note right of LG: 写日志异常被 try/catch 吞掉<br/>绝不让业务动作 500
+
+    Note over S,GH: ⑤ 每日 03:00 自动备份（B-01）
+    S->>BS: schedule:work 触发 app:backup
+    BS->>DB: VACUUM INTO storage/backups/backup_*.sqlite
+    DB-->>BS: 一致性快照（WAL 安全）
+    BS->>BS: gzencode → .sqlite.gz，删除未压缩文件
+    BS->>BS: pruneLocal(keep_local=20)
+    BS->>GH: GET /repos/{o}/{r}/contents/{path} （取 sha，404 视为新建）
+    GH-->>BS: 404 / {sha}
+    BS->>GH: PUT /repos/{o}/{r}/contents/{path} {message, content:base64, sha?}
+    GH-->>BS: 201 Created
+    BS->>GH: 列目录 + DELETE 超出 keep_remote=30 的旧文件（B-03）
+    BS->>LG: log(BACKUP_SUCCEEDED, 'backup', null, 文件名)
+    LG->>DB: insert activity_logs
+
+    Note over U,DB: ⑥ 备份管理页查状态（B-02，不查新表）
+    U->>DB: ActivityLog where action like 'backup_%' latest
+    DB-->>U: 最近成功时间 / 最近失败原因
+    U->>BS: 点「立即备份」→ Artisan::call('app:backup', ['--manual'=>true])
+
+    Note over U,DB: ⑦ 在线期间被停用（U-07）
+    U->>M: 任意后续请求
+    M->>DB: $request->user()->is_active
+    DB-->>M: false
+    M->>M: Auth::logout() + session invalidate
+    M-->>U: 302 → /login（"账号已被停用"）
+
+    Note over U,DB: ⑧ 登出（U-01）
+    U->>M: POST /logout (@csrf)
+    M->>LG: log(LOGOUT)  ← 必须在 logout() 之前
+    M->>A: Auth::logout() + invalidate + regenerateToken
+    M-->>U: 302 → /login

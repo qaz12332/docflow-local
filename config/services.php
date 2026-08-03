@@ -35,4 +35,21 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | GitHub 备份保险箱（v1.1.0 / T04 使用）
+    |--------------------------------------------------------------------------
+    |
+    | token 为空 = 只做本地备份，不推云端（不报错、不阻塞）。
+    | 走 GitHub Contents API，无需安装 gh CLI。
+    |
+    */
+    'backup_github' => [
+        'token' => env('BACKUP_GITHUB_TOKEN'),
+        'owner' => env('BACKUP_GITHUB_OWNER', 'qaz12332'),
+        'repo' => env('BACKUP_GITHUB_REPO', 'uplating-backup'),
+        'branch' => env('BACKUP_GITHUB_BRANCH', 'main'),
+        'path_prefix' => env('BACKUP_PATH_PREFIX', 'uplating'),
+    ],
+
 ];

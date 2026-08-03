@@ -2,11 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\ConsumptionRecord;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
+use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -159,7 +161,10 @@ class Ledger extends Component
             $inv->last_updated = now();
             $inv->save();
         }
+        $label = $rec->product_name; // 删除类埋点：先取快照，后删除
         $rec->delete();
+
+        ActivityLogger::deleted('ledger', $id, $label);
     }
 
     public function deleteConsumption(int $id): void
@@ -171,7 +176,10 @@ class Ledger extends Component
             $inv->last_updated = now();
             $inv->save();
         }
+        $label = $rec->product_name; // 删除类埋点：先取快照，后删除
         $rec->delete();
+
+        ActivityLogger::deleted('ledger', $id, $label);
     }
 
     /**
@@ -202,6 +210,8 @@ class Ledger extends Component
             $r->remark ?? '',
         ])->all();
 
+        ActivityLogger::exported('ledger', '导出销售收入 CSV（' . $rows->count() . ' 条）');
+
         return $this->csvResponse('销售收入_' . date('Ymd') . '.csv', $headers, $data);
     }
 
@@ -224,6 +234,8 @@ class Ledger extends Component
             $r->remark ?? '',
         ])->all();
 
+        ActivityLogger::exported('ledger', '导出支出明细 CSV（' . $rows->count() . ' 条）');
+
         return $this->csvResponse('支出明细_' . date('Ymd') . '.csv', $headers, $data);
     }
 
@@ -241,6 +253,8 @@ class Ledger extends Component
             $r->unit ?? '',
             $r->remark ?? '',
         ])->all();
+
+        ActivityLogger::exported('ledger', '导出生产消耗 CSV（' . $rows->count() . ' 条）');
 
         return $this->csvResponse('生产消耗_' . date('Ymd') . '.csv', $headers, $data);
     }

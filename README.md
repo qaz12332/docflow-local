@@ -62,29 +62,39 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 本项目提供多阶段 Docker 镜像，方便在其他机器一键部署（SQLite 单机版，无需额外数据库）。镜像内置 `npm run build` 产物与 PHP 生产依赖，启动即用。
 
-### 快速开始
+> 🆕 **v1.1.0 多用户 + 常驻部署**：首次启动自动建初始管理员（`admin@u-plating.local` / `UPlating@2026`，登录后强制改密），支持外网访问（Cloudflare Tunnel）与每日自动备份（GitHub 私有仓库）。
+>
+> **NAS（绿联/群晖/威联通）GUI 点击式部署 → 看 [`NAS-DEPLOY-GUIDE.md`](NAS-DEPLOY-GUIDE.md)**
+> **常见故障排查 → 看 [`docs/排障手册.md`](docs/排障手册.md)**
+
+### 快速开始（本机）
 
 ```bash
+# 1) 准备部署配置（含初始管理员、可选 Tunnel/GitHub 备份）
+cp deploy/.env.example deploy/.env
+
+# 2) 启动（app + scheduler 定时备份 + cloudflared 隧道）
 docker compose up -d --build
-# 浏览器访问 http://localhost:8080
+
+# 3) 浏览器访问 http://localhost:8080，用默认管理员登录后强制改密
 ```
 
-首次启动会自动执行：数据库迁移、`storage` 软链、预生成邮件 PDF 中文字体缓存（`storage/fonts`，仅首次较慢）。
+首次启动会自动执行：建 SQLite 文件 → 数据库迁移 → 幂等建初始管理员 → `storage` 软链 → 预生成邮件 PDF 中文字体缓存（仅首次较慢）。
 
 ### 数据持久化
 
-`docker-compose.yml` 已用命名卷保存 `database/`（SQLite）与 `storage/`（上传文件、字体缓存、日志），容器重建不丢数据。
+`docker-compose.yml` 已用命名卷保存 `database/`（SQLite）与 `storage/`（上传文件、字体缓存、日志、备份），容器重建不丢数据。
 
-### 自定义配置（发邮件等）
+### 自定义配置（域名 / 隧道 / 备份）
 
-镜像内置默认 `.env`（log 邮件驱动、自动生成 `APP_KEY`），零配置可运行。要配置真实 SMTP 发信或固定 `APP_KEY`，创建 `deploy/.env`（参考 `.env.example` 的 `MAIL_*` 段），并在 compose 中挂载：
+所有可配置项集中在 `deploy/.env`（参考 `deploy/.env.example`），按前缀分组：
 
-```yaml
-volumes:
-  - ./deploy/.env:/var/www/html/.env:ro
-```
+- `ADMIN_*`：初始管理员账号
+- `BACKUP_*`：GitHub 备份（Token 留空 = 只做本地备份）
+- `CF_TUNNEL_TOKEN`：Cloudflare Tunnel Token（外网访问）
+- `APP_URL` / `TRUSTED_PROXIES`：Tunnel 场景必须 `https://域名` + `*`
 
-### 手动构建 / 运行
+### 手动构建 / 运行（可选进阶）
 
 ```bash
 docker build -t u-plating-docflow .
