@@ -26,9 +26,12 @@ COPY --from=composer /app/vendor/laravel/framework/src/Illuminate/Pagination ./v
 RUN node -v && node -p "process.platform + '/' + process.arch" && ls node_modules/lightningcss-*/ 2>/dev/null | head -5 && npm run build
 
 # ───────────────────────────────────────────────
-# 阶段 3：运行镜像（Apache + PHP 8.3）
+# 阶段 3：运行镜像（Apache + PHP 8.4）
 # ───────────────────────────────────────────────
-FROM php:8.3-apache AS app
+# 用 8.4-bookworm 而非 8.4-apache：composer.lock 的 symfony 8.1 系要求 PHP >= 8.4.1
+# （8.3 运行会 platform_check Fatal）；显式锁 bookworm 与 8.3 时代同一 Debian，
+# apt 包名与扩展内置清单完全一致，避免 trixie（8.4 默认 tag）的包名差异。
+FROM php:8.4-bookworm-apache AS app
 
 # 系统依赖（gd / intl / zip 等扩展所需；curl 供 compose healthcheck 探活 /up）
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -36,7 +39,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP 扩展
-# php:8.3-apache 官方镜像已内置（静态编译）：pdo_sqlite、sqlite3、curl、mbstring、opcache、
+# php:8.4-bookworm-apache 官方镜像已内置（静态编译）：pdo_sqlite、sqlite3、curl、mbstring、opcache、
 # tokenizer、xml、dom、simplexml、fileinfo 等（configure 含 --with-pdo-sqlite=/usr
 # --with-sqlite3=/usr --with-curl --enable-mbstring，且 docker-php-ext-enable opcache）。
 # 这里只安装镜像【未内置】的 gd/intl/zip/bcmath。
