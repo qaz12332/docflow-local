@@ -75,6 +75,11 @@ echo "✅ 依赖检查通过"
 echo "🗄  检查并运行数据库迁移..."
 "$PHP_BIN" artisan migrate --force 2>&1 | tail -3 || echo "⚠️  迁移未执行（可能无需迁移或暂时失败，将使用现有数据库）"
 
+# 4.1.1) 幂等创建初始管理员（无管理员时自动补建；已有管理员则跳过，安全幂等）
+#        保证本机双击启动后文档承诺的默认管理员 admin@u-plating.local / UPlating@2026 可用
+echo "👤 检查初始管理员..."
+"$PHP_BIN" artisan app:create-initial-admin 2>&1 | tail -7 || echo "⚠️  初始管理员创建未执行（将跳过，可稍后手动执行 php artisan app:create-initial-admin）"
+
 # 4.2) 启动前自动备份数据库（兜底，防止意外清空后数据丢失）
 #      - 备份放 storage/backups/，文件名前缀 auto_before_start_ 与设置页手动备份 backup_* 区分
 #      - 仅保留最近 10 份自动备份，避免磁盘被占满

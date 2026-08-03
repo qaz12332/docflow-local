@@ -8,19 +8,20 @@ use Illuminate\Console\Command;
 /**
  * 幂等创建初始管理员（D-02 / U-02）。
  *
- * 判据：users 表为空才创建；已有任何用户则跳过。
+ * 判据：已存在 is_admin=true 的管理员才跳过；
+ * 没有任何用户，或只有普通用户时，都会补建初始管理员。
  * 首次登录会被 EnsureAccountUsable 弹到 /password/change 强制改密。
  */
 class CreateInitialAdmin extends Command
 {
     protected $signature = 'app:create-initial-admin';
 
-    protected $description = '幂等创建初始管理员（users 表为空时才创建）';
+    protected $description = '幂等创建初始管理员（已存在管理员才跳过）';
 
     public function handle(): int
     {
-        if (User::query()->exists()) {
-            $this->info('已存在用户，跳过初始管理员创建。');
+        if (User::query()->where('is_admin', true)->exists()) {
+            $this->info('已存在管理员，跳过初始管理员创建。');
 
             return self::SUCCESS;
         }

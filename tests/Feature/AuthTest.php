@@ -227,11 +227,37 @@ class AuthTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
-    public function test_已有用户时创建初始管理员命令跳过(): void
+    public function test_已有管理员时创建初始管理员命令跳过(): void
     {
         $this->artisan('app:create-initial-admin')->assertSuccessful();
 
-        // 默认 setUp 已有一个用户 + 命令不应再建
+        // 默认 setUp 已有一个管理员 + 命令应跳过（幂等），不再重复建
         $this->assertSame(1, User::count());
+        $this->assertSame(1, User::query()->where('is_admin', true)->count());
+    }
+
+    public function test_只有普通用户无管理员时补建初始管理员(): void
+    {
+        // 清掉 setUp 的默认管理员，只留一个普通用户（模拟库里只有业务账号、无管理员）
+        User::query()->delete();
+        User::factory()->create([
+            'email' => 'staff@example.com',
+            'password' => 'secret123',
+            'is_admin' => false,
+        ]);
+
+        $this->artisan('app:create-initial-admin')->assertSuccessful();
+        $this->assertSame(2, User::count());
+
+        $admin = User::query()->where('is_admin', true)->first();
+        $this->assertNotNull($admin);
+        $this->assertSame('admin@u-plating.local', $admin->email);
+        $this->assertTrue($admin->is_active);
+        $this->assertTrue($admin->must_change_password);
+        $this->assertNotSame('staff@example.com', $admin->email);
+
+        // 再跑一次仍应跳过（已有管理员，幂等）
+        $this->artisan('app:create-initial-admin')->assertSuccessful();
+        $this->assertSame(2, User::count());
     }
 }
