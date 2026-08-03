@@ -8,6 +8,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# 前端 CSS 引用了 composer 依赖：resources/css/app.css 的 @import/@source 指向 vendor/，
+# 但 .dockerignore 排除了 /vendor，node 阶段需从 composer 阶段补齐以下路径。
+# 注意：@import flux.css 是硬依赖（缺失直接 build 失败），@source 缺失仅警告。
+COPY --from=composer /app/vendor/livewire/flux ./vendor/livewire/flux
+COPY --from=composer /app/vendor/laravel/framework/src/Illuminate/Pagination ./vendor/laravel/framework/src/Illuminate/Pagination
 RUN node -v && node -p "process.platform + '/' + process.arch" && ls node_modules/lightningcss-*/ 2>/dev/null | head -5 && npm run build
 
 # ───────────────────────────────────────────────
