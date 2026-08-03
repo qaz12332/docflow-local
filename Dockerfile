@@ -3,12 +3,12 @@
 # ───────────────────────────────────────────────
 # 阶段 1：构建前端资源（Vite / Tailwind / FluxUI）
 # ───────────────────────────────────────────────
-FROM node:22-bookworm-slim AS node_builder
+FROM node:22-bookworm AS node_builder
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+RUN node -v && node -p "process.platform + '/' + process.arch" && ls node_modules/lightningcss-*/ 2>/dev/null | head -5 && npm run build
 
 # ───────────────────────────────────────────────
 # 阶段 2：安装 PHP 依赖（仅生产依赖）

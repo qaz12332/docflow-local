@@ -62,10 +62,13 @@ class ReleaseHardeningTest extends TestCase
             'total_amount'   => '800.00',
         ]);
 
-        // 唯一应收是一笔 200 天前的单，修复后应为「200 天」而非「0 天」
+        // 唯一应收是一笔 200 天前的单，修复后应为正天数（约 199~200 天）而非「0 天」。
+        // 注意：不能用 assertDontSee('0 天')——它是子串匹配，天数以 0 结尾（如 "200 天"）
+        // 会误伤（"200 天" 内含 "0 天"），导致该测试随日期在红绿间抖动。
+        $expected = (int) round(now()->subDays(200)->startOfDay()->diffInDays(now()));
         Livewire::test(Ledger::class)
             ->assertSee('XS-2026-7700B')
-            ->assertDontSee('0 天');
+            ->assertSee("{$expected} 天");
     }
 
     /** 🔴 严重-2：新建订单未保存时点「生成送货单」不再 500 */
