@@ -17,7 +17,9 @@ fi
 mkdir -p storage/framework/{cache,sessions,views,testing} storage/app/public storage/logs storage/backups
 chown -R www-data:www-data storage
 
-# 确保 SQLite 文件存在（首次挂空卷时 database/ 是空目录）
+# 确保 SQLite 文件存在（镜像构建时 .dockerignore 排除了 /database，容器内无此目录；
+# 首次挂空卷时 database/ 也是空目录，需先 mkdir，否则 touch/chown 失败）
+mkdir -p database
 [ -f database/database.sqlite ] || (touch database/database.sqlite && chown www-data:www-data database/database.sqlite)
 
 # 数据库迁移（已迁移则自动跳过）

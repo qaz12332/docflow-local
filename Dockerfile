@@ -36,9 +36,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # PHP 扩展
+# php:8.3-apache 官方镜像已内置（静态编译）：pdo_sqlite、sqlite3、curl、mbstring、opcache、
+# tokenizer、xml、dom、simplexml、fileinfo 等（configure 含 --with-pdo-sqlite=/usr
+# --with-sqlite3=/usr --with-curl --enable-mbstring，且 docker-php-ext-enable opcache）。
+# 这里只安装镜像【未内置】的 gd/intl/zip/bcmath。
+# 注意：不要对已内置扩展再 docker-php-ext-install——脚本不检查已加载、会盲目重编，
+# 而镜像构建后已 purge dev 头文件（如 libsqlite3-dev），重编必报 configure 错（sqlite3 已实证）。
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
-        pdo_sqlite sqlite3 gd mbstring tokenizer xml curl zip bcmath intl fileinfo opcache
+        gd intl zip bcmath
 
 # Apache：开启 rewrite，docroot 指向 public，允许 .htaccess
 RUN a2enmod rewrite \
