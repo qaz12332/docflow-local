@@ -207,6 +207,24 @@ class DocumentForm extends Component
     }
 
     /**
+     * 页眉联系信息的当前显示项（供表单视图渲染勾选态）。
+     *
+     * 之所以放在组件里而不是视图里用 `@php` 块计算：Blade 的 storePhpBlocks() 用非贪婪正则
+     * /(?<!@)@php(.*?)@endphp/s 配对，视图里只要留有一个 `@php … @endphp` 块，
+     * 日后任何人在它上方写行内 `@php(...)` 都会与该块的结束标记错配、把中间几十行整段吞掉，
+     * 导致整页 Undefined variable 崩溃。把计算收敛到组件方法可从根上消除该编译陷阱。
+     *
+     * mount() 时 initPrintSettings() 已用 array_merge 写入默认值，这里的 `??` 仅作兜底
+     * （例如属性被外部重置为空数组的极端场景）。
+     *
+     * @return array<int, string> 形如 ['address', 'phone', 'tax', 'bank', 'account']
+     */
+    public function headerFields(): array
+    {
+        return $this->printSettings['header_fields'] ?? ['address', 'phone', 'tax', 'bank', 'account'];
+    }
+
+    /**
      * 依「表键」返回空白行。quotation/delivery/contract/statement 共用 'items' 键。
      */
     protected function blankItem(string $key): array

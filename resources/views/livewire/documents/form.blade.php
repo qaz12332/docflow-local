@@ -11,9 +11,10 @@
     <form wire:submit.prevent="save" class="space-y-6">
         {{-- 历史/已下线的单据类型在配置表里可能查不到（config() 返回 null → @include(null) 会 500）。
              这里降级为提示，保证旧数据的编辑页仍可打开，公共字段与打印设置照常可改。 --}}
-        {{-- 注意：这里刻意不用行内 php 指令赋值。本文件下方（打印页眉处）有一个 php...endphp 块，
-             而 Blade 的 storePhpBlocks 正则是非贪婪配对的，行内写法会与下方的结束标记配成一对、
-             把中间几十行整段吞成原始 PHP。改用 if 条件内赋值，规避该编译陷阱。 --}}
+        {{-- 注意：本文件必须保持「零 php 指令」。Blade 的 storePhpBlocks 正则是非贪婪配对的，
+             一旦文件里同时存在行内 php 指令与 php...endphp 块，前者会与后者的结束标记配成一对、
+             把中间几十行整段吞成原始 PHP（整页 Undefined variable 崩溃）。
+             故此处用 if 条件内赋值取 form_view；页眉勾选项等计算一律走组件方法（见 headerFields()）。 --}}
         @if (($formView = config("document_types.types.{$type}.form_view")) && view()->exists($formView))
             @include($formView)
         @else
@@ -57,13 +58,10 @@
             </div>
             <div class="mt-4">
                 <label class="field-label mb-2">页眉联系信息显示项</label>
-                @php $__hf = $printSettings['header_fields'] ?? ['address','phone','tax','bank','account']; @endphp
                 <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600 dark:text-slate-300">
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="address" @checked(in_array('address', $__hf))> 地址</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="phone" @checked(in_array('phone', $__hf))> 电话</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="tax" @checked(in_array('tax', $__hf))> 税号</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="bank" @checked(in_array('bank', $__hf))> 开户行</label>
-                    <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="account" @checked(in_array('account', $__hf))> 账号</label>
+                    @foreach (['address' => '地址', 'phone' => '电话', 'tax' => '税号', 'bank' => '开户行', 'account' => '账号'] as $hfKey => $hfLabel)
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="accent-brand-600" wire:model="printSettings.header_fields" value="{{ $hfKey }}" @checked(in_array($hfKey, $this->headerFields()))> {{ $hfLabel }}</label>
+                    @endforeach
                 </div>
                 <p class="field-help mt-1">勾选后在打印页眉中显示对应联系信息；选「无页眉」则整块信头隐藏。</p>
             </div>
