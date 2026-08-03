@@ -660,10 +660,19 @@ class DocumentForm extends Component
      * - source_document_id 指回本合同，便于反向追溯；
      * - 已存在由本合同生成的订单时，直接跳转到已有订单，避免重复。
      */
-    public function generateOrderFromContract(): Redirector
+    public function generateOrderFromContract(): ?Redirector
     {
-        if ($this->type !== 'contract' || ! $this->docId) {
-            return redirect()->route('documents.edit', $this->docId);
+        // 合同尚未落库时 docId 为 null，不能拿 null 去生成路由（route('documents.edit', null)
+        // 会抛 UrlGenerationException 500）。类型不匹配同理，就地提示即可。
+        if ($this->type !== 'contract') {
+            $this->addError('docId', '仅销售合同可生成销售订单。');
+
+            return null;
+        }
+        if (! $this->docId) {
+            $this->addError('docId', '请先保存合同，再生成销售订单。');
+
+            return null;
         }
 
         // 先把表单上的当前内容落库，再据此生成订单。
@@ -725,10 +734,19 @@ class DocumentForm extends Component
      * - 出货日期取送货单出具日（它才是真实发货日）；
      * - 已存在由本送货单生成的订单时，直接跳转到已有订单，避免重复。
      */
-    public function generateOrderFromDelivery(): Redirector
+    public function generateOrderFromDelivery(): ?Redirector
     {
-        if ($this->type !== 'delivery' || ! $this->docId) {
-            return redirect()->route('documents.edit', $this->docId);
+        // 送货单尚未落库时 docId 为 null，不能拿 null 去生成路由（route('documents.edit', null)
+        // 会抛 UrlGenerationException 500）。类型不匹配同理，就地提示即可。
+        if ($this->type !== 'delivery') {
+            $this->addError('docId', '仅送货单可生成销售订单。');
+
+            return null;
+        }
+        if (! $this->docId) {
+            $this->addError('docId', '请先保存送货单，再生成销售订单。');
+
+            return null;
         }
 
         // 先把表单上的当前内容落库，再据此生成订单。

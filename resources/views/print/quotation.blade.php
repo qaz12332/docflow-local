@@ -72,7 +72,7 @@
 
     <div class="section" style="margin-top:14px">
         <div class="doc-sec-title"><span class="t">付款方式</span><span class="line"></span></div>
-        <div class="remark">{{ $data['payment'] == 'custom' ? ($data['payment_custom'] ?? '') : match($data['payment'] ?? '') { 'prepay_50' => '预付 50%', 'prepay_100' => '预付 100%（全款到账后发货）', 'monthly_30' => '月结 30 天', default => ($data['payment'] ?? '') } }}</div>
+        <div class="remark">{{ ($data['payment'] ?? '') == 'custom' ? ($data['payment_custom'] ?? '') : match($data['payment'] ?? '') { 'prepay_50' => '预付 50%', 'prepay_100' => '预付 100%（全款到账后发货）', 'monthly_30' => '月结 30 天', default => ($data['payment'] ?? '') } }}</div>
     </div>
 
     @if(!empty($data['remark']))

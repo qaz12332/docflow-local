@@ -9,7 +9,19 @@
     </div>
 
     <form wire:submit.prevent="save" class="space-y-6">
-        @include(config("document_types.types.{$type}.form_view"))
+        {{-- 历史/已下线的单据类型在配置表里可能查不到（config() 返回 null → @include(null) 会 500）。
+             这里降级为提示，保证旧数据的编辑页仍可打开，公共字段与打印设置照常可改。 --}}
+        {{-- 注意：这里刻意不用行内 php 指令赋值。本文件下方（打印页眉处）有一个 php...endphp 块，
+             而 Blade 的 storePhpBlocks 正则是非贪婪配对的，行内写法会与下方的结束标记配成一对、
+             把中间几十行整段吞成原始 PHP。改用 if 条件内赋值，规避该编译陷阱。 --}}
+        @if (($formView = config("document_types.types.{$type}.form_view")) && view()->exists($formView))
+            @include($formView)
+        @else
+            <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 dark:border-amber-700/50 dark:bg-amber-900/20 dark:text-amber-200">
+                该文件类型（{{ $type ?? '未知' }}）已不在当前类型配置中，无法显示其专属表单。
+                下方的打印设置与基础信息仍可编辑保存，如需完整编辑请联系管理员恢复该类型配置。
+            </section>
+        @endif
 
         {{-- 打印微调：纸张 / 页眉 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">

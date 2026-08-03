@@ -108,10 +108,11 @@ class OrderForm extends Component
         $this->recalcTotal();
     }
 
-    public function updatedItems($value, string $key): void
+    public function updatedItems($value, ?string $key = null): void
     {
-        // $key like "2.qty"
-        if (! str_contains($key, '.')) {
+        // $key 形如 "2.qty"；为 null 表示整个 items 数组被整包替换
+        //（增删明细行后 Livewire 整包同步），此时没有具体字段可算，无需重算。
+        if ($key === null || ! str_contains($key, '.')) {
             return;
         }
         [$i, $field] = explode('.', $key);

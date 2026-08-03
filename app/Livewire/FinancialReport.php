@@ -101,6 +101,12 @@ class FinancialReport extends Component
 
     protected function rangeFilter($query)
     {
+        // from/to 正常由 mount()/applyCustom() 赋值；万一为 null，
+        // where('record_date','>=',null) 会退化成永不命中的比较，这里直接不加区间条件。
+        if ($this->from === null || $this->to === null) {
+            return $query;
+        }
+
         return $query->where('record_date', '>=', $this->from)
             ->where('record_date', '<=', $this->to);
     }

@@ -168,6 +168,7 @@
                     <div class="space-y-3">
                         @foreach ($analytics['prodMargin'] as $p)
                             @php
+                                $prodTotal = $analytics['prodTotal'] ?? 0;
                                 $pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0;
                             @endphp
                             <div class="flex items-center justify-between gap-3">

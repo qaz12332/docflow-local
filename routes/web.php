@@ -21,7 +21,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', Dashboard::class)->name('dashboard');
 Route::get('/documents', Documents::class)->name('documents.index');
-Route::get('/documents/create/{type}', DocumentForm::class)->name('documents.create');
+// 新建页只接受已注册的文件类型；未知类型（如手改 URL）直接 404，避免进组件后 @include(null) 崩 500。
+// 允许列表从类型注册表派生，新增类型时无需再改路由。
+Route::get('/documents/create/{type}', DocumentForm::class)
+    ->whereIn('type', array_keys(config('document_types.types', [])))
+    ->name('documents.create');
 Route::get('/documents/{id}/edit', DocumentForm::class)->name('documents.edit');
 Route::get('/documents/{id}/print', [DocumentPrintController::class, 'show'])->name('documents.print');
 Route::get('/documents/{document}/email', EmailDocument::class)->name('documents.email');
