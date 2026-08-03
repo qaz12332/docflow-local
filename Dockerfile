@@ -1,7 +1,17 @@
 # syntax=docker/dockerfile:1
 
 # ───────────────────────────────────────────────
-# 阶段 1：构建前端资源（Vite / Tailwind / FluxUI）
+# 阶段 1：安装 PHP 依赖（仅生产依赖）
+# ───────────────────────────────────────────────
+FROM composer:2 AS composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-scripts --no-interaction
+COPY . .
+RUN composer dump-autoload --optimize --no-scripts --no-interaction
+
+# ───────────────────────────────────────────────
+# 阶段 2：构建前端资源（Vite / Tailwind / FluxUI）
 # ───────────────────────────────────────────────
 FROM node:22-bookworm AS node_builder
 WORKDIR /app
@@ -14,16 +24,6 @@ COPY . .
 COPY --from=composer /app/vendor/livewire/flux ./vendor/livewire/flux
 COPY --from=composer /app/vendor/laravel/framework/src/Illuminate/Pagination ./vendor/laravel/framework/src/Illuminate/Pagination
 RUN node -v && node -p "process.platform + '/' + process.arch" && ls node_modules/lightningcss-*/ 2>/dev/null | head -5 && npm run build
-
-# ───────────────────────────────────────────────
-# 阶段 2：安装 PHP 依赖（仅生产依赖）
-# ───────────────────────────────────────────────
-FROM composer:2 AS composer
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --prefer-dist --optimize-autoloader --no-scripts --no-interaction
-COPY . .
-RUN composer dump-autoload --optimize --no-scripts --no-interaction
 
 # ───────────────────────────────────────────────
 # 阶段 3：运行镜像（Apache + PHP 8.3）
