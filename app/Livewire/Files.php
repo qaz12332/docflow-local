@@ -94,9 +94,18 @@ class Files extends Component
      * - 订单记录 source_document_id（订单关联来源文档，先有报价才有订单）
      * - 自动复制客户与明细行，跳转订单编辑页补全
      */
-    public function createOrderFromDoc(int $docId): \Livewire\Features\SupportRedirects\Redirector
+    public function createOrderFromDoc(int $docId): ?\Livewire\Features\SupportRedirects\Redirector
     {
         $doc = Document::with('customer')->findOrFail($docId);
+
+        // 白名单：只有「销售合同」和「送货单」才承载可成交的商品明细。
+        // SDS / 说明书 / 报价单等类型没有 data['items'] 或不代表成交，
+        // 若放行会凭空生成金额为 0 的空订单，污染订单列表与应收账龄统计。
+        if (! in_array($doc->type, ['contract', 'delivery'], true)) {
+            session()->flash('error', '该类型文档不支持生成订单（仅「销售合同」「送货单」可生成销售订单）。');
+
+            return null;
+        }
 
         // 防御：若该文档已生成过订单，直接跳转到已有订单，避免重复创建
         // （视图层面已在已有订单时隐藏按钮，这里再做一层保护，防止被直接调用）

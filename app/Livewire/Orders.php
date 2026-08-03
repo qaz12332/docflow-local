@@ -124,6 +124,12 @@ class Orders extends Component
             $order->reverseFromLedger();
         }
         $order->status = $prev;
+        // 退回时按目标状态对称清理各阶段日期：advance() 推进到某状态时写入的日期，
+        // 退回到该状态之前就必须一并清空，否则会残留「草稿订单却有交货/对账日期」的脏数据，
+        // 并被应收账龄按 reconcile_date 起算，得出错误的欠款天数。
+        if ($prev === Order::STATUS_DRAFT) {
+            $order->delivery_date = null;
+        }
         if ($prev !== Order::STATUS_RECONCILED) {
             $order->reconcile_date = null;
         }

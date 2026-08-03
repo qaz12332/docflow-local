@@ -121,8 +121,10 @@ class Order extends Model
                         'remark'       => '采购订单 ' . $this->order_no . ' 结款自动入账',
                     ]
                 );
-                // 仅当采购记录为本次新建时才入库，避免「撤销结款→重新结款」重复累加库存
-                if ($rec->wasRecentlyCreated) {
+                // 仅当采购记录为本次新建时才入库，避免「撤销结款→重新结款」重复累加库存。
+                // 明细未填产品名时跳过入库：Inventory 以 product_name 为业务主键，
+                // 空名会建出一条无法识别、无法领料、也无法与任何采购对应的空白库存行。
+                if ($rec->wasRecentlyCreated && ! blank($item->product_name)) {
                     $inv = Inventory::firstOrNew(['product_name' => $item->product_name]);
                     $inv->qty = (float) $inv->qty + (float) $item->qty;
                     $inv->unit = $item->unit ?: $inv->unit;
@@ -150,6 +152,13 @@ class Order extends Model
 
         if ($this->type === self::TYPE_PURCHASE) {
             foreach ($this->items as $item) {
+                // 只回减「本订单当前仍在账上的采购记录」对应的库存。
+                // 若用户已在记账页手工删除了该笔支出，Ledger::deleteExpense 早就把库存减过一次了；
+                // 这里再减一次就是重复扣减（库存凭空少一份）。以 PurchaseRecord 是否存在作为
+                // 「这笔入库是否仍然有效」的唯一判据，与 postToLedger 的 wasRecentlyCreated 对称。
+                if (! PurchaseRecord::where('order_item_id', $item->id)->exists()) {
+                    continue;
+                }
                 $inv = Inventory::where('product_name', $item->product_name)->first();
                 if ($inv) {
                     $inv->qty = max(0, (float) $inv->qty - (float) $item->qty);

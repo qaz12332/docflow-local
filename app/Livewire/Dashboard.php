@@ -15,6 +15,8 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class Dashboard extends Component
 {
+    public $analytics = [];
+
     public function render()
     {
         $company = CompanySetting::current();
@@ -163,7 +165,10 @@ class Dashboard extends Component
             ->get()
             ->each(function ($o) use ($now, &$arBuckets, &$arTotal) {
                 $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
-                $days = $base ? $now->diffInDays($base) : 0;
+                // 账龄天数必须「起算日 → 今天」为正：Carbon 3 的 diffInDays 返回有符号差值，
+                // 若写成 $now->diffInDays($base)，过去的日期会得到负数，导致所有欠款都被归入 0–30 天桶。
+                // 与 Ledger 的「逾期天数」口径保持完全一致。
+                $days = $base ? (int) round($base->diffInDays($now)) : 0;
                 $amt = (float) $o->total_amount;
                 $arTotal += $amt;
                 if ($days <= 30) {
@@ -198,6 +203,8 @@ class Dashboard extends Component
             'arTotal' => $arTotal,
             'inventory' => $inventoryWarning,
         ];
+
+        $this->analytics = $analytics;
 
         return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders', 'trend', 'analytics'));
     }

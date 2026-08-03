@@ -268,8 +268,11 @@ class Ledger extends Component
         $now = now();
         $receivableOrders = $receivableOrders->map(function ($o) use ($now) {
             $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
-            // 逾期天数：自对账/下单日起算，未到期(时钟偏差或未来单)夹紧为 0，并取整避免小数
-            $days = $base ? max(0, (int) round($now->diffInDays($base))) : 0;
+            // 逾期天数：自对账/下单日起算「起算日 → 今天」为正。
+            // Carbon 3 的 diffInDays 返回有符号差值，写成 $now->diffInDays($base) 会得到负数
+            // （旧代码用 max(0, ...) 把负数夹成 0，等于把所有欠款天数都抹成 0）。
+            // 与仪表盘应收账龄口径保持完全一致。
+            $days = $base ? (int) round($base->diffInDays($now)) : 0;
             return [
                 'id' => $o->id,
                 'order_no' => $o->order_no,

@@ -135,18 +135,28 @@ class OrderForm extends Component
         $this->total_amount_display = number_format($t, 2, '.', '');
     }
 
-    public function save(): Redirector
+    public function save(): ?Redirector
     {
         // 已结款订单账目已入账（收入/采购记录 + 库存均已联动），不允许再改明细/金额，
         // 否则记账模块里的 SalesRecord.amount / PurchaseRecord.total 会与订单脱节、库存被重复计算。
         // 如需修改，请到「订单列表」先把订单退回（已结款→已对账→已发货→草稿）再编辑。
-        if ($this->orderId) {
-            $existing = Order::findOrFail($this->orderId);
-            if ($existing->status === Order::STATUS_SETTLED) {
-                session()->flash('notify', '该订单已「已结款」、账目已入账，不能直接修改。请先在「订单列表」退回后再改。');
+        $originalStatus = $this->orderId
+            ? (Order::find($this->orderId)?->status ?? Order::STATUS_DRAFT)
+            : Order::STATUS_DRAFT;
 
-                return redirect()->route('orders.edit', $this->orderId);
-            }
+        if ($this->orderId && $originalStatus === Order::STATUS_SETTLED) {
+            session()->flash('notify', '该订单已「已结款」、账目已入账，不能直接修改。请先在「订单列表」退回后再改。');
+
+            return redirect()->route('orders.edit', $this->orderId);
+        }
+
+        // 禁止在表单里把状态直接改成「已结款」：那样只改了 orders.status，
+        // 却绕过了 Orders::advance() → Order::postToLedger()，收入/采购记录与库存都不会生成，
+        // 出现「订单显示已结款、记账模块却查无此收入」的静默账实不符。
+        if ($this->status === Order::STATUS_SETTLED && $originalStatus !== Order::STATUS_SETTLED) {
+            $this->addError('status', '请通过订单列表的「推进状态」完成结款，以确保正确入账。');
+
+            return null;
         }
 
         // 重新核算
@@ -227,10 +237,14 @@ class OrderForm extends Component
      * - order_id 指回本订单，保存送货单时会自动把订单推进到「已发货」；
      * - 已存在由本订单生成的送货单时，直接跳转已有，避免重复。
      */
-    public function generateDelivery(): Redirector
+    public function generateDelivery(): ?Redirector
     {
+        // 新建订单尚未落库时 orderId 为 null，不能拿 null 去生成路由（会抛 UrlGenerationException 500）。
+        // 直接就地提示用户先保存订单。
         if (! $this->orderId) {
-            return redirect()->route('orders.edit', $this->orderId);
+            $this->addError('orderId', '请先保存订单，再生成送货单。');
+
+            return null;
         }
 
         $order = Order::with('items', 'customer')->findOrFail($this->orderId);

@@ -568,7 +568,11 @@ class DocumentForm extends Component
             return;
         }
 
+        // 必须限定 type=sale：order_no 只在「同类型」内唯一，销售单与采购单可能撞号
+        // （如都叫 XS-2026-0001 / 手工改号）。不加类型过滤会把同号的采购单一并推进对账，
+        // 后续结款还会给它凭空入账并入库，属静默账实不符。
         Order::whereIn('order_no', $orderNos)
+            ->where('type', Order::TYPE_SALE)
             ->where('status', Order::STATUS_SHIPPED)
             ->update(['status' => Order::STATUS_RECONCILED, 'reconcile_date' => now()]);
     }
@@ -609,8 +613,12 @@ class DocumentForm extends Component
             return;
         }
 
+        // 必须限定 type=sale：对账单结的是「客户欠我们的销售款」。
+        // order_no 仅在同类型内唯一，若不过滤类型，同号的采购订单会被一并推进「已结款」，
+        // 进而触发 postToLedger() 凭空写出 PurchaseRecord 并把原料入库 —— 成本与库存双重虚增。
         $orders = Order::with('items')
             ->whereIn('order_no', $orderNos)
+            ->where('type', Order::TYPE_SALE)
             ->where('status', Order::STATUS_RECONCILED)
             ->get();
 
@@ -658,7 +666,12 @@ class DocumentForm extends Component
             return redirect()->route('documents.edit', $this->docId);
         }
 
-        $contract = Document::with('customer')->findOrFail($this->docId);
+        // 先把表单上的当前内容落库，再据此生成订单。
+        // 否则用户在屏幕上改了明细却没点保存就直接点「生成订单」，
+        // 读到的是数据库里的旧值 —— 生成的订单与眼前看到的合同不一致，且这些编辑会被丢弃。
+        $contract = $this->persist()->load('customer');
+        $this->docId = $contract->id;
+        $this->docNo = $contract->doc_no;
 
         $existing = Order::where('source_document_id', $this->docId)->first();
         if ($existing) {
@@ -718,7 +731,12 @@ class DocumentForm extends Component
             return redirect()->route('documents.edit', $this->docId);
         }
 
-        $delivery = Document::with('customer')->findOrFail($this->docId);
+        // 先把表单上的当前内容落库，再据此生成订单。
+        // 否则用户在屏幕上改了明细/单价却没点保存就直接点「生成订单」，
+        // 读到的是数据库里的旧值 —— 生成的订单与眼前看到的送货单不一致，且这些编辑会被丢弃。
+        $delivery = $this->persist()->load('customer');
+        $this->docId = $delivery->id;
+        $this->docNo = $delivery->doc_no;
 
         // 幂等：若本送货单已生成过订单，直接跳转，避免重复创建
         $existing = Order::where('source_document_id', $this->docId)->first();

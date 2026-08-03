@@ -45,9 +45,41 @@ class FinancialReport extends Component
         if (! $this->yearMonth) {
             $this->yearMonth = now()->format('Y-m');
         }
-        $start = Carbon::parse($this->yearMonth . '-01')->startOfMonth();
+
+        // 月份输入必须先校验再解析：浏览器不支持 <input type="month"> 时会退化成自由文本，
+        // 直接把 'abc' 交给 Carbon::parse 会抛 InvalidFormatException 变成 500 白屏。
+        if (! preg_match('/^\d{4}-\d{2}$/', $this->yearMonth)) {
+            $this->addError('yearMonth', '月份格式应为 YYYY-MM');
+            $this->ensureRange();
+
+            return;
+        }
+
+        try {
+            $start = Carbon::parse($this->yearMonth . '-01')->startOfMonth();
+        } catch (\Throwable $e) {
+            // 形如 2026-13 这类「格式对但月份不存在」的输入
+            $this->addError('yearMonth', '月份格式应为 YYYY-MM');
+            $this->ensureRange();
+
+            return;
+        }
+
         $this->from = $start->format('Y-m-d');
         $this->to = $start->copy()->endOfMonth()->format('Y-m-d');
+    }
+
+    /**
+     * 兜底：保证 from/to 始终有值，避免校验失败时 render 拿到 null 区间查出全表。
+     */
+    protected function ensureRange(): void
+    {
+        if (! $this->from) {
+            $this->from = now()->startOfMonth()->format('Y-m-d');
+        }
+        if (! $this->to) {
+            $this->to = now()->endOfMonth()->format('Y-m-d');
+        }
     }
 
     /**
