@@ -705,6 +705,70 @@ class DocumentForm extends Component
     }
 
     /**
+     * 由已保存的送货单一键生成「销售订单（已发货）」。
+     * - 复制送货单客户与标的明细；
+     * - source_document_id 指回本送货单，便于反向追溯；
+     * - 送货单的 order_id 指向新生成的订单（送货单关联该订单，状态即「已发货」）；
+     * - 出货日期取送货单出具日（它才是真实发货日）；
+     * - 已存在由本送货单生成的订单时，直接跳转到已有订单，避免重复。
+     */
+    public function generateOrderFromDelivery(): Redirector
+    {
+        if ($this->type !== 'delivery' || ! $this->docId) {
+            return redirect()->route('documents.edit', $this->docId);
+        }
+
+        $delivery = Document::with('customer')->findOrFail($this->docId);
+
+        // 幂等：若本送货单已生成过订单，直接跳转，避免重复创建
+        $existing = Order::where('source_document_id', $this->docId)->first();
+        if ($existing) {
+            session()->flash('notify', '该送货单已生成订单：' . $existing->order_no);
+
+            return redirect()->route('orders.edit', $existing->id);
+        }
+
+        $items = [];
+        foreach (($delivery->data['items'] ?? []) as $it) {
+            if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
+                continue;
+            }
+            $items[] = [
+                'product_id'   => $it['product_id'] ?? null,
+                'product_name' => $it['name'] ?? '',
+                'spec'         => $it['spec'] ?? null,
+                'qty'          => is_numeric($it['qty'] ?? 0) ? $it['qty'] : 0,
+                'unit'         => $it['unit'] ?? null,
+                'unit_price'   => is_numeric($it['price'] ?? 0) ? $it['price'] : 0,
+                'subtotal'     => is_numeric($it['amount'] ?? 0) ? $it['amount'] : 0,
+                'remark'       => $it['remark'] ?? null,
+            ];
+        }
+
+        $orderDate = $delivery->issued_date?->format('Y-m-d') ?? now()->format('Y-m-d');
+        $order = Order::create([
+            'order_no'           => $this->generateSaleOrderNo(),
+            'customer_id'        => $delivery->customer_id,
+            'source_document_id' => $this->docId,
+            'type'               => Order::TYPE_SALE,
+            'status'             => Order::STATUS_SHIPPED,
+            'order_date'         => $orderDate,
+            'delivery_date'      => $delivery->issued_date?->format('Y-m-d') ?? null,
+            'total_amount'       => number_format(collect($items)->sum('subtotal'), 2, '.', ''),
+            'currency'           => '¥',
+            'remark'             => '由送货单 ' . $delivery->doc_no . ' 生成',
+        ]);
+        $order->items()->createMany($items);
+
+        // 送货单关联这张新订单（"关联的订单状态显示为已发货"）
+        $delivery->update(['order_id' => $order->id]);
+
+        session()->flash('notify', '已根据送货单生成销售订单（已发货）：' . $order->order_no);
+
+        return redirect()->route('orders.edit', $order->id);
+    }
+
+    /**
      * 对账单：依据已选客户 + 对账周期，把该客户在对账周期内的（已出货/已对账）销售订单
      * 明细逐行拉入对账明细。以出货日期优先、其次订单日期判定是否落在周期内。
      */

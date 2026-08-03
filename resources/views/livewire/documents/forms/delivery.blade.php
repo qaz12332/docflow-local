@@ -20,6 +20,15 @@
                 @endforeach
             </select>
         </div>
+        @if($docId)
+        <div class="sm:col-span-2 lg:col-span-3">
+            <button type="button" wire:click="generateOrderFromDelivery"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                ⇨ 生成销售订单（已发货）
+            </button>
+            <span class="field-help">根据本次送货标的明细，一键生成一张「已发货」销售订单，并自动关联本送货单。</span>
+        </div>
+        @endif
         <div>
             <label class="field-label">客户名称</label>
             <input class="field-input" wire:model="data.customer_name" value="{{ $data['customer_name'] ?? '' }}">

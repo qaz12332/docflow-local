@@ -104,7 +104,7 @@ class Files extends Component
         if ($existing) {
             session()->flash('notify', '该单据已生成订单：' . $existing->order_no);
 
-            return $this->redirect(route('orders.edit', $existing->id));
+            return redirect()->route('orders.edit', $existing->id);
         }
 
         // 解析客户：优先用已关联客户，否则按名称匹配客户库
@@ -131,14 +131,16 @@ class Files extends Component
         // 订单日期与来源单据签发日保持一致（而非 now()），保证对账单「到期日=订单日+30天」口径统一
         $orderDate = $doc->issued_date?->format('Y-m-d') ?? now()->format('Y-m-d');
 
+        // 合同 → 草稿；送货单 → 已发货（并自动关联本送货单）
+        $isDelivery = $doc->type === 'delivery';
         $order = Order::create([
             'order_no'           => $orderNo,
             'customer_id'        => $customerId,
             'source_document_id' => $doc->id,
             'type'               => Order::TYPE_SALE,
-            'status'             => Order::STATUS_DRAFT,
+            'status'             => $isDelivery ? Order::STATUS_SHIPPED : Order::STATUS_DRAFT,
             'order_date'         => $orderDate,
-            'delivery_date'      => null,
+            'delivery_date'      => $isDelivery ? ($doc->issued_date?->format('Y-m-d') ?? null) : null,
             'total_amount'       => '0.00',
             'remark'             => '由 ' . $doc->doc_no . ' 生成',
         ]);
@@ -166,9 +168,15 @@ class Files extends Component
         }
         $order->update(['total_amount' => number_format($total, 2, '.', '')]);
 
-        session()->flash('notify', '已从 ' . $doc->doc_no . ' 生成销售订单 ' . $orderNo);
+        // 送货单生成订单后，把送货单关联到这张新订单（"关联的订单状态显示为已发货"）
+        if ($isDelivery) {
+            $doc->update(['order_id' => $order->id]);
+        }
 
-        return $this->redirect(route('orders.edit', $order->id));
+        $statusLabel = $isDelivery ? '已发货' : '草稿';
+        session()->flash('notify', '已从 ' . $doc->doc_no . ' 生成销售订单（' . $statusLabel . '）' . $orderNo);
+
+        return redirect()->route('orders.edit', $order->id);
     }
 
     public function render(): View

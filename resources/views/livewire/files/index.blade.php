@@ -72,9 +72,12 @@
                                class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-brand-600 transition hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-900/30">发邮件</a>
                             <a href="{{ route('documents.edit', $doc->id) }}"
                                class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50">编辑</a>
-                            @if($doc->type === 'contract')
+                            @if($doc->type === 'contract' || $doc->type === 'delivery')
                                 @if($doc->generatedOrders->isNotEmpty())
                                     <a href="{{ route('orders.edit', $doc->generatedOrders->first()->id) }}"
+                                       class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20">已生成订单 ↗</a>
+                                @elseif($doc->type === 'delivery' && $doc->order_id)
+                                    <a href="{{ route('orders.edit', $doc->order_id) }}"
                                        class="inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20">已生成订单 ↗</a>
                                 @else
                                     <button type="button" wire:click="createOrderFromDoc({{ $doc->id }})" wire:confirm="确认从 {{ $doc->doc_no }} 生成销售订单？"
