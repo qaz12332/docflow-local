@@ -733,14 +733,19 @@ class DocumentForm extends Component
             if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
                 continue;
             }
+            $qty    = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
+            $price  = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
+            $amount = is_numeric($it['amount'] ?? null) ? (float) $it['amount'] : 0;
+            // 金额优先用手填值；若未填金额则按 单价×数量 推算（与订单口径一致）
+            $subtotal = $amount > 0 ? $amount : $price * $qty;
             $items[] = [
                 'product_id'   => $it['product_id'] ?? null,
                 'product_name' => $it['name'] ?? '',
                 'spec'         => $it['spec'] ?? null,
-                'qty'          => is_numeric($it['qty'] ?? null) ? $it['qty'] : 0,
+                'qty'          => $qty,
                 'unit'         => $it['unit'] ?? null,
-                'unit_price'   => is_numeric($it['price'] ?? null) ? $it['price'] : 0,
-                'subtotal'     => is_numeric($it['amount'] ?? null) ? $it['amount'] : 0,
+                'unit_price'   => $price,
+                'subtotal'     => $subtotal,
                 'remark'       => $it['remark'] ?? null,
             ];
         }

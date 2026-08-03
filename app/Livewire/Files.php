@@ -153,7 +153,9 @@ class Files extends Component
             }
             $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
             $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
-            $subtotal = $qty * $price;
+            $amount = is_numeric($it['amount'] ?? null) ? (float) $it['amount'] : 0;
+            // 金额优先用手填值；未填金额则按 单价×数量 推算（与订单口径一致）
+            $subtotal = $amount > 0 ? $amount : $qty * $price;
             $total += $subtotal;
             $order->items()->create([
                 'product_id'   => $it['product_id'] ?? null,

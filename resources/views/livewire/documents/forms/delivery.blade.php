@@ -75,6 +75,8 @@
                     <th class="px-2 py-2 text-left">规格</th>
                     <th class="px-2 py-2 text-left">数量</th>
                     <th class="px-2 py-2 text-left">单位</th>
+                    <th class="px-2 py-2 text-left">单价</th>
+                    <th class="px-2 py-2 text-left">金额</th>
                     <th class="px-2 py-2 text-left">备注</th>
                     <th class="px-2 py-2"></th>
                 </tr>
@@ -89,6 +91,8 @@
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}" inputmode="decimal"></td>
+                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" inputmode="decimal"></td>
                         <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
                         <td class="p-1 text-right">
                             <button type="button" wire:click="removeItem('items', {{ $i }})"
