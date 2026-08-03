@@ -46,7 +46,13 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: u-plating-tunnel
-    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
+    # cloudflared 官方镜像 entrypoint 是 exec 形式（无 shell 包裹），且基座是 distroless（无 /bin/sh）：
+    # 不能靠 command 里 $VAR 展开，也不能用 sh -c 包裹。
+    # 正确做法：用 cloudflared 原生识别的环境变量 TUNNEL_TOKEN（经 env_file 注入容器即可），
+    # command 不再传 --token，避免字面量/插值问题。
+    env_file:
+      - ./deploy/.env
+    command: tunnel --no-autoupdate run
     restart: unless-stopped
     depends_on:
       - app

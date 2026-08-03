@@ -1,18 +1,18 @@
 # 优镀文件管理系统 · NAS 部署指南（GUI 点击版）
 
-> 适用：绿联 UGOS（DX4600 等）、群晖 DSM、威联通 QTS 等带 Docker 图形界面的 NAS。
-> 全程鼠标点击，**不需要敲命令行**。命令只作为"可选进阶"附注。
+> 适用：绿联 UGOS（DX4600 等）、群晖 DSM、威联通 QTS 等带 Docker 图形界面的 NAS。  
+> 全程鼠标点击，**不需要敲命令行**。命令只作为"可选进阶"附注。  
 > 目标形态：三容器常驻（应用 + 定时备份 + 出网隧道），异地手机/电脑也能打开，数据自动备份到 GitHub 私有仓库。
 
 ---
 
 ## 0. 你要准备的三样东西
 
-| 东西 | 用途 | 大概多久 |
-|---|---|---|
-| 一台装了 Docker 的 NAS | 跑系统 | 已有 |
+| 东西                   | 用途          | 大概多久  |
+| -------------------- | ----------- | ----- |
+| 一台装了 Docker 的 NAS    | 跑系统         | 已有    |
 | 一个 Cloudflare 账号（免费） | 出网隧道，让外网能打开 | 10 分钟 |
-| 一个 GitHub 账号（免费） | 当备份保险箱 | 10 分钟 |
+| 一个 GitHub 账号（免费）     | 当备份保险箱      | 10 分钟 |
 
 > 没有域名也能用 Cloudflare 的临时地址先验证（`*.trycloudflare.com`），但**临时地址重启就变**，长期使用建议绑域名。
 
@@ -20,7 +20,7 @@
 
 ## 1. 第一步：在 Cloudflare 建 Tunnel 并复制 Token
 
-1. 打开 https://dash.cloudflare.com 注册/登录。
+1. 打开 <https://dash.cloudflare.com> 注册/登录。
 2. 左侧菜单点 **Zero Trust** → 首次进入会让你选套餐，选 **Free** 即可。
 3. 左侧菜单 **Networks → Tunnels** → 点蓝色按钮 **Create a tunnel**。
 4. 选 **Cloudflared** → 给隧道起名（比如 `uplating-nas`）→ **Save tunnel**。
@@ -29,7 +29,7 @@
    - Subdomain：填 `docflow`（或你喜欢的名字）
    - Domain：选你托管在 Cloudflare 的域名（没有就先跳过这步，用临时地址）
    - Type：**HTTP**
-   - URL：填 **`app:80`**（注意是容器名，不是 localhost）
+   - URL：填 **`c`**（注意是容器名，不是 localhost）
    - 点 **Save**。
 
 > 进阶附注：本方案用 **Token 模式**，不需要下载 cert.pem / config.yml，也不需要登录 Cloudflare CLI，NAS 上只需要把 Token 填进去。
@@ -38,7 +38,7 @@
 
 ## 2. 第二步：建 GitHub 备份仓库 + 申请访问令牌（PAT）
 
-1. 打开 https://github.com 注册/登录。
+1. 打开 <https://github.com> 注册/登录。
 2. 右上角 **+** → **New repository**：
    - Repository name：填 `uplating-backup`
    - 选 **Private**（私有，必须）
@@ -81,14 +81,11 @@
 
 1. 浏览器打开 `https://docflow.你的域名.com`（或内网 `http://NAS的IP:8080`）。
 2. 看到登录页，用**默认管理员**登录：
-
-   | 项 | 值 |
-  |---|---|
+   | 项  | 值                       |
+   | -- | ----------------------- |
    | 邮箱 | `admin@u-plating.local` |
-   | 密码 | `UPlating@2026` |
-
+   | 密码 | `UPlating@2026`         |
    > ⚠️ 这是首次启动自动创建的初始管理员，**登录后会被强制修改密码**，请马上改掉，不要再用默认密码。
-
 3. 按提示设置新密码（至少 8 位，含字母和数字）→ 自动进入系统首页。
 
 ---

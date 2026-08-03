@@ -30,10 +30,8 @@ class BackupTest extends TestCase
     /**
      * 覆盖 trait 默认实现：不注册 migrate:rollback 收尾。
      *
-     * 原因：① :memory: 库随连接销毁，本就不需要回滚清理；
-     * ② v1.0.x 旧迁移的 down() 在 SQLite 上有两个遗留 bug
-     *   （drop 带索引的列 / 重建表 rename 后索引名残留），
-     *   一旦触发 migrate:rollback 就会炸，与 T04 无关。
+     * 原因：:memory: 库随连接销毁，本就不需要回滚清理（当前版本 migrate/rollback/fresh
+     * 均已验证可用；此处只是省去对内存库无意义的收尾步骤）。
      */
     protected function runDatabaseMigrations()
     {

@@ -3,6 +3,16 @@ set -e
 
 cd /var/www/html
 
+# ── APP_KEY（必须在 migrate 之前）──
+# 镜像内 .env 的 APP_KEY 为空（构建期不固化密钥，防公开镜像泄露）。
+# deploy/.env 填了 APP_KEY → 环境变量非空 → 直接用；留空 → 首启自动生成并写回 .env，
+# 再 export 到进程环境，避免「env_file 注入的空环境变量遮蔽 .env 新值」
+# （phpdotenv immutable 不会用 .env 覆盖已存在的环境变量）。
+if [ -z "$APP_KEY" ]; then
+    php artisan key:generate --force
+    export APP_KEY="$(grep '^APP_KEY=' .env | head -n1 | cut -d= -f2-)"
+fi
+
 # 确保 storage 子目录存在且可写（挂载卷初始为空）
 mkdir -p storage/framework/{cache,sessions,views,testing} storage/app/public storage/logs storage/backups
 chown -R www-data:www-data storage

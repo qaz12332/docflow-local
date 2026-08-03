@@ -415,6 +415,24 @@ class RobustnessEdgeCaseTest extends TestCase
             ->assertStatus(404);
     }
 
+    /** E2b：已禁用类型（return，enabled=false）的新建页应 404，URL 直达不能绕过业务开关。 */
+    public function test_E2b_禁用类型新建页404(): void
+    {
+        $this->get('/documents/create/return')
+            ->assertStatus(404);
+    }
+
+    /** E2c：启用类型新建页全部 200（与路由 whereIn 同源，防 R3 修复误伤已开放类型）。 */
+    public function test_E2c_启用类型新建页全部200(): void
+    {
+        foreach (config('document_types.types', []) as $type => $def) {
+            if (! ($def['enabled'] ?? false)) {
+                continue;
+            }
+            $this->get(route('documents.create', $type))->assertOk();
+        }
+    }
+
     /** E3：未知类型文档的打印页（print_view 兜底）。 */
     public function test_E3_未知类型文档打印页不崩(): void
     {

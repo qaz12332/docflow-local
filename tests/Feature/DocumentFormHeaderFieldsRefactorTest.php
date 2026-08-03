@@ -179,12 +179,17 @@ class DocumentFormHeaderFieldsRefactorTest extends TestCase
     }
 
     /**
-     * 各文件类型的新建页都要能打开：form.blade.php 是所有类型共用的外壳，
+     * 各「已启用」文件类型的新建页都要能打开：form.blade.php 是所有类型共用的外壳，
      * 编译陷阱一旦复活会波及全部类型，这里做一次横向覆盖。
+     * （只覆盖 enabled=true 的类型：禁用类型如 return 已被路由 404 拦截，
+     * 见 RobustnessEdgeCaseTest::test_E2b_禁用类型新建页404。）
      */
     public function test_所有文件类型的新建页均可正常打开(): void
     {
-        $types = array_keys(config('document_types.types', []));
+        $types = array_keys(array_filter(
+            config('document_types.types', []),
+            static fn (array $t): bool => (bool) ($t['enabled'] ?? false)
+        ));
         $this->assertNotEmpty($types, '类型注册表不应为空');
 
         foreach ($types as $type) {

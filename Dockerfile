@@ -53,12 +53,12 @@ COPY --from=node_builder /app/public/build ./public/build
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf 'memory_limit=512M\nupload_max_filesize=20M\npost_max_size=24M\n' >> "$PHP_INI_DIR/php.ini"
 
-# 生产 .env（自动生成 APP_KEY，零配置即可运行）
+# 生产 .env（注意：**不**在镜像里生成 APP_KEY —— 镜像公开推送到 GHCR，固化密钥=公开密钥。
+# 运行期由 docker/entrypoint.sh 决定：deploy/.env 填了 APP_KEY 就用它；留空则容器首启自动生成并导出。）
 RUN cp .env.example .env \
     && sed -i 's#^APP_ENV=.*#APP_ENV=production#' .env \
     && sed -i 's#^APP_DEBUG=.*#APP_DEBUG=false#' .env \
     && sed -i 's#^APP_URL=.*#APP_URL=http://localhost:8080#' .env \
-    && php artisan key:generate --force \
     && php artisan package:discover --ansi \
     && php artisan route:cache
 

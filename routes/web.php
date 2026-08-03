@@ -51,10 +51,15 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'account.usable'])->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
     Route::get('/documents', Documents::class)->name('documents.index');
-    // 新建页只接受已注册的文件类型；未知类型（如手改 URL）直接 404，避免进组件后 @include(null) 崩 500。
+    // 新建页只接受「已启用」的文件类型键（enabled=true，与列表页 enabledTypes() 同源）。
+    // 未知类型或已禁用类型（如 return，业务上已下线）手改 URL 直达 → 404，
+    // 避免进入组件后 @include(null) 崩 500 / 绕过业务开关。
     // 允许列表从类型注册表派生，新增类型时无需再改路由。
     Route::get('/documents/create/{type}', DocumentForm::class)
-        ->whereIn('type', array_keys(config('document_types.types', [])))
+        ->whereIn('type', array_keys(array_filter(
+            config('document_types.types', []),
+            static fn (array $t): bool => (bool) ($t['enabled'] ?? false)
+        )))
         ->name('documents.create');
     Route::get('/documents/{id}/edit', DocumentForm::class)->name('documents.edit');
     Route::get('/documents/{id}/print', [DocumentPrintController::class, 'show'])->name('documents.print');
