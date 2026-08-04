@@ -64,6 +64,12 @@ COPY . .
 COPY --from=composer /app/vendor ./vendor
 COPY --from=node_builder /app/public/build ./public/build
 
+# .dockerignore 排除了 /storage，构建期 route:cache / package:discover 需要目录存在
+# （config/view.php 用 realpath() 取编译视图路径，目录缺失会抛 "Please provide a valid cache path"）
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/testing storage/framework/views \
+        storage/app/private storage/app/public storage/logs storage/backups bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
+
 # 生产 PHP 配置（字体解析需要较大内存，install 命令内部会再临时提到 1024M）
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf 'memory_limit=512M\nupload_max_filesize=20M\npost_max_size=24M\n' >> "$PHP_INI_DIR/php.ini"
