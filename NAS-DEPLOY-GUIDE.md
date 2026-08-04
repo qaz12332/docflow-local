@@ -244,7 +244,7 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data/database:/var/www/html/database
+      - ./data/database.sqlite:/var/www/html/database/database.sqlite  # 只挂单文件！挂整个目录会盖掉镜像内 migrations
       - ./data/storage:/var/www/html/storage
     restart: unless-stopped
     healthcheck:
@@ -263,7 +263,7 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data/database:/var/www/html/database
+      - ./data/database.sqlite:/var/www/html/database/database.sqlite  # 只挂单文件！挂整个目录会盖掉镜像内 migrations
       - ./data/storage:/var/www/html/storage
     restart: unless-stopped
     depends_on:
@@ -298,8 +298,9 @@ ADMIN_NAME=管理员
 ADMIN_EMAIL=admin@u-plating.local
 ADMIN_PASSWORD=UPlating@2026
 
-# ── SQLite（WAL）──
-DB_JOURNAL_MODE=WAL
+# ── SQLite（单文件挂载 + DELETE 模式）──
+# DELETE 避免 app/scheduler 两容器各自持有独立 WAL 导致数据视图不一致
+DB_JOURNAL_MODE=DELETE
 DB_BUSY_TIMEOUT=5000
 DB_SYNCHRONOUS=NORMAL
 
