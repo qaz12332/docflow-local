@@ -7,6 +7,9 @@
 #   3) 同目录放好 .env（复制 deploy/.env.example 并填写：APP_URL / CF_TUNNEL_TOKEN / BACKUP_*）；
 #   4) 部署。首次启动 entrypoint 自动：建 SQLite → migrate → 建初始管理员，零命令。
 #
+# 离线部署：各服务已设 `pull_policy: never`，镜像需先手动导入 NAS（见 NAS-DEPLOY-GUIDE 3.4 方式一），
+# compose 不会再联网拉取，彻底避开国内 NAS 访问 ghcr.io / docker.io 超时的问题。
+#
 # 三容器拓扑：app（Apache+PHP，宿主 8080:80 保留后路）
 #             + scheduler（同镜像跑 schedule:work，每日 03:00 自动备份）
 #             + cloudflared（Cloudflare Tunnel Token 模式，出站长连接，无需开放端口）
@@ -16,6 +19,8 @@
 services:
   app:
     image: ${IMAGE:-ghcr.io/qaz12332/docflow-local:latest}
+    # 离线部署保险：镜像已手动导入 NAS，禁止 compose 再去联网拉取（国内 NAS 常连不上 ghcr.io/docker.io）
+    pull_policy: never
     container_name: uplating-app
     ports:
       - "${APP_PORT:-8080}:80"
@@ -35,6 +40,8 @@ services:
 
   scheduler:
     image: ${IMAGE:-ghcr.io/qaz12332/docflow-local:latest}
+    # 离线部署保险：同上，禁止联网拉取
+    pull_policy: never
     container_name: uplating-scheduler
     command: php artisan schedule:work
     env_file:
@@ -48,6 +55,8 @@ services:
 
   cloudflared:
     image: cloudflare/cloudflared:latest
+    # 离线部署保险：cloudflared 镜像也需手动导入，禁止联网拉取（docker.io 在 NAS 上同样常超时）
+    pull_policy: never
     container_name: uplating-tunnel
     command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
     restart: unless-stopped

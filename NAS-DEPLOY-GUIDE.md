@@ -121,9 +121,24 @@
 | `BACKUP_GITHUB_TOKEN=` 后面 | 粘贴你的 GitHub 令牌（`github_pat_...`） |
 | `TUNNEL_TOKEN=` / `CF_TUNNEL_TOKEN=` | 路线 B 留空即可（不删行，让 = 后面是空的） |
 
-### 3.4 让 NAS 能拉取系统镜像（必须先做！否则报 denied）
+### 3.4 准备系统镜像（二选一）
 
-> ⚠️ 系统镜像存放在 GitHub 私有仓库（`ghcr.io/qaz12332/docflow-local`），NAS 直接拉会报 `denied`。**部署前必须先登录一次**。
+> 系统镜像有两个来源，选一种即可。**方式一（离线导入）最适合国内 NAS**——你的 NAS 访问 ghcr.io / docker.io 经常连不上或超时（报 `denied` 或 `Client.Timeout exceeded`），离线导入完全不依赖 NAS 网络；**方式二（登录拉取）适合 NAS 能正常访问 GitHub 的环境**。无论哪种，compose 已写 `pull_policy: never`，镜像就位后都**不会再联网**。
+
+**方式一：离线导入（推荐，你已经下载好镜像文件的用这个）**
+1. 打开 GitHub Releases：<https://github.com/qaz12332/docflow-local/releases> → 找到「系统镜像（NAS 离线导入）」这个 Release，下载两个文件：
+   - `docflow-image.tar.gz`（系统本体镜像）
+   - `cloudflared-image.tar.gz`（出网隧道镜像）
+2. 把这两个文件上传到 NAS（任意目录，比如 `uplating/` 文件夹里）。
+3. 打开 NAS 的 **Docker → 镜像**，点 **导入 / 加载 / Load**（不同品牌叫法不同）：
+   - 选 `docflow-image.tar.gz` → 导入（导入后镜像名显示为 `ghcr.io/qaz12332/docflow-local:latest`）
+   - 再选 `cloudflared-image.tar.gz` → 导入（导入后镜像名显示为 `cloudflare/cloudflared:latest`）
+4. 两个镜像都出现后，跳过下面"方式二"，直接做 3.5。
+
+> 💡 以后升级版本：重新下载 Releases 里最新的两个 tar.gz → 重新导入（同名会覆盖旧镜像）→ 在 3.5 里"重新部署/更新"项目即可。compose 的 `pull_policy: never` 保证全程不再联网。
+
+**方式二：登录 GitHub 拉取（仅当 NAS 能访问 ghcr.io 才用）**
+> ⚠️ 系统镜像在 GitHub 私有仓库，不登录直接拉会报 `denied`。
 
 1. 生成"能读包"的 GitHub 令牌（1 分钟）：
    - 打开 <https://github.com/settings/tokens?type=beta> → **Generate new token**，名字填 `ghcr-read`
@@ -142,7 +157,7 @@
 4. 填项目名：`uplating`（随便起，能认出来就行）。
 5. **项目来源**：选 **文件夹路径 / 从文件夹创建**（不要选手动粘贴内容那个选项）→ 点 **选择文件夹** → 找到刚才的 `uplating` 文件夹 → 确认。系统会自动读到里面的 `docker-compose.yml` 和 `.env`。
 6. 点 **创建 / 确定 / 应用**，开始部署。
-7. 等待 1~3 分钟（首次要下载镜像 + 自动初始化）。在「容器」列表里应看到 3 个容器状态为**运行中**：
+7. 等待 1~2 分钟（离线导入则直接用本地镜像，首次启动自动初始化：建数据库 → 跑迁移 → 建初始管理员）。在「容器」列表里应看到 3 个容器状态为**运行中**：
    - `uplating-app`（网站本体）
    - `uplating-scheduler`（定时备份）
    - `uplating-tunnel`（出网隧道）
@@ -221,6 +236,8 @@ php artisan tinker --execute='$u=App\Models\User::first(); $u->password="NewPass
 services:
   app:
     image: ghcr.io/qaz12332/docflow-local:latest
+    # 离线部署保险：镜像已手动导入 NAS，禁止 compose 再去联网拉取（见 3.4 方式一）
+    pull_policy: never
     container_name: uplating-app
     ports:
       - "8080:80"
@@ -239,6 +256,8 @@ services:
 
   scheduler:
     image: ghcr.io/qaz12332/docflow-local:latest
+    # 离线部署保险：同上，禁止联网拉取
+    pull_policy: never
     container_name: uplating-scheduler
     command: php artisan schedule:work
     env_file:
@@ -252,6 +271,8 @@ services:
 
   cloudflared:
     image: cloudflare/cloudflared:latest
+    # 离线部署保险：cloudflared 镜像也需手动导入，禁止联网拉取
+    pull_policy: never
     container_name: uplating-tunnel
     # 路线 B：Quick Tunnel 临时地址模式（无需 Token；从容器日志抄 https://xxx.trycloudflare.com）
     command: tunnel --no-autoupdate run --url http://app:80
