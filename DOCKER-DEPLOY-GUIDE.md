@@ -12,7 +12,7 @@
 
 | 文件 | 作用 |
 |------|------|
-| `Dockerfile` | 多阶段构建：node 构建前端 → composer 装生产依赖 → php:8.3-apache 运行镜像 |
+| `Dockerfile` | 多阶段构建：node 构建前端 → composer 装生产依赖 → php:8.4-apache-bookworm 运行镜像 |
 | `docker/entrypoint.sh` | 容器启动脚本：建目录/权限、迁移、storage 软链、预生成中文字体缓存、前台跑 Apache |
 | `docker-compose.yml` | 一键编排：命名卷持久化 database + storage，映射 8080:80 |
 | `.dockerignore` | 排除 `.env`/依赖/运行时数据（**保留 `.env.example`**，构建时用它生成镜像内置 .env） |
@@ -23,7 +23,7 @@
 ```
 阶段1 node:22        ── npm ci + npm run build ──▶ public/build（前端产物）
 阶段2 composer:2      ── composer install --no-dev ──▶ vendor（生产 PHP 依赖）
-阶段3 php:8.3-apache  ── 拼装代码 + 上面两份产物 + 开 gd/intl/zip/opcache
+阶段3 php:8.4-apache-bookworm  ── 拼装代码 + 上面两份产物 + 开 gd/intl/zip/opcache
                        ── Apache rewrite，docroot=/var/www/html/public
                        ── 生成生产 .env（APP_KEY 自动生成）
                        ── entrypoint 负责迁移/软链/字体缓存

@@ -569,7 +569,7 @@ compose 追加服务：
 ```
 ┌────────────────────── docker compose stack ──────────────────────┐
 │                                                                  │
-│  cloudflared ──(http://app:80)──► app (php:8.3-apache)           │
+│  cloudflared ──(http://app:80)──► app (php:8.4-apache-bookworm)  │
 │  (出站长连接，                    ├─ vol db-data     → /database │
 │   无需开放端口)                    └─ vol storage-data → /storage │
 │                                          ▲                       │
