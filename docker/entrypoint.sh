@@ -37,5 +37,9 @@ php artisan app:install-pdf-font || true
 # 确保运行用户可写
 chown -R www-data:www-data storage bootstrap/cache database
 
-# 前台运行 Apache
+# 默认前台运行 Apache；若 compose 传了 command（如 scheduler 的 php artisan schedule:work），
+# 则先完成上方初始化（migrate/管理员/字体缓存），再 exec 该命令，否则其会被 apache2-foreground 吞掉
+if [ $# -gt 0 ]; then
+    exec "$@"
+fi
 exec apache2-foreground
