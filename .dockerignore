@@ -10,8 +10,15 @@
 /.env
 
 # 运行时数据（用卷持久化，不要打进镜像）
+# ⚠️ 只排除本地开发产生的 SQLite 数据文件，【绝不能】排除整个 /database 目录！
+# 历史故障：这里曾写作裸 `/database`，Dockerfile 的 `COPY . .` 受其约束，
+# 导致镜像内没有 database/migrations/，`php artisan migrate` 一个迁移都发现不到，
+# 只静默打印 "Nothing to migrate"，users 表永远建不出来 → 容器在
+# "SQLSTATE[HY000]: General error: 1 no such table: users" 上无限重启。
+# migrations / seeders / factories 是建表脚本，必须进镜像。
+# 模式与 database/.gitignore 保持一致（*.sqlite*，含 -wal / -shm / -journal 旁文件）。
 /storage
-/database
+/database/*.sqlite*
 /public/storage
 
 # 测试与日志
