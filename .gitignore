@@ -37,6 +37,9 @@ Thumbs.db
 # 数据备份（本地生成，不纳入版本控制）
 /storage/backups/
 
+# 持久化 APP_KEY（挂载卷内生成，绝不进版本库，否则等同公开密钥）
+/storage/app/.appkey
+
 # NAS 部署环境变量（含真实 Token，绝不进版本库）
 /deploy/.env
 

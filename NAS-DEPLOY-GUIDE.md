@@ -121,6 +121,8 @@
 | `BACKUP_GITHUB_TOKEN=` 后面 | 粘贴你的 GitHub 令牌（`github_pat_...`） |
 | `TUNNEL_TOKEN=` / `CF_TUNNEL_TOKEN=` | 路线 B 留空即可（不删行，让 = 后面是空的） |
 
+> ⚠️ **APP_URL 必须和你的真实访问地址一字不差**：用局域网 `http://NAS的IP:8080` 直连时，把 `APP_URL` 也设成 `http://NAS的IP:8080`（别用 https 隧道域名占位）；否则登录成功后会被重定向到一个打不开的网址。
+
 ### 3.4 准备系统镜像（二选一）
 
 > 系统镜像有两个来源，选一种即可。**方式一（离线导入）最适合国内 NAS**——你的 NAS 访问 ghcr.io / docker.io 经常连不上或超时（报 `denied` 或 `Client.Timeout exceeded`），离线导入完全不依赖 NAS 网络；**方式二（登录拉取）适合 NAS 能正常访问 GitHub 的环境**。无论哪种，compose 已写 `pull_policy: never`，镜像就位后都**不会再联网**。
@@ -225,6 +227,19 @@ php artisan tinker --execute='$u=App\Models\User::first(); $u->password="NewPass
 
 见 `docs/排障手册.md`（服务起不来 / 打不开 / 登录跳回 / 备份失败 / 隧道离线等）。
 
+### 9.1 点「登录」闪一下、表单清空、无报错（= 419，不是 500）
+
+**症状**：输入正确账号点登录，页面"闪一下"、输入框被清空回到空登录页、浏览器无任何报错弹窗。这一般是 Laravel **419 页面过期（CSRF / 会话对不上）**，而不是 500（大红报错的那种）。根因通常是**会话 cookie 没存住**：
+
+1. **先查 `TRUSTED_PROXIES` 是否误设 `*`**：如果你是用局域网 `http://IP:8080` 直连，但 `.env` 里 `TRUSTED_PROXIES=*`，Laravel 会采信绿联反代 / Cloudflared 带来的 `X-Forwarded-Proto: https`，把请求误判成 https → 会话 cookie 被打上 `Secure` → 浏览器在纯 http 页面拒绝保存 → 下一请求没有会话 → CSRF 对不上 → 419。
+   → **解决**：局域网直连时把 `TRUSTED_PROXIES` 改成**留空**（只有走 Cloudflare Tunnel(https) 才填 `*`）。
+2. **再查 `SESSION_SECURE_COOKIE` 是否与访问协议一致**：局域网 http 直连应**留空**（cookie 不标 Secure，http 下能存住）；仅走 Tunnel(https) 才设 `true`。
+3. **按访问方式二选一配置（两者必须配套，不可混用）**：
+   - **局域网 `http://IP:8080` 直连** → `TRUSTED_PROXIES` 留空 + `SESSION_SECURE_COOKIE` 留空（cookie 不加 secure，http 页能存住，登录正常）；
+   - **仅走 Cloudflare Tunnel(https)** → `TRUSTED_PROXIES=*` + `SESSION_SECURE_COOKIE=true`（信任代理以采信 https、cookie 标 secure，避免登录后 http 跳转死循环）。
+   - ⚠ Tunnel 场景漏设 `TRUSTED_PROXIES` 会 419；局域网场景误设 `*` 也会 419。
+4. **`APP_KEY` 现在会自动持久化（无需手动填、也不要进容器执行命令）**：新版本首次启动会自动生成密钥并存到 `data/storage/app/.appkey`，之后重建容器自动复用，不会因换密钥掉登录。只有**从旧版本升级**的用户，第一次重建容器时会换一次新密钥（旧会话全失效，属正常一次性行为）——若此时点登录"闪一下就回来"，先按 **Ctrl+F5 强制刷新**清掉旧 cookie，再登录即可，之后不会再发生。
+
 ---
 
 ## 附录 A：docker-compose.yml（完整内容，直接全选复制）
@@ -287,8 +302,10 @@ services:
 ```bash
 # ── 应用 ──
 APP_URL=http://localhost:8080
+# ⚠ APP_URL 必须与你真实访问地址一字不差：用局域网 http://NAS的IP:8080 直连时这里也填 http://NAS的IP:8080（别用 https 隧道域名占位），否则登录成功后会跳到一个打不开的网址。
 APP_TIMEZONE=Asia/Shanghai
-# 留空 = 容器首次启动自动生成；建议固定：docker compose exec app php artisan key:generate 后把 base64:... 填这里
+# ℹ️ 留空即可：首次启动会自动生成并持久化到 data/storage/app/.appkey，之后重建容器会自动复用、不会掉登录。
+#   若你想手动固定也可以，填了以填的为准（优先级最高）。
 APP_KEY=
 
 # ── 初始管理员（首次启动自动创建；登录后强制改密）──
@@ -302,8 +319,9 @@ DB_JOURNAL_MODE=DELETE
 DB_BUSY_TIMEOUT=5000
 DB_SYNCHRONOUS=NORMAL
 
-# ── 反向代理（Cloudflare Tunnel 必需，否则登录后重定向循环）──
-TRUSTED_PROXIES=*
+# ── 反向代理（仅 Cloudflare Tunnel(https) 场景需要；局域网 http 直连请留空，否则会被误判 https 导致 419）──
+TRUSTED_PROXIES=
+# ℹ️ 局域网 http://IP:8080 直连 → 留空；仅走 Cloudflare Tunnel(https) 才填 *。
 
 # ── Cloudflare Tunnel（路线 B 临时地址：下面两个都留空）──
 TUNNEL_TOKEN=

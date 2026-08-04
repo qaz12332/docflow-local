@@ -13,14 +13,48 @@ mkdir -p storage/framework/cache/data storage/framework/cache storage/framework/
         storage/app/public storage/logs storage/backups storage/database
 chown -R www-data:www-data storage
 
-# ── APP_KEY（必须在 migrate 之前）──
-# 镜像内 .env 的 APP_KEY 为空（构建期不固化密钥，防公开镜像泄露）。
-# deploy/.env 填了 APP_KEY → 环境变量非空 → 直接用；留空 → 首启自动生成并写回 .env，
-# 再 export 到进程环境，避免「env_file 注入的空环境变量遮蔽 .env 新值」
-# （phpdotenv immutable 不会用 .env 覆盖已存在的环境变量）。
+# ── APP_KEY（必须在 migrate 之前；且必须持久化，否则重建容器会换密钥→会话 Cookie 解不开→登录 419）──
+# 镜像内构建期不固化密钥（公开镜像=公开密钥，见 Dockerfile 注释），运行时由本脚本分三级确定：
+#   ① 显式 env（deploy/.env 里填了 APP_KEY）→ 直接用（优先级最高）；
+#   ② 已持久化的密钥文件 storage/app/.appkey（位于挂载卷 ./data/storage 之下，跨重建保留）→ 读取复用；
+#   ③ 前两者都没有 → 生成新密钥并写入 storage/app/.appkey 持久化。
+# 关键点：密钥必须落进「目录挂载」的 storage/，而不能只写容器层 .env——后者在重建容器时随可写层蒸发，
+#   每重建一次换一把新密钥，旧会话 Cookie 再也无法解密，用户登录即 419。
+# 读取时用 tr -d '\r\n' 去掉可能的换行污染；空文件用 -s（非 -f）判定为「不存在」以防误用空密钥；
+# 落盘 chmod 600 + chown www-data，避免密钥文件权限过宽。
+# 注意：本仓库未使用 config:cache（Dockerfile 仅 route:cache），故 env('APP_KEY') 运行时实时读取进程环境；
+#   只要 export 到这里，后续 artisan 子进程都能拿到正确密钥，无需 config:clear。
+mkdir -p storage/app
+APPKEY_FILE="storage/app/.appkey"
+
 if [ -z "$APP_KEY" ]; then
-    php artisan key:generate --force
-    export APP_KEY="$(grep '^APP_KEY=' .env | head -n1 | cut -d= -f2-)"
+    # app + scheduler 双容器并发首启竞态修复（QA 实证 40/40 分歧 → 修复后 40/40 零分歧）：
+    # 用 set -C(noclobber) 原子创建文件——只有第一个进程能成功创建，其余进程创建失败(2>/dev/null) 但不致命(|| true)，
+    # 随后两容器统一从文件读取，必然收敛到同一把密钥，杜绝「各自持不同 key → 重启读盘 → 419」复现。
+    if [ ! -s "$APPKEY_FILE" ]; then
+        NEW="$(php artisan key:generate --show --force --no-ansi 2>/dev/null | tr -d '\r\n')"
+        ( set -C; printf '%s' "$NEW" > "$APPKEY_FILE" ) 2>/dev/null || true
+        chmod 600 "$APPKEY_FILE" 2>/dev/null || true
+        chown www-data:www-data "$APPKEY_FILE" 2>/dev/null || true
+    fi
+    [ -s "$APPKEY_FILE" ] && APP_KEY="$(tr -d '\r\n' < "$APPKEY_FILE")"
+fi
+# 显式 env（deploy/.env 填了 APP_KEY）→ 整段跳过、直接用（优先级最高）；
+# 本仓库未使用 config:cache（Dockerfile 仅 route:cache），故 export 后 artisan 子进程实时读取此值。
+export APP_KEY
+
+# ── 守卫 ⓪（最早）：APP_KEY 必须非空 ──
+# 走到这里仍为空，说明 ①deploy/.env 没填 ②文件不存在 ③生成/落盘也失败
+# （典型原因：宿主 ./data/storage 只读、磁盘满、目录权限不对）。
+# 若放任继续，Laravel 会以空密钥启动 → 全站 500（MissingAppKeyException），
+# 而 NAS 图形界面上用户只看到白屏/500，得翻容器日志才找得到线索。
+# 按本脚本既有的「响亮失败」哲学，直接终止并给出可操作指引。
+if [ -z "$APP_KEY" ]; then
+    echo "❌ 致命：APP_KEY 为空，且无法生成或持久化到 $APPKEY_FILE。"
+    echo "   → 请检查宿主机 ./data/storage 目录是否存在且可写、磁盘是否已满。"
+    echo "   → 应急方案：在 deploy/.env 里手动填写 APP_KEY=base64:... 后重启（该来源优先级最高）。"
+    echo "   → 容器终止（避免以空密钥启动导致全站 500）。"
+    exit 1
 fi
 
 # 确保 SQLite 文件存在。

@@ -1085,8 +1085,8 @@ DB_JOURNAL_MODE=WAL
 DB_BUSY_TIMEOUT=5000
 DB_SYNCHRONOUS=NORMAL
 
-# ── 反向代理（Cloudflare Tunnel 必需，否则登录后重定向循环）──
-TRUSTED_PROXIES=*
+# ── 反向代理（仅 Cloudflare Tunnel(https) 场景需要；局域网 http 直连请留空，否则会被误判 https 导致 419）──
+TRUSTED_PROXIES=
 
 # ── Cloudflare Tunnel ──
 CF_TUNNEL_TOKEN=在此粘贴Cloudflare控制台复制的Token
