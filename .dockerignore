@@ -21,6 +21,14 @@
 /database/*.sqlite*
 /public/storage
 
+# 编译缓存（本地 artisan 产物，绝不能带进镜像）
+# ⚠️ 路由缓存会冻结 Livewire 的密钥派生前缀（/livewire-{hash}）：
+# 前缀 = substr(sha256(APP_KEY . 'livewire-endpoint'), 0, 8)，而 APP_KEY 是运行期才生成的。
+# 一旦本地 route:cache 的产物混入镜像，运行期渲染出的前缀与缓存内的对不上，
+# livewire.min.js 与 /livewire-{hash}/update 全部 404 → 登录页"闪一下就清空"。
+# packages.php / services.php 由构建期 package:discover 重新生成，无需带入。
+/bootstrap/cache
+
 # 测试与日志
 /tests
 /phpunit.xml

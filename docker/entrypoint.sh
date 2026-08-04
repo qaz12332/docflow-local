@@ -22,7 +22,7 @@ chown -R www-data:www-data storage
 #   每重建一次换一把新密钥，旧会话 Cookie 再也无法解密，用户登录即 419。
 # 读取时用 tr -d '\r\n' 去掉可能的换行污染；空文件用 -s（非 -f）判定为「不存在」以防误用空密钥；
 # 落盘 chmod 600 + chown www-data，避免密钥文件权限过宽。
-# 注意：本仓库未使用 config:cache（Dockerfile 仅 route:cache），故 env('APP_KEY') 运行时实时读取进程环境；
+# 注意：本仓库未使用任何构建期缓存（Dockerfile 既无 config:cache 也无 route:cache），故 env('APP_KEY') 运行时实时读取进程环境；
 #   只要 export 到这里，后续 artisan 子进程都能拿到正确密钥，无需 config:clear。
 mkdir -p storage/app
 APPKEY_FILE="storage/app/.appkey"
@@ -40,7 +40,7 @@ if [ -z "$APP_KEY" ]; then
     [ -s "$APPKEY_FILE" ] && APP_KEY="$(tr -d '\r\n' < "$APPKEY_FILE")"
 fi
 # 显式 env（deploy/.env 填了 APP_KEY）→ 整段跳过、直接用（优先级最高）；
-# 本仓库未使用 config:cache（Dockerfile 仅 route:cache），故 export 后 artisan 子进程实时读取此值。
+# 本仓库未使用 config:cache / route:cache，故 export 后 artisan 子进程与 Livewire 路由前缀均实时按此密钥解析。
 export APP_KEY
 
 # ── 守卫 ⓪（最早）：APP_KEY 必须非空 ──

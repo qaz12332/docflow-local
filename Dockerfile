@@ -64,7 +64,7 @@ COPY . .
 COPY --from=composer /app/vendor ./vendor
 COPY --from=node_builder /app/public/build ./public/build
 
-# .dockerignore 排除了 /storage，构建期 route:cache / package:discover 需要目录存在
+# .dockerignore 排除了 /storage，构建期 package:discover / livewire:publish 需要目录存在
 # （config/view.php 用 realpath() 取编译视图路径，目录缺失会抛 "Please provide a valid cache path"）
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/testing storage/framework/views \
         storage/app/private storage/app/public storage/logs storage/backups bootstrap/cache \
@@ -76,12 +76,23 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 
 # 生产 .env（注意：**不**在镜像里生成 APP_KEY —— 镜像公开推送到 GHCR，固化密钥=公开密钥。
 # 运行期由 docker/entrypoint.sh 决定：deploy/.env 填了 APP_KEY 就用它；留空则容器首启自动生成并导出。）
+#
+# 【禁止 route:cache】Livewire 的脚本/更新路由前缀由 EndpointResolver::prefix() 算出：
+#   '/livewire-' . substr(hash('sha256', config('app.key').'livewire-endpoint'), 0, 8)
+# 构建期 APP_KEY 为空，route:cache 会把「空密钥前缀」冻进路由缓存；运行期 entrypoint
+# 生成真实 APP_KEY，@livewireScripts 渲染出的是「真实密钥前缀」，二者对不上 →
+# livewire.min.js 与 /livewire-{hash}/update 全部 404，登录组件无法提交。
+# 因此这里只跑 package:discover，不做 route:cache（本项目同样未使用 config:cache）。
+#
+# 【双保险】livewire:publish --assets 把 JS/CSS 发布到 public/vendor/livewire/，
+# FrontendAssets::usePublishedAssetsIfAvailable() 检测到 manifest.json 后会改用
+# 静态路径 /vendor/livewire/livewire.min.js?id={version}，彻底与 APP_KEY 解耦。
 RUN cp .env.example .env \
     && sed -i 's#^APP_ENV=.*#APP_ENV=production#' .env \
     && sed -i 's#^APP_DEBUG=.*#APP_DEBUG=false#' .env \
     && sed -i 's#^APP_URL=.*#APP_URL=http://localhost:8080#' .env \
     && php artisan package:discover --ansi \
-    && php artisan route:cache
+    && php artisan livewire:publish --assets
 
 # 启动脚本：迁移 / 软链 / 字体缓存 / 权限
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
