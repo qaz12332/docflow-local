@@ -244,7 +244,6 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data/database.sqlite:/var/www/html/database/database.sqlite  # 只挂单文件！挂整个目录会盖掉镜像内 migrations
       - ./data/storage:/var/www/html/storage
     restart: unless-stopped
     healthcheck:
@@ -263,7 +262,6 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data/database.sqlite:/var/www/html/database/database.sqlite  # 只挂单文件！挂整个目录会盖掉镜像内 migrations
       - ./data/storage:/var/www/html/storage
     restart: unless-stopped
     depends_on:

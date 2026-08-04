@@ -222,7 +222,7 @@ class Settings extends Component
             return;
         }
 
-        $db = database_path('database.sqlite');
+        $db = config('database.connections.sqlite.database');
         $this->snapshotCurrent('restore_before_');
         copy($src, $db);
         $this->clearCaches();
@@ -248,7 +248,7 @@ class Settings extends Component
             return;
         }
 
-        $db = database_path('database.sqlite');
+        $db = config('database.connections.sqlite.database');
         $this->snapshotCurrent('restore_before_');
         copy($tmp, $db);
         $this->clearCaches();

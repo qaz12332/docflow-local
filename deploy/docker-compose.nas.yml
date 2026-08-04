@@ -27,9 +27,9 @@ services:
     env_file:
       - ./.env
     volumes:
-      # 数据目录默认落在 compose 同目录 ./data/ 下；注意：只挂 sqlite 单文件，
-      # 切勿挂整个 /var/www/html/database 目录（会盖掉镜像内 database/migrations 迁移脚本，导致 migrate 无表可建、反复重启）
-      - ${DB_DATA_PATH:-./data/database.sqlite}:/var/www/html/database/database.sqlite
+      # 数据目录默认落在 compose 同目录 ./data/storage 下（含 SQLite 库、上传、日志、缓存）。
+      # 仅挂这一个目录；数据库文件位于 storage/database/database.sqlite，
+      # 与镜像内 database/migrations（建表脚本）所在目录完全分离，迁移脚本永不丢失。
       - ${STORAGE_DATA_PATH:-./data/storage}:/var/www/html/storage
     restart: unless-stopped
     healthcheck:
@@ -48,7 +48,6 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ${DB_DATA_PATH:-./data/database.sqlite}:/var/www/html/database/database.sqlite
       - ${STORAGE_DATA_PATH:-./data/storage}:/var/www/html/storage
     restart: unless-stopped
     depends_on:

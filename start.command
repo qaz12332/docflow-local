@@ -85,7 +85,7 @@ echo "👤 检查初始管理员..."
 #      - 仅保留最近 10 份自动备份，避免磁盘被占满
 #      - 备份失败不影响启动
 echo "💾 启动前自动备份数据库..."
-DB_FILE="database/database.sqlite"
+DB_FILE="storage/database/database.sqlite"
 BACKUP_DIR="storage/backups"
 if [ -f "$DB_FILE" ]; then
   mkdir -p "$BACKUP_DIR"

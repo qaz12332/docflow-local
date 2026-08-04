@@ -442,8 +442,9 @@ cd /var/www/html
 mkdir -p storage/framework/{cache,sessions,views,testing} storage/app/public storage/logs storage/backups
 chown -R www-data:www-data storage
 
-# 【新增】确保 SQLite 文件存在（首次挂空卷时 database/ 是空目录）
-[ -f database/database.sqlite ] || (touch database/database.sqlite && chown www-data:www-data database/database.sqlite)
+# 【新增】确保 SQLite 文件存在（位于 storage/database，与 migrations 目录分离）
+mkdir -p storage/database
+[ -f storage/database/database.sqlite ] || (touch storage/database/database.sqlite && chown www-data:www-data storage/database/database.sqlite)
 
 php artisan migrate --force
 

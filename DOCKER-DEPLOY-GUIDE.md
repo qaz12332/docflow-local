@@ -50,17 +50,16 @@ open http://localhost:8080
 
 ## 五、数据持久化
 
-`docker-compose.yml` 用两个**命名卷**持久化，容器重建/升级不丢数据：
+`docker-compose.yml` 用一个**命名卷**持久化，容器重建/升级不丢数据：
 
-- `db-data`     → `/var/www/html/database`（SQLite 库文件）
-- `storage-data`→ `/var/www/html/storage`（上传文件、字体缓存 `storage/fonts`、日志）
+- `storage-data`→ `/var/www/html/storage`（SQLite 库 `storage/database/database.sqlite`、上传文件、字体缓存 `storage/fonts`、日志、备份）
 
 查看/备份卷：
 ```bash
 docker volume ls | grep u-plating
-# 备份数据库
-docker run --rm -v u-plating-docflow_db-data:/db -v $PWD/backup:/out busybox \
-  cp /db/database.sqlite /out/database.sqlite
+# 备份数据库（库位于 storage 卷内 storage/database/database.sqlite）
+docker run --rm -v u-plating-docflow_storage-data:/data -v $PWD/backup:/out busybox \
+  cp /data/database/database.sqlite /out/database.sqlite
 ```
 
 ## 六、访问与端口

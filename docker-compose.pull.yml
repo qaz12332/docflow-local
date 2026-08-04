@@ -16,9 +16,8 @@ services:
     environment:
       APP_URL: "${APP_URL:-http://localhost:8080}"
     volumes:
-      # 持久化 SQLite 数据库
-      - db-data:/var/www/html/database
-      # 持久化上传文件 / 字体缓存 / 日志 / 备份
+      # SQLite 库 + 上传 / 字体缓存 / 日志 / 备份 全部落在 storage 卷
+      # （DB 位于 storage/database/database.sqlite，与镜像内 database/migrations 分离，迁移脚本永不丢失）
       - storage-data:/var/www/html/storage
     restart: unless-stopped
     healthcheck:
@@ -37,7 +36,7 @@ services:
     environment:
       APP_URL: "${APP_URL:-http://localhost:8080}"
     volumes:
-      - db-data:/var/www/html/database
+      # 与 app 共享同一 storage 卷（SQLite 位于 storage/database/database.sqlite）
       - storage-data:/var/www/html/storage
     restart: unless-stopped
     depends_on:
@@ -58,5 +57,4 @@ services:
       - app
 
 volumes:
-  db-data:
   storage-data:

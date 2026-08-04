@@ -99,7 +99,6 @@ docker compose up -d --build
 ```bash
 docker build -t u-plating-docflow .
 docker run -d -p 8080:80 \
-  -v docflow-db:/var/www/html/database \
   -v docflow-storage:/var/www/html/storage \
   u-plating-docflow
 ```

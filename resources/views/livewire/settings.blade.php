@@ -131,7 +131,7 @@
                 <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">数据备份</h3>
                 <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                     所有业务数据（客户、订单、文档、记账、产品库）都保存在本地数据库文件
-                    <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">database/database.sqlite</code>。
+                    <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/database/database.sqlite</code>。
                     建议定期备份，防止误删或磁盘损坏导致数据丢失。
                 </p>
             </div>

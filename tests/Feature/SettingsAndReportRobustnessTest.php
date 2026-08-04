@@ -47,7 +47,7 @@ class SettingsAndReportRobustnessTest extends TestCase
      */
     public function test_从列表还原会拒绝无效备份且不覆盖实时库(): void
     {
-        $dbPath = database_path('database.sqlite');
+        $dbPath = config('database.connections.sqlite.database');
         $this->assertFileExists($dbPath, '开发库文件应存在');
 
         $mtimeBefore = filemtime($dbPath);
