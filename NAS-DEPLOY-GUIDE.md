@@ -275,7 +275,8 @@ services:
     pull_policy: never
     container_name: uplating-tunnel
     # 路线 B：Quick Tunnel 临时地址模式（无需 Token；从容器日志抄 https://xxx.trycloudflare.com）
-    command: tunnel --no-autoupdate run --url http://app:80
+    # 注意：临时地址用 `tunnel --url`，不能加 run（run 要求指定隧道名/ID，会报 requires ID or name）
+    command: tunnel --no-autoupdate --url http://app:80
     restart: unless-stopped
     depends_on:
       - app

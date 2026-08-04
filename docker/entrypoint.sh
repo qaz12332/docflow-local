@@ -3,6 +3,17 @@ set -e
 
 cd /var/www/html
 
+# ── 先确保 storage / database 目录存在且可写 ──
+# 挂载卷（./data/storage、./data/database）初始为空，会盖掉镜像内建好的目录；
+# 且该步骤必须在任何 `php artisan` 命令之前完成，否则 key:generate / migrate 启动时会因
+# 找不到缓存或视图编译目录而报 "Please provide a valid cache path"。
+# 注意：Laravel 文件缓存实际在 framework/cache/data，必须显式建（不用花括号展开，避免 sh 下不展开）。
+mkdir -p storage/framework/cache/data storage/framework/cache storage/framework/sessions \
+        storage/framework/views storage/framework/testing \
+        storage/app/public storage/logs storage/backups
+mkdir -p database
+chown -R www-data:www-data storage database
+
 # ── APP_KEY（必须在 migrate 之前）──
 # 镜像内 .env 的 APP_KEY 为空（构建期不固化密钥，防公开镜像泄露）。
 # deploy/.env 填了 APP_KEY → 环境变量非空 → 直接用；留空 → 首启自动生成并写回 .env，
@@ -13,13 +24,8 @@ if [ -z "$APP_KEY" ]; then
     export APP_KEY="$(grep '^APP_KEY=' .env | head -n1 | cut -d= -f2-)"
 fi
 
-# 确保 storage 子目录存在且可写（挂载卷初始为空）
-mkdir -p storage/framework/{cache,sessions,views,testing} storage/app/public storage/logs storage/backups
-chown -R www-data:www-data storage
-
 # 确保 SQLite 文件存在（镜像构建时 .dockerignore 排除了 /database，容器内无此目录；
 # 首次挂空卷时 database/ 也是空目录，需先 mkdir，否则 touch/chown 失败）
-mkdir -p database
 [ -f database/database.sqlite ] || (touch database/database.sqlite && chown www-data:www-data database/database.sqlite)
 
 # 数据库迁移（已迁移则自动跳过）
