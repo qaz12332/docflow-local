@@ -29,6 +29,8 @@ class ActivityLog extends Model
     public const ACTION_USER_ENABLED = 'user_enabled';
     public const ACTION_BACKUP_SUCCEEDED = 'backup_succeeded';
     public const ACTION_BACKUP_FAILED = 'backup_failed';
+    public const ACTION_RESTORE_SUCCEEDED = 'restore_succeeded';
+    public const ACTION_RESTORE_FAILED = 'restore_failed';
 
     /** 日志不可变：不自动维护 created_at / updated_at。 */
     public $timestamps = false;
@@ -95,6 +97,8 @@ class ActivityLog extends Model
             self::ACTION_USER_ENABLED => '启用账号',
             self::ACTION_BACKUP_SUCCEEDED => '备份成功',
             self::ACTION_BACKUP_FAILED => '备份失败',
+            self::ACTION_RESTORE_SUCCEEDED => '还原成功',
+            self::ACTION_RESTORE_FAILED => '还原失败',
         ];
     }
 

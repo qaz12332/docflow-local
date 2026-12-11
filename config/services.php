@@ -42,6 +42,9 @@ return [
     |
     | token 为空 = 只做本地备份，不推云端（不报错、不阻塞）。
     | 走 GitHub Contents API，无需安装 gh CLI。
+    | token 只从运行时 .env / 环境变量读取（BACKUP_GITHUB_TOKEN），
+    | 任何 PHP 代码里都不允许出现令牌字面量；也绝不写进备份包配置快照。
+    | 401 = 令牌失效、403 = 权限不足/限流，两者都会抛带语义的异常并写告警日志。
     |
     */
     'backup_github' => [

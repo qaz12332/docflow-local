@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- 仅测试用固定密钥：本地无 .env 时保证 EncryptCookies / Crypt 可用；生产仍由 entrypoint 注入 .appkey -->
+        <env name="APP_KEY" value="base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

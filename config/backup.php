@@ -35,4 +35,72 @@ return [
 
     'dir' => storage_path('backups'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | 自包含全量包（双轨制的新轨道）
+    |--------------------------------------------------------------------------
+    |
+    | full_dir：全量包 full_Ymd_His.tar.gz(.sha256) 的本地目录。留空时自动
+    |   取 backup.dir/full —— 这样测试只覆盖 backup.dir 也不会写进真实 storage。
+    | keep_full_local / keep_full_remote：全量包独立保留份数（按时间戳配对保留）。
+    | use_system_tar：默认 false（纯 PHP ustar 实现，零扩展依赖）；仅当明确
+    |   打开且系统 tar 可用时才尝试加速，当前实现保留该开关供未来扩展。
+    |
+    */
+
+    'full_dir' => env('BACKUP_FULL_DIR'),
+
+    'keep_full_local' => (int) env('BACKUP_KEEP_FULL_LOCAL', 20),
+
+    'keep_full_remote' => (int) env('BACKUP_KEEP_FULL_REMOTE', 30),
+
+    'use_system_tar' => (bool) env('BACKUP_USE_SYSTEM_TAR', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | 全量包纳入路径（package 内相对路径 => 仓库内相对路径）
+    |--------------------------------------------------------------------------
+    |
+    | 只纳入「系统代码以外」的数据；storage/fonts（25MB 字体缓存，可再生）、
+    | 日志、node_modules、.git 均不纳入。键为包内路径，值为 base_path() 下的源路径。
+    |
+    */
+
+    'include_paths' => [
+        'app/.appkey' => 'storage/app/.appkey',
+        'public/brand' => 'storage/app/public/brand',
+        'public/customers' => 'storage/app/public/customers',
+        'public/customer-files' => 'storage/app/public/customer-files',
+    ],
+
+    'exclude_paths' => [
+        '.DS_Store',
+        'Thumbs.db',
+        '.gitignore',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | 还原写入根目录与安全白名单
+    |--------------------------------------------------------------------------
+    |
+    | restore_storage_path 留空时用 storage_path()；测试可覆盖为临时目录，
+    | 保证还原测试不碰真实工作区。restore_roots 是解包路径前缀白名单（唯一真源）。
+    |
+    */
+
+    'restore_storage_path' => null,
+
+    'rollback_dir' => null,
+
+    'restore_roots' => [
+        'database/database.sqlite',
+        'app/.appkey',
+        'public/brand',
+        'public/customers',
+        'public/customer-files',
+        'manifest.json',
+        'config-snapshot.json',
+    ],
+
 ];

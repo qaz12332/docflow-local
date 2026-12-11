@@ -166,9 +166,10 @@ class BackupTest extends TestCase
         $this->assertNotNull($result['local']);
         $this->assertNotSame('skipped', $result['remote']);
 
-        // PUT 请求体断言：branch、sha（来自 GET）、base64 内容是 gzip 可解压的 SQLite
+        // PUT 请求体断言（旧链路）：branch、sha（来自 GET）、base64 内容是 gzip 可解压的 SQLite。
+        // 双轨制后还会有 full_*.tar.gz / .sha256 的 PUT，它们走独立断言，不能混在一起。
         Http::assertSent(function ($request) {
-            if ($request->method() !== 'PUT') {
+            if ($request->method() !== 'PUT' || ! str_ends_with($request->url(), '.sqlite.gz')) {
                 return false;
             }
             $body = $request->data();
@@ -176,6 +177,19 @@ class BackupTest extends TestCase
             $this->assertSame('abc123', $body['sha']);
             $unzipped = gzdecode((string) base64_decode((string) $body['content'], true));
             $this->assertStringContainsString('SQLite format 3', (string) $unzipped);
+
+            return true;
+        });
+
+        // 新链路：全量包推 backups/uplating/full/，解开后仍是标准 tar.gz。
+        Http::assertSent(function ($request) {
+            if ($request->method() !== 'PUT' || ! str_ends_with($request->url(), '.tar.gz')) {
+                return false;
+            }
+            $body = $request->data();
+            $this->assertSame('main', $body['branch']);
+            $tar = gzdecode((string) base64_decode((string) $body['content'], true));
+            $this->assertStringContainsString('SQLite format 3', (string) $tar);
 
             return true;
         });

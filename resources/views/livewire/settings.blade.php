@@ -210,4 +210,58 @@
         </div>
     </div>
 
+    {{-- 云端备份令牌 --}}
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">云端备份令牌</h3>
+                <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    令牌过期后可直接在此更换，无需改代码或重新部署。新令牌加密保存在数据卷
+                    <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/app/backup-github-token.enc</code>，
+                    页面仅显示脱敏尾号；未配置时自动回退到环境变量 <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">BACKUP_GITHUB_TOKEN</code>。
+                </p>
+            </div>
+            <div class="text-right">
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium {{ $github_token_masked !== '' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                    <span class="h-1.5 w-1.5 rounded-full {{ $github_token_masked !== '' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
+                    {{ $github_token_masked !== '' ? '已配置' : '未配置（使用环境变量）' }}
+                </span>
+                @if ($github_token_masked !== '')
+                    <p class="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">当前尾号 {{ $github_token_masked }}</p>
+                @endif
+                @if ($github_token_updated_at !== '')
+                    <p class="mt-0.5 text-xs text-slate-400">更新于 {{ $github_token_updated_at }}</p>
+                @endif
+            </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-end gap-3">
+            <div class="min-w-[260px] flex-1">
+                <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">新的 GitHub 令牌</label>
+                <input wire:model="github_token" type="password" autocomplete="new-password" placeholder="github_pat_..."
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                @error('github_token') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+            </div>
+            <flux:button wire:click="saveBackupToken" variant="primary" class="bg-brand-600 hover:bg-brand-700">
+                保存令牌
+            </flux:button>
+            @if ($github_token_masked !== '')
+                <flux:button wire:click="clearBackupToken" wire:confirm="确定清除云端令牌？清除后将回退使用环境变量中的令牌。" variant="danger">
+                    清除令牌
+                </flux:button>
+            @endif
+        </div>
+
+        @if ($backup_token_saved)
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+                <flux:icon name="check-circle" class="h-5 w-5" />
+                云端备份令牌已保存（加密存储，页面仅显示尾号），后续备份立即使用新令牌。
+            </div>
+        @endif
+
+        <p class="mt-3 text-xs leading-relaxed text-slate-400">
+            令牌以加密形式保存在 <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/app/backup-github-token.enc</code>（挂载卷内，容器重建不丢失），不会写入 .env，也不会进入备份包。未配置时沿用环境变量 BACKUP_GITHUB_TOKEN。
+        </p>
+    </div>
+
 </div>
