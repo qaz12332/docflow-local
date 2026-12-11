@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Services\BackupService;
+use App\Services\RestoreService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
@@ -73,13 +74,82 @@ class Backups extends Component
         return response()->download($path, $name);
     }
 
+    /**
+     * 还原全量包：完整复用 RestoreService 的安全链路（整包 SHA256 → 白名单解包 →
+     * manifest 逐条目校验 → 确认钩子 → 还原前回滚点 → 合并覆盖 → 清缓存 → 写日志）。
+     *
+     * 页面已用 wire:confirm 做二次确认；服务层仍显式传 confirmed=true，
+     * 绝不使用 force 绕过任何校验。
+     */
+    public function restoreFull(string $file): void
+    {
+        $name = basename($file);
+        if ($name !== $file || $name === '' || str_contains($name, '..') || ! str_ends_with($name, '.tar.gz')) {
+            $this->message = '还原失败：非法的备份包文件名';
+            session()->flash('notify', $this->message);
+
+            return;
+        }
+
+        $path = $this->fullDir() . '/' . $name;
+        if (! is_file($path)) {
+            $this->message = '还原失败：备份包不存在：' . $name;
+            session()->flash('notify', $this->message);
+
+            return;
+        }
+
+        try {
+            /** @var RestoreService $restore */
+            $restore = app(RestoreService::class);
+
+            // 先只读校验（verify 内含整包 SHA256 + manifest 校验），预览阶段的临时
+            // 解包目录含 APP_KEY 副本，必须在真正还原前清理。
+            $summary = $restore->verify($path);
+            $stage = (string) ($summary['stage'] ?? '');
+            if ($stage !== '') {
+                $restore->cleanup($stage);
+            }
+
+            $result = $restore->restore($path, ['confirmed' => true]);
+            if (empty($result['applied'])) {
+                $this->message = '还原未执行：' . (string) ($result['reason'] ?? '未确认');
+                session()->flash('notify', $this->message);
+
+                return;
+            }
+
+            // RestoreService 内部已清 config/view/cache；这里再做一次兜底，确保页面即时生效。
+            try {
+                Artisan::call('view:clear');
+                Artisan::call('cache:clear');
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            $rollback = (string) ($result['rollback'] ?? '');
+            $this->message = '还原完成：' . $name . ($rollback !== '' ? '；回滚点：' . $rollback : '');
+            $this->dispatch('notify', message: $this->message, type: 'success');
+            session()->flash('notify', $this->message);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->message = '还原失败：' . $e->getMessage();
+            $this->dispatch('notify', message: $this->message, type: 'error');
+            session()->flash('notify', $this->message);
+        }
+    }
+
     public function render(): View
     {
         $service = app(BackupService::class);
+        $local = $service->listLocal();
 
         return view('livewire.backups.index', [
-            'local' => $service->listLocal(),
+            'local' => $local,
             'status' => $service->lastStatus(),
+            'hasFull' => collect($local)->contains(
+                static fn (array $item): bool => ($item['type'] ?? '') === 'full'
+            ),
         ]);
     }
 

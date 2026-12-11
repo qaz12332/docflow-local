@@ -124,90 +124,16 @@
         </div>
     </div>
 
-    {{-- 数据备份 --}}
+    {{-- 数据备份 / 还原：统一入口在备份管理页（支持自包含全量包与安全校验） --}}
     <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">数据备份</h3>
-                <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    所有业务数据（客户、订单、文档、记账、产品库）都保存在本地数据库文件
-                    <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/database/database.sqlite</code>。
-                    建议定期备份，防止误删或磁盘损坏导致数据丢失。
-                </p>
-            </div>
-            <flux:button wire:click="createBackup" variant="primary" class="bg-brand-600 hover:bg-brand-700">
-                立即备份
-            </flux:button>
-        </div>
-
-        @if ($backupDone)
-            <div class="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                <flux:icon name="check-circle" class="h-5 w-5" />
-                备份已创建并保存在本机 storage/backups 目录。
-            </div>
-        @endif
-
-        <div class="mt-5">
-            @if (count($backups) === 0)
-                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-sm text-slate-400 dark:border-slate-700 dark:bg-slate-950">
-                    还没有备份，点击「立即备份」创建第一份。
-                </div>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
-                                <th class="px-3 py-2">备份时间</th>
-                                <th class="px-3 py-2">大小</th>
-                                <th class="px-3 py-2 text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($backups as $b)
-                                <tr class="border-b border-slate-100 dark:border-slate-800">
-                                    <td class="px-3 py-2 text-slate-700 dark:text-slate-300">{{ date('Y-m-d H:i:s', $b['time']) }}</td>
-                                    <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ number_format($b['size'] / 1024, 1) }} KB</td>
-                                    <td class="px-3 py-2 text-right">
-                                        <div class="inline-flex gap-3">
-                                            <button wire:click="restoreBackup('{{ $b['file'] }}')" wire:confirm="确定用此备份还原？当前数据会先自动备份以防误操作。" class="text-emerald-600 hover:underline">还原</button>
-                                            <button wire:click="downloadBackup('{{ $b['file'] }}')" class="text-brand-600 hover:underline">下载</button>
-                                            <button wire:click="deleteBackup('{{ $b['file'] }}')" wire:confirm="确定删除此备份？" class="text-rose-500 hover:underline">删除</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <p class="mt-3 text-xs leading-relaxed text-slate-400">
-                    自动保留最近 20 份。也可直接点上表的「还原」一键恢复，不必手动覆盖文件。
-                </p>
-            @endif
-
-            @if ($restored)
-                <div class="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                    <flux:icon name="check-circle" class="h-5 w-5" />
-                    已还原。请重启服务（双击 start.command，或重启 php artisan serve）使全部数据生效。
-                </div>
-            @endif
-
-            {{-- 上传外部备份还原 --}}
-            <div class="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
-                <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-300">从外部备份文件还原</h4>
-                <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    若你从其他电脑或旧备份拷贝来一个 <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">.sqlite</code> 文件，可在此上传还原（还原前当前数据会自动备份，可回退）。
-                </p>
-                <div class="mt-3 flex flex-wrap items-center gap-3">
-                    <input type="file" wire:model="restoreUpload" accept=".sqlite"
-                           class="block w-full max-w-xs text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-900/30 dark:file:text-brand-300">
-                    <button wire:click="uploadBackup" class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
-                        上传并还原
-                    </button>
-                </div>
-                @error('restoreBackup') <p class="mt-2 text-xs text-rose-500">{{ $message }}</p> @enderror
-                @error('restoreUpload') <p class="mt-2 text-xs text-rose-500">{{ $message }}</p> @enderror
-            </div>
-        </div>
+        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">数据备份与还原</h3>
+        <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            立即备份、下载、校验与还原已统一迁移到「备份管理」页面；该页面同时支持数据库快照和自包含全量包，还原走完整安全校验并自动生成回滚点。
+        </p>
+        <a href="{{ route('backups.index') }}"
+           class="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+            前往备份管理
+        </a>
     </div>
 
     {{-- 云端备份令牌 --}}

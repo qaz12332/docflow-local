@@ -78,6 +78,10 @@
                                 @if (($b['type'] ?? 'database') === 'full')
                                     <button wire:click="downloadChecksum('{{ $b['file'] }}.sha256')"
                                             class="ml-3 text-slate-500 hover:text-brand-600 dark:text-slate-400">校验值</button>
+                                    <button wire:click="restoreFull('{{ $b['file'] }}')"
+                                            wire:confirm="确定用此全量包还原？系统会先校验整包 SHA256 与文件清单，并自动生成回滚点；随后覆盖当前数据库、印章/Logo、客户资料与 APP_KEY。此操作不可撤销（可从回滚点恢复）。"
+                                            wire:loading.attr="disabled"
+                                            class="ml-3 text-rose-600 hover:text-rose-700 dark:text-rose-400">还原</button>
                                 @endif
                             </td>
                         </tr>
@@ -93,10 +97,15 @@
                 </tbody>
             </table>
         </div>
+        @if (! $hasFull)
+            <div class="border-t border-slate-100 px-5 py-3 text-xs text-amber-600 dark:border-slate-700 dark:text-amber-400">
+                暂无全量备份包，请先点击立即备份。
+            </div>
+        @endif
         <div class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-            全量包含数据库、印章/Logo、客户资料、APP_KEY 与配置清单；还原前请先下载 .sha256 校验值。
-            命令行校验：<code class="font-mono">php artisan app:backup:verify 备份包.tar.gz</code>；
-            还原：<code class="font-mono">php artisan app:backup:restore 备份包.tar.gz --dry-run</code>。
+            全量包含数据库、印章/Logo、客户资料、APP_KEY 与配置清单；点「还原」会先校验整包 SHA256 与文件清单，并自动生成回滚点。
+            也可先下载 .sha256 自行校验，或用命令行预览：
+            <code class="font-mono">php artisan app:backup:restore 备份包.tar.gz --dry-run</code>。
             云端失败时页面会显示「令牌失效」等明确提示，本地备份仍然有效。
         </div>
     </div>

@@ -32,6 +32,9 @@ class BackupService
     /** 最近一次 run() 的部分结果：失败时供命令层区分「本地已成功、云端失败」。 */
     private array $lastResult = [];
 
+    /** 远端保留策略（清理旧备份）的降级警告：不影响整体备份成败，但需日志/命令提示。 */
+    private array $pruneWarnings = [];
+
     /**
      * 令牌密文文件路径。
      *
@@ -152,10 +155,13 @@ class BackupService
      * 执行一次完整备份（旧链路 + 新全量链路并联）。
      *
      * @param  bool  $manual  是否手动触发（仅用于结果标记）
-     * @return array{manual: bool, local: string|null, full: string|null, remote: string, full_remote: string, pruned_local: int, pruned_full: int, pruned_remote: int, pruned_full_remote: int}
+     * @return array{manual: bool, local: string|null, full: string|null, remote: string, full_remote: string, pruned_local: int, pruned_full: int, pruned_remote: int, pruned_full_remote: int, warnings: list<string>}
      */
     public function run(bool $manual = false): array
     {
+        // 每次 run() 独立收集清理警告，绝不把上一次的告警带入新结果。
+        $this->pruneWarnings = [];
+
         $result = [
             'manual' => $manual,
             'local' => null,
@@ -167,6 +173,7 @@ class BackupService
             'pruned_full' => 0,
             'pruned_remote' => 0,
             'pruned_full_remote' => 0,
+            'warnings' => [],
         ];
         $this->lastResult = $result;
 
@@ -199,6 +206,7 @@ class BackupService
                 $pushed = $this->pushToGitHub($gz);
                 $result['remote'] = $pushed['status'] ?? 'ok';
                 $result['pruned_remote'] = $this->pruneRemote((int) config('backup.keep_remote', 30));
+                $result['warnings'] = $this->pruneWarnings;
                 $this->lastResult = $result;
 
                 // 全量包（含 .sha256）推独立子目录 backups/uplating/full/
@@ -207,9 +215,11 @@ class BackupService
                 $this->pushArtifact($fullTar . '.sha256', 'full');
                 $result['full_remote'] = 'ok';
                 $result['pruned_full_remote'] = $this->pruneArtifacts((int) config('backup.keep_full_remote', 30), 'full');
+                $result['warnings'] = $this->pruneWarnings;
                 $this->lastResult = $result;
             }
 
+            $result['warnings'] = $this->pruneWarnings;
             $this->notifyOutcome($result);
 
             return $result;
@@ -575,6 +585,15 @@ class BackupService
         $description .= '；全量包云端：'
             . ($result['full_remote'] === 'skipped' ? 'skipped（未配置 Token）' : (string) $result['full_remote']);
 
+        // 清理旧云端备份失败属于警告：备份本身成功，但必须留下可追溯记录。
+        $warnings = array_values(array_filter(
+            array_map('strval', (array) ($result['warnings'] ?? [])),
+            static fn (string $w): bool => $w !== ''
+        ));
+        if ($warnings !== []) {
+            $description .= '；警告：' . implode('；', $warnings);
+        }
+
         ActivityLogger::log(
             ActivityLog::ACTION_BACKUP_SUCCEEDED,
             'backup',
@@ -689,74 +708,123 @@ class BackupService
 
     /**
      * 远端通用保留策略：.sqlite.gz 按文件名时间序；全量包按时间戳双文件成对保留。
+     *
+     * GitHub Contents API 删除文件必须携带该文件 blob 的 sha，否则返回 422
+     * `"sha" wasn't supplied`。列目录条目自带 sha；缺失时删除前单独 GET 该文件兜底。
+     *
+     * 清理旧备份失败一律降级为警告：本地产物与新包推送均已成功，不能因删旧文件失败
+     * 把整次备份判为失败。警告写入 report() + result.warnings（命令层输出提示）。
      */
     private function pruneRemoteArtifacts(int $keep, string $subdir, string $suffix): int
     {
-        $cfg = config('services.backup_github', []);
-        $token = $this->resolveToken();
-        if (! $token) {
-            return 0;
-        }
-
-        $owner = $cfg['owner'] ?? 'qaz12332';
-        $repo = $cfg['repo'] ?? 'uplating-backup';
-        $prefix = (string) config('backup.path_prefix', 'uplating');
-        $dirPath = 'backups/' . $prefix . ($subdir !== '' ? '/' . trim($subdir, '/') : '');
-
-        $list = $this->githubRequest('GET', "https://api.github.com/repos/{$owner}/{$repo}/contents/{$dirPath}");
-        if ($list->status() === 404) {
-            return 0;
-        }
-        if ($list->failed()) {
-            throw new \RuntimeException('GitHub 列目录失败：HTTP ' . $list->status() . ' ' . $list->body());
-        }
-
-        // 文件名含 Ymd_His 时间戳，字典序 = 时间序（最旧在前）
-        $names = collect($list->json())
-            ->filter(function ($f) use ($suffix, $subdir) {
-                if (($f['type'] ?? '') !== 'file') {
-                    return false;
-                }
-                $name = (string) ($f['name'] ?? '');
-                // 全量包：.tar.gz 与其伴随 .sha256 必须成对保留/删除。
-                $matched = str_ends_with($name, $suffix)
-                    || ($subdir !== '' && str_ends_with($name, $suffix . '.sha256'));
-
-                return $matched;
-            })
-            ->pluck('name')
-            ->map(fn ($name) => (string) $name)
-            ->sort()
-            ->values()
-            ->all();
-
-        $stamps = [];
-        foreach ($names as $name) {
-            if (preg_match('/(\d{8}_\d{6})/', $name, $m) === 1) {
-                $stamps[$m[1]][] = $name;
-            }
-        }
-        ksort($stamps);
-
+        $scope = $subdir !== '' ? '全量包' : '数据库';
         $removed = 0;
-        while (count($stamps) > max(0, $keep)) {
-            $oldest = array_key_first($stamps);
-            foreach ($stamps[$oldest] as $name) {
-                $url = "https://api.github.com/repos/{$owner}/{$repo}/contents/{$dirPath}/" . rawurlencode($name);
-                try {
-                    $del = $this->githubRequest('DELETE', $url, ['message' => 'Prune old backup ' . $name], 2);
-                } catch (RequestException $e) {
-                    throw new \RuntimeException('GitHub 删除旧备份失败：' . $e->getMessage(), 0, $e);
-                }
-                if ($del->failed()) {
-                    throw new \RuntimeException('GitHub 删除旧备份失败：HTTP ' . $del->status() . ' ' . $del->body());
-                }
-                $removed++;
+
+        try {
+            $cfg = config('services.backup_github', []);
+            $token = $this->resolveToken();
+            if (! $token) {
+                return 0;
             }
-            unset($stamps[$oldest]);
+
+            $owner = $cfg['owner'] ?? 'qaz12332';
+            $repo = $cfg['repo'] ?? 'uplating-backup';
+            $prefix = (string) config('backup.path_prefix', 'uplating');
+            $dirPath = 'backups/' . $prefix . ($subdir !== '' ? '/' . trim($subdir, '/') : '');
+
+            $list = $this->githubRequest('GET', "https://api.github.com/repos/{$owner}/{$repo}/contents/{$dirPath}");
+            if ($list->status() === 404) {
+                return 0;
+            }
+            if ($list->failed()) {
+                throw new \RuntimeException('GitHub 列目录失败：HTTP ' . $list->status() . ' ' . $list->body());
+            }
+
+            // 文件名含 Ymd_His 时间戳，字典序 = 时间序（最旧在前）。sha 一并保留供删除使用。
+            $entries = collect($list->json())
+                ->filter(function ($f) use ($suffix, $subdir) {
+                    if (($f['type'] ?? '') !== 'file') {
+                        return false;
+                    }
+                    $name = (string) ($f['name'] ?? '');
+                    // 全量包：.tar.gz 与其伴随 .sha256 必须成对保留/删除。
+                    return str_ends_with($name, $suffix)
+                        || ($subdir !== '' && str_ends_with($name, $suffix . '.sha256'));
+                })
+                ->map(static fn ($f): array => [
+                    'name' => (string) ($f['name'] ?? ''),
+                    'sha' => is_string($f['sha'] ?? null) ? (string) $f['sha'] : '',
+                ])
+                ->sortBy('name')
+                ->values()
+                ->all();
+
+            $stamps = [];
+            foreach ($entries as $entry) {
+                if (preg_match('/(\d{8}_\d{6})/', $entry['name'], $m) === 1) {
+                    $stamps[$m[1]][] = $entry;
+                }
+            }
+            ksort($stamps);
+
+            while (count($stamps) > max(0, $keep)) {
+                $oldest = array_key_first($stamps);
+                foreach ($stamps[$oldest] as $entry) {
+                    $name = $entry['name'];
+                    $url = "https://api.github.com/repos/{$owner}/{$repo}/contents/{$dirPath}/" . rawurlencode($name);
+                    try {
+                        $sha = $entry['sha'];
+                        if ($sha === '') {
+                            // 兜底：列目录未返回 sha 时，删除前单独 GET 该文件取 sha。
+                            $fileResponse = $this->githubRequest('GET', $url);
+                            if ($fileResponse->status() === 404) {
+                                throw new \RuntimeException('远端文件已不存在，无需删除：' . $name);
+                            }
+                            if ($fileResponse->failed()) {
+                                throw new \RuntimeException('GitHub 获取待删文件 sha 失败：HTTP '
+                                    . $fileResponse->status() . ' ' . $fileResponse->body());
+                            }
+                            $sha = (string) data_get($fileResponse->json(), 'sha', '');
+                        }
+                        if ($sha === '') {
+                            throw new \RuntimeException('GitHub 删除旧备份失败：无法获取文件 sha：' . $name);
+                        }
+
+                        $del = $this->githubRequest('DELETE', $url, [
+                            'message' => 'Prune old backup ' . $name,
+                            'sha' => $sha,
+                        ], 2);
+                        if ($del->failed()) {
+                            throw new \RuntimeException('GitHub 删除旧备份失败：HTTP ' . $del->status() . ' ' . $del->body());
+                        }
+                        $removed++;
+                    } catch (RequestException $e) {
+                        $this->recordPruneWarning(
+                            $scope,
+                            new \RuntimeException('GitHub 删除旧备份失败：' . $e->getMessage(), 0, $e)
+                        );
+                    } catch (\Throwable $e) {
+                        $this->recordPruneWarning($scope, $e);
+                    }
+                }
+                unset($stamps[$oldest]);
+            }
+        } catch (\Throwable $e) {
+            // 列目录 / 其他不可恢复错误：同样只降级为警告，绝不拖垮已成功的备份。
+            $this->recordPruneWarning($scope, $e);
         }
 
         return $removed;
+    }
+
+    /**
+     * 记录一条清理警告：Laravel 日志 + result.warnings，供 notifyOutcome 与命令层提示。
+     */
+    private function recordPruneWarning(string $scope, \Throwable $e): void
+    {
+        report($e);
+        $message = $e->getMessage();
+        $this->pruneWarnings[] = $scope . '云端旧备份清理失败：' . ($message !== '' ? $message : '未知错误');
     }
 
     /**

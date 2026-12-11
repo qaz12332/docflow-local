@@ -7,6 +7,7 @@ use App\Livewire\Settings;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\BackupService;
+use App\Services\RestoreService;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -290,19 +291,244 @@ class BackupTest extends TestCase
         $this->get(route('backups.index'))->assertForbidden();
     }
 
-    public function test_设置页备份按钮使用VACUUM_INTO不再copy(): void
+    public function test_设置页只保留备份管理跳转链接且令牌区块不受影响(): void
     {
-        Livewire::test(Settings::class)->call('createBackup');
+        $html = (string) Livewire::test(Settings::class)->html();
 
-        $files = glob($this->tmpDir . '/backup_*.sqlite') ?: [];
-        $this->assertNotEmpty($files, '设置页备份应生成 .sqlite 快照');
+        $this->assertStringContainsString(route('backups.index'), $html, '设置页应提供备份管理页跳转链接');
+        $this->assertStringContainsString('前往备份管理', $html);
+        $this->assertStringNotContainsString('wire:click="createBackup"', $html);
+        $this->assertStringNotContainsString('wire:click="restoreBackup', $html);
+        $this->assertStringNotContainsString('wire:click="uploadBackup"', $html);
+        $this->assertStringNotContainsString('wire:model="restoreUpload"', $html);
 
-        $pdo = new PDO('sqlite:' . $files[0]);
-        $this->assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn(), '快照应为有效 SQLite');
+        // 令牌区块是刚上线的重要功能，绝不能随旧备份入口一起删掉
+        $this->assertStringContainsString('云端备份令牌', $html);
+        $this->assertStringContainsString('wire:click="saveBackupToken"', $html);
+    }
 
-        $log = ActivityLog::query()->where('action', ActivityLog::ACTION_BACKUP_SUCCEEDED)->first();
-        $this->assertNotNull($log);
-        $this->assertStringContainsString('设置页手动备份', (string) $log->description);
+    /**
+     * 回归：GitHub Contents API 删除文件必须带 sha，否则 422 `"sha" wasn't supplied`。
+     * 列目录条目自带 sha 时，DELETE body 必须原样带上。
+     */
+    public function test_删除云端旧备份时DELETE请求带列目录返回的sha(): void
+    {
+        $this->configureGithub();
+        config(['backup.keep_remote' => 1]);
+
+        Http::fake(function ($request) {
+            $url = $request->url();
+            if ($request->method() === 'GET') {
+                if (str_ends_with($url, '.tar.gz') || str_ends_with($url, '.sha256')) {
+                    return Http::response(['message' => 'Not Found'], 404);
+                }
+                if (str_ends_with($url, '.sqlite.gz')) {
+                    return Http::response(['sha' => 'new-file-sha'], 200);
+                }
+                if (str_contains($url, '/backups/uplating/full')) {
+                    return Http::response([], 404);
+                }
+
+                return Http::response([
+                    ['type' => 'file', 'name' => 'backup_20260801_000000.sqlite.gz', 'sha' => 'old-sha-111'],
+                    ['type' => 'file', 'name' => 'backup_20260802_000000.sqlite.gz', 'sha' => 'new-sha-222'],
+                ], 200);
+            }
+            if ($request->method() === 'PUT') {
+                return Http::response(['content' => ['sha' => 'new-file-sha']], 201);
+            }
+            if ($request->method() === 'DELETE') {
+                return Http::response([], 200);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $result = app(BackupService::class)->run(true);
+
+        $this->assertSame([], $result['warnings'], '正常清理不应产生警告');
+        $this->assertSame(1, $result['pruned_remote']);
+
+        $deleteFound = false;
+        Http::assertSent(function ($request) use (&$deleteFound) {
+            if ($request->method() !== 'DELETE'
+                || ! str_ends_with($request->url(), 'backup_20260801_000000.sqlite.gz')) {
+                return false;
+            }
+            $deleteFound = true;
+            $body = $request->data();
+            $this->assertSame('old-sha-111', $body['sha'], 'DELETE 必须携带待删文件的 blob sha');
+            $this->assertSame('Prune old backup backup_20260801_000000.sqlite.gz', $body['message']);
+
+            return true;
+        });
+        $this->assertTrue($deleteFound, '应发出删除最旧备份的 DELETE 请求');
+    }
+
+    /**
+     * 回归兜底：列目录条目不含 sha 时，删除前单独 GET 该文件取 sha。
+     */
+    public function test_列目录无sha时删除前单独GET取sha(): void
+    {
+        $this->configureGithub();
+        config(['backup.keep_remote' => 1]);
+
+        Http::fake(function ($request) {
+            $url = $request->url();
+            if ($request->method() === 'GET') {
+                if (str_ends_with($url, '.tar.gz') || str_ends_with($url, '.sha256')) {
+                    return Http::response(['message' => 'Not Found'], 404);
+                }
+                if (str_ends_with($url, 'backup_20260801_000000.sqlite.gz')) {
+                    return Http::response(['sha' => 'fallback-sha-from-get'], 200);
+                }
+                if (str_ends_with($url, '.sqlite.gz')) {
+                    return Http::response(['sha' => 'new-file-sha'], 200);
+                }
+                if (str_contains($url, '/backups/uplating/full')) {
+                    return Http::response([], 404);
+                }
+
+                // 目录列表故意不带 sha
+                return Http::response([
+                    ['type' => 'file', 'name' => 'backup_20260801_000000.sqlite.gz'],
+                    ['type' => 'file', 'name' => 'backup_20260802_000000.sqlite.gz'],
+                ], 200);
+            }
+            if ($request->method() === 'PUT') {
+                return Http::response(['content' => ['sha' => 'new-file-sha']], 201);
+            }
+            if ($request->method() === 'DELETE') {
+                return Http::response([], 200);
+            }
+
+            return Http::response([], 404);
+        });
+
+        $result = app(BackupService::class)->run(true);
+
+        $this->assertSame([], $result['warnings']);
+        $this->assertSame(1, $result['pruned_remote']);
+
+        $deleteFound = false;
+        Http::assertSent(function ($request) use (&$deleteFound) {
+            if ($request->method() !== 'DELETE'
+                || ! str_ends_with($request->url(), 'backup_20260801_000000.sqlite.gz')) {
+                return false;
+            }
+            $deleteFound = true;
+            $this->assertSame('fallback-sha-from-get', $request->data()['sha'] ?? null);
+
+            return true;
+        });
+        $this->assertTrue($deleteFound);
+    }
+
+    /**
+     * 回归：删除旧备份失败（模拟历史 422）必须降级为警告，不影响整体备份成败。
+     */
+    public function test_云端清理旧备份失败降级为警告不导致整体失败(): void
+    {
+        $this->configureGithub();
+        config(['backup.keep_remote' => 1]);
+
+        Http::fake(function ($request) {
+            $url = $request->url();
+            if ($request->method() === 'GET') {
+                if (str_ends_with($url, '.tar.gz') || str_ends_with($url, '.sha256')) {
+                    return Http::response(['message' => 'Not Found'], 404);
+                }
+                if (str_ends_with($url, '.sqlite.gz')) {
+                    return Http::response(['sha' => 'new-file-sha'], 200);
+                }
+                if (str_contains($url, '/backups/uplating/full')) {
+                    return Http::response([], 404);
+                }
+
+                return Http::response([
+                    ['type' => 'file', 'name' => 'backup_20260801_000000.sqlite.gz', 'sha' => 'old-sha-111'],
+                    ['type' => 'file', 'name' => 'backup_20260802_000000.sqlite.gz', 'sha' => 'new-sha-222'],
+                ], 200);
+            }
+            if ($request->method() === 'PUT') {
+                return Http::response(['content' => ['sha' => 'new-file-sha']], 201);
+            }
+            if ($request->method() === 'DELETE') {
+                return Http::response(['message' => "\"sha\" wasn't supplied."], 422);
+            }
+
+            return Http::response([], 404);
+        });
+
+        // run() 不应因 prune 失败抛异常
+        $result = app(BackupService::class)->run(true);
+
+        $this->assertNotNull($result['local'], '本地数据库备份仍应成功');
+        $this->assertNotNull($result['full'], '本地全量包仍应成功');
+        $this->assertSame('ok', $result['remote'], '新包推送成功');
+        $this->assertSame('ok', $result['full_remote'], '新全量包推送成功');
+        $this->assertNotEmpty($result['warnings'], 'result 应标记警告');
+        $this->assertStringContainsString(
+            '删除旧备份失败',
+            implode(' ', array_map('strval', $result['warnings']))
+        );
+
+        $success = ActivityLog::query()->where('action', ActivityLog::ACTION_BACKUP_SUCCEEDED)->first();
+        $this->assertNotNull($success, '清理失败不应写 backup_failed');
+        $this->assertNull(ActivityLog::query()->where('action', ActivityLog::ACTION_BACKUP_FAILED)->first());
+        $this->assertStringContainsString('警告', (string) $success->description);
+
+        // 命令层必须把警告输出给用户
+        $this->artisan('app:backup')->expectsOutputToContain('警告')->assertSuccessful();
+    }
+
+    public function test_备份页全量包还原按钮复用RestoreService并传入正确路径(): void
+    {
+        $fullDir = $this->tmpDir . '/full';
+        if (! is_dir($fullDir)) {
+            mkdir($fullDir, 0755, true);
+        }
+        config(['backup.full_dir' => $fullDir]);
+        $name = 'full_20260101_000000.tar.gz';
+        $path = $fullDir . '/' . $name;
+        file_put_contents($path, 'dummy-package');
+
+        $stage = sys_get_temp_dir() . '/uplating_restore_stage_mock';
+        $restore = \Mockery::mock(RestoreService::class);
+        $restore->shouldReceive('verify')->once()->with($path)->andReturn(['stage' => $stage]);
+        $restore->shouldReceive('cleanup')->once()->with($stage);
+        // 关键：必须显式确认，且绝不使用 force 绕过安全校验
+        $restore->shouldReceive('restore')->once()->with($path, ['confirmed' => true])
+            ->andReturn(['applied' => true, 'rollback' => $this->tmpDir . '/restore_before_mock.sqlite.gz']);
+        $this->app->instance(RestoreService::class, $restore);
+
+        $component = Livewire::test(Backups::class);
+        $html = (string) $component->html();
+        $this->assertStringContainsString('wire:click="restoreFull', $html, '全量包应有还原按钮');
+        $this->assertStringContainsString('wire:confirm=', $html, '还原按钮必须有二次确认');
+
+        $component->call('restoreFull', $name);
+        $this->assertStringContainsString('还原完成', (string) $component->get('message'));
+    }
+
+    public function test_备份页没有全量包时提示先备份(): void
+    {
+        config(['backup.full_dir' => $this->tmpDir . '/full']);
+
+        Livewire::test(Backups::class)
+            ->assertOk()
+            ->assertSee('暂无全量备份包，请先点击立即备份');
+    }
+
+    public function test_还原拒绝非法备份包文件名且不调用RestoreService(): void
+    {
+        $restore = \Mockery::mock(RestoreService::class);
+        $restore->shouldNotReceive('verify');
+        $restore->shouldNotReceive('restore');
+        $this->app->instance(RestoreService::class, $restore);
+
+        $component = Livewire::test(Backups::class)->call('restoreFull', '../../etc/passwd');
+        $this->assertStringContainsString('非法', (string) $component->get('message'));
     }
 
     private function configureGithub(): void

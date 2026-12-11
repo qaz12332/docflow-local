@@ -2,20 +2,14 @@
 
 namespace App\Livewire;
 
-use App\Models\ActivityLog;
 use App\Models\CompanySetting;
 use App\Services\BackupService;
-use App\Support\ActivityLogger;
-use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class Settings extends Component
 {
-    use WithFileUploads;
-
     public ?CompanySetting $setting = null;
 
     public string $company_name = '';
@@ -29,13 +23,6 @@ class Settings extends Component
     public ?string $bank_account = '';
 
     public bool $saved = false;
-
-    /** @var array<int, array{file:string,size:int,time:int}> */
-    public array $backups = [];
-    public bool $backupDone = false;
-
-    public $restoreUpload = null;
-    public bool $restored = false;
 
     /** 在线云端备份令牌：仅输入态，保存后立即清空，绝不回显到浏览器。 */
     public string $github_token = '';
@@ -71,7 +58,6 @@ class Settings extends Component
         $this->bank_name    = $this->setting->bank_name;
         $this->bank_account = $this->setting->bank_account;
 
-        $this->refreshBackups();
         $this->refreshBackupTokenState();
     }
 
@@ -160,211 +146,9 @@ class Settings extends Component
     }
 
     /**
-     * 立即备份本地数据库到 storage/backups/，并保留最近 20 份。
-     *
-     * v1.1.0：改用 VACUUM INTO 一致性快照（WAL 下 copy() 会漏 -wal 里未 checkpoint 的数据），
-     * 逻辑委托 BackupService::snapshot()，并补 backup_succeeded / backup_failed 埋点。
+     * 备份/还原统一在「备份管理」页（backups.index）完成：
+     * 那里同时支持数据库快照与自包含全量包，并复用 RestoreService 的安全校验。
      */
-    public function createBackup(): void
-    {
-        $dir = storage_path('backups');
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        try {
-            $dest = app(BackupService::class)->snapshot();
-            $this->pruneBackups();
-            $this->refreshBackups();
-            $this->backupDone = true;
-
-            ActivityLogger::log(ActivityLog::ACTION_BACKUP_SUCCEEDED, 'backup', null, basename($dest), '设置页手动备份（本地）');
-            $this->dispatch('notify', message: '备份已创建：' . basename($dest));
-        } catch (\Throwable $e) {
-            report($e);
-            ActivityLogger::log(ActivityLog::ACTION_BACKUP_FAILED, 'backup', null, null, '设置页备份失败：' . $e->getMessage());
-            $this->dispatch('notify', message: '备份失败：' . $e->getMessage(), type: 'error');
-        }
-    }
-
-    /**
-     * 下载指定备份文件（basename 防目录穿越）。
-     */
-    public function downloadBackup(string $file)
-    {
-        $file = basename($file);
-        $path = storage_path('backups/'.$file);
-        if (! is_file($path)) {
-            abort(404);
-        }
-
-        return response()->download($path, $file);
-    }
-
-    /**
-     * 删除指定备份文件（basename 防目录穿越）。
-     */
-    public function deleteBackup(string $file): void
-    {
-        $file = basename($file);
-        $path = storage_path('backups/'.$file);
-        if (is_file($path)) {
-            unlink($path);
-        }
-        $this->refreshBackups();
-        $this->dispatch('notify', message: '已删除备份：'.$file);
-    }
-
-    /**
-     * 扫描备份目录，按时间倒序填充 $backups 列表。
-     */
-    protected function refreshBackups(): void
-    {
-        $dir = storage_path('backups');
-        $this->backups = [];
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $items = [];
-        foreach (scandir($dir) ?: [] as $f) {
-            if (! str_ends_with($f, '.sqlite')) {
-                continue;
-            }
-            $p = $dir.'/'.$f;
-            if (! is_file($p)) {
-                continue;
-            }
-            $items[] = ['file' => $f, 'size' => filesize($p), 'time' => filemtime($p)];
-        }
-
-        usort($items, fn ($a, $b) => $b['time'] <=> $a['time']);
-        $this->backups = $items;
-    }
-
-    /**
-     * 仅保留最近 20 份备份，超出删除最旧者。
-     */
-    protected function pruneBackups(): void
-    {
-        $dir = storage_path('backups');
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $paths = [];
-        foreach (scandir($dir) ?: [] as $f) {
-            if (! str_ends_with($f, '.sqlite')) {
-                continue;
-            }
-            $p = $dir.'/'.$f;
-            if (is_file($p)) {
-                $paths[] = $p;
-            }
-        }
-
-        usort($paths, fn ($a, $b) => filemtime($a) <=> filemtime($b)); // 最旧在前
-        $max = 20;
-        while (count($paths) > $max) {
-            @unlink(array_shift($paths));
-        }
-    }
-
-    /**
-     * 从现有备份列表一键还原：先自动备份当前库（防误操作），再覆盖并清缓存。
-     */
-    public function restoreBackup(string $file): void
-    {
-        $file = basename($file);
-        $src = storage_path('backups/' . $file);
-        if (! is_file($src)) {
-            $this->dispatch('notify', message: '备份文件不存在', type: 'error');
-
-            return;
-        }
-
-        // 还原前校验备份文件有效性，避免用损坏/空的备份覆盖实时库导致数据丢失
-        if (! $this->isValidSqlite($src)) {
-            $this->dispatch('notify', message: '该备份文件无效，无法还原', type: 'error');
-
-            return;
-        }
-
-        $db = config('database.connections.sqlite.database');
-        $this->snapshotCurrent('restore_before_');
-        copy($src, $db);
-        $this->clearCaches();
-
-        $this->refreshBackups();
-        $this->restored = true;
-        $this->dispatch('notify', message: '已从「' . $file . '」还原，请重启服务使数据完全生效', type: 'success');
-    }
-
-    /**
-     * 上传外部备份文件还原（如从其他电脑拷贝来的 .sqlite）。
-     */
-    public function uploadBackup(): void
-    {
-        $this->validate([
-            'restoreUpload' => 'required|file|extensions:sqlite|max:10240',
-        ], [], ['restoreUpload' => '备份文件']);
-
-        $tmp = $this->restoreUpload->getRealPath();
-        if (! $this->isValidSqlite($tmp)) {
-            $this->addError('restoreUpload', '该文件不是有效的 SQLite 数据库（需 .sqlite 备份文件）');
-
-            return;
-        }
-
-        $db = config('database.connections.sqlite.database');
-        $this->snapshotCurrent('restore_before_');
-        copy($tmp, $db);
-        $this->clearCaches();
-
-        $this->restoreUpload = null;
-        $this->refreshBackups();
-        $this->restored = true;
-        $this->dispatch('notify', message: '已用上传的备份还原，请重启服务使数据完全生效', type: 'success');
-    }
-
-    /**
-     * 还原前对当前库做一次快照，命名 restore_before_*，保证误操作可回退。
-     * v1.1.0：改走 VACUUM INTO（WAL 安全），不再 copy()。
-     */
-    protected function snapshotCurrent(string $prefix): void
-    {
-        try {
-            app(BackupService::class)->snapshot($prefix);
-        } catch (\Throwable $e) {
-            // 还原前快照失败不阻塞还原主流程，只记录
-            report($e);
-        }
-    }
-
-    protected function clearCaches(): void
-    {
-        try {
-            Artisan::call('cache:clear');
-        } catch (\Throwable $e) {
-        }
-        try {
-            Artisan::call('config:clear');
-        } catch (\Throwable $e) {
-        }
-    }
-
-    protected function isValidSqlite(string $path): bool
-    {
-        $h = fopen($path, 'rb');
-        if (! $h) {
-            return false;
-        }
-        $magic = fread($h, 16);
-        fclose($h);
-
-        return str_contains($magic, 'SQLite format 3');
-    }
-
     public function render()
     {
         return view('livewire.settings', ['setting' => $this->setting]);

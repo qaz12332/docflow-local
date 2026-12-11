@@ -47,6 +47,11 @@ class BackupDatabase extends Command
                     . ' 份 / 全量包 ' . (int) ($result['pruned_full_remote'] ?? 0) . ' 份');
             }
 
+            // 删除旧云端备份失败只降级为警告：备份本身成功，但要给出明确提示。
+            foreach ((array) ($result['warnings'] ?? []) as $warning) {
+                $this->warn('警告：' . (string) $warning);
+            }
+
             return self::SUCCESS;
         } catch (\Throwable $e) {
             // BackupService::run() 内部已 report() + 写 backup_failed 日志，这里只负责退出码与分列提示
