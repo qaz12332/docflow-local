@@ -7,6 +7,7 @@ use App\Models\ConsumptionRecord;
 use App\Models\Inventory;
 use App\Models\Order;
 use App\Models\PurchaseRecord;
+use App\Models\QuickExpenseItem;
 use App\Models\SalesRecord;
 use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
@@ -36,14 +37,671 @@ class Ledger extends Component
     public ?string $con_qty = null;
     public string $con_remark = '';
 
-    // 日期范围筛选（作用于收入 / 支出 / 消耗）
+    // 日期范围筛选（作用于收入 / 支出 / 消耗）——默认恒空，导出与明细口径不变。
     public string $filterFrom = '';
     public string $filterTo = '';
+
+    // v1.5.0 R2：进 / 出 / 存独立日期区间，仅约束汇总展示，不参与任何导出与财务口径。
+    public string $stockFrom = '';
+    public string $stockTo = '';
+
+    // v1.7.0 R1：进/出/存品名明细展开态（normName 归一 key，null=全部收起；单值天然互斥）。
+    public ?string $expandedName = null;
+
+    // v1.7.0 R4：支出合计卡区间切换（内存态，刷新回默认月度；不写库、不碰 filterFrom/filterTo）。
+    public string $expensePeriod = 'month';
+
+    // 页内标签：仅控制视图切换，默认回到第一个标签；不参与任何记账业务数据。
+    public string $activeTab = 'income';
+
+    // 记账页重构（R1）表单组装层：仅影响表单默认值与入参，不触碰任何库存 / 财务核心逻辑。
+    public string $selectedQuickItem = 'rent';
+    public bool $expAmountOverridden = false;
+
+    // v1.5.0 R1：快捷项目管理弹层（纯 UI 草稿状态，保存时才写 quick_expense_items 新表）。
+    public bool $showQuickItemManager = false;
+    public ?int $qiEditingId = null;
+    public string $qiName = '';
+    public string $qiCategory = PurchaseRecord::CATEGORY_OTHER;
+    public bool $qiInventory = false;
+    public bool $qiIsActive = true;
+    public int $qiSortOrder = 0;
+
+    // v1.5.0 R4：表格每行快速领料弹层草稿，仅组装 con_* 入参，不写库。
+    public ?int $quickConsumeInventoryId = null;
+    public ?string $quickConsumeQty = null;
+    public string $quickConsumeRemark = '';
+    public bool $showQuickConsumeModal = false;
 
     public function mount(): void
     {
         $this->exp_date = now()->format('Y-m-d');
         $this->con_date = now()->format('Y-m-d');
+        // R2：进 / 出 / 存默认本月 1 号至今天；与 filterFrom/filterTo 完全隔离。
+        $this->stockFrom = now()->startOfMonth()->format('Y-m-d');
+        $this->stockTo = now()->format('Y-m-d');
+        // 首屏默认「房租 + 金额」：只组装表单默认值，不写库。
+        $this->selectQuickItem('rent');
+    }
+
+    /**
+     * 切换记账管理页内标签。只接受白名单标签，非法值回落到默认（收入）标签。
+     * 不改动任何表单、列表与记账业务逻辑。
+     */
+    public function setActiveTab(string $tab): void
+    {
+        $this->activeTab = in_array($tab, ['income', 'expense', 'consumption'], true) ? $tab : 'income';
+    }
+
+    /**
+     * 读取常用项目快捷按钮清单：运行期以 quick_expense_items 表为准，表空/异常回落 config。
+     *
+     * 数组键沿用稳定业务键 item_key（种子键与 config 键一致），值结构与 config 逐字段兼容；
+     * product 与 category_label 由 category/name 现算派生，不存冗余列，保证 selectQuickItem 的逻辑不变。
+     *
+     * @return array<string, array{label: string, product: string, category: string, inventory: bool, category_label: string}>
+     */
+    public function quickItems(): array
+    {
+        try {
+            $rows = QuickExpenseItem::activeOrdered()->get();
+        } catch (\Throwable $e) {
+            $rows = collect(); // 表缺失/查询异常 → 回落默认清单，保证按钮条不空白。
+        }
+
+        $items = [];
+        foreach ($rows as $row) {
+            $category = array_key_exists($row->category, PurchaseRecord::$categoryLabels)
+                ? (string) $row->category
+                : PurchaseRecord::CATEGORY_OTHER;
+            $manual = in_array($category, [
+                PurchaseRecord::CATEGORY_RAW_MATERIAL,
+                PurchaseRecord::CATEGORY_OTHER,
+            ], true);
+
+            $items[(string) $row->item_key] = [
+                'id' => (int) $row->id,
+                'label' => (string) $row->name,
+                // 点击带出规则与 v1.4 逐字一致：原料/其他清空，其余带出显示名。
+                'product' => $manual ? '' : (string) $row->name,
+                'category' => $category,
+                'inventory' => (bool) $row->inventory,
+                'is_active' => (bool) $row->is_active,
+                'sort_order' => (int) $row->sort_order,
+                'category_label' => PurchaseRecord::$categoryLabels[$category],
+            ];
+        }
+
+        if ($items === []) {
+            $fallback = config('ledger_quick_items.items', []);
+            if (is_array($fallback) && $fallback !== []) {
+                session()->flash('notify', '常用项目暂不可用，已显示默认清单');
+
+                return $fallback;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * 管理弹层列表：含停用项（按 sort_order、id），供编辑/启停/删除；仅读新表。
+     *
+     * @return array<int, array{id: int, item_key: string, name: string, category: string, inventory: bool, is_active: bool, sort_order: int, category_label: string}>
+     */
+    public function allQuickItems(): array
+    {
+        try {
+            $rows = QuickExpenseItem::query()->orderBy('sort_order')->orderBy('id')->get();
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        return $rows->map(function ($row) {
+            $category = array_key_exists($row->category, PurchaseRecord::$categoryLabels)
+                ? (string) $row->category
+                : PurchaseRecord::CATEGORY_OTHER;
+
+            return [
+                'id' => (int) $row->id,
+                'item_key' => (string) $row->item_key,
+                'name' => (string) $row->name,
+                'category' => $category,
+                'inventory' => (bool) $row->inventory,
+                'is_active' => (bool) $row->is_active,
+                'sort_order' => (int) $row->sort_order,
+                'category_label' => PurchaseRecord::$categoryLabels[$category],
+            ];
+        })->all();
+    }
+
+    /**
+     * 打开常用项目管理弹层（只切换 UI 状态，不写库）。
+     */
+    public function openQuickItemManager(): void
+    {
+        $this->resetQuickItemForm();
+        $this->showQuickItemManager = true;
+    }
+
+    /**
+     * v1.6.0：记账页醒目「＋新建常用项目」入口。
+     *
+     * 先显式清空草稿确保不是编辑态，再复用既有 openQuickItemManager() 打开抽屉；
+     * 只切换 UI 状态，不触碰任何记账、库存与财务逻辑。
+     */
+    public function openNewQuickItem(): void
+    {
+        $this->resetQuickItemForm();
+        $this->openQuickItemManager();
+    }
+
+    /**
+     * 关闭管理弹层（只切换 UI 状态，不写库）。
+     */
+    public function closeQuickItemManager(): void
+    {
+        $this->showQuickItemManager = false;
+    }
+
+    /**
+     * 装载某条项目到弹层草稿，准备编辑；item_key 不参与编辑，保持稳定。
+     */
+    public function editQuickItem(int $id): void
+    {
+        $row = QuickExpenseItem::findOrFail($id);
+        $this->qiEditingId = (int) $row->id;
+        $this->qiName = (string) $row->name;
+        $this->qiCategory = array_key_exists($row->category, PurchaseRecord::$categoryLabels)
+            ? (string) $row->category
+            : PurchaseRecord::CATEGORY_OTHER;
+        $this->qiInventory = (bool) $row->inventory;
+        $this->qiIsActive = (bool) $row->is_active;
+        $this->qiSortOrder = (int) $row->sort_order;
+        $this->showQuickItemManager = true;
+    }
+
+    /**
+     * 清空管理弹层草稿，恢复「新增」状态。
+     */
+    public function resetQuickItemForm(): void
+    {
+        $this->qiEditingId = null;
+        $this->qiName = '';
+        $this->qiCategory = PurchaseRecord::CATEGORY_OTHER;
+        $this->qiInventory = false;
+        $this->qiIsActive = true;
+        $this->qiSortOrder = 0;
+    }
+
+    /**
+     * 类别切换时给「是否入库」贴心默认值：原材料默认勾上，其余默认不勾（用户仍可自行改）。
+     */
+    public function updatedQiCategory(): void
+    {
+        $this->qiInventory = $this->qiCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL;
+    }
+
+    /**
+     * 保存常用项目：只写 quick_expense_items 新表，不触碰任何历史记录与库存。
+     */
+    public function saveQuickItem(): void
+    {
+        $this->validate([
+            'qiName' => 'required|string|max:60',
+            'qiCategory' => 'required|in:' . implode(',', array_keys(PurchaseRecord::$creatableCategories)),
+            'qiInventory' => 'boolean',
+            'qiIsActive' => 'boolean',
+            'qiSortOrder' => 'nullable|integer|min:0',
+        ]);
+
+        // 一致性纠偏：普通项目即使误勾也不入库；原材料允许不勾（此时走非原材料记账分支）。
+        $inventory = $this->qiCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL
+            ? (bool) $this->qiInventory
+            : false;
+        $payload = [
+            'name' => trim($this->qiName),
+            'category' => $this->qiCategory,
+            'inventory' => $inventory,
+            'is_active' => (bool) $this->qiIsActive,
+            'sort_order' => (int) ($this->qiSortOrder ?? 0),
+        ];
+
+        if ($this->qiEditingId) {
+            QuickExpenseItem::where('id', $this->qiEditingId)->update($payload); // item_key 保持不变
+        } else {
+            $model = QuickExpenseItem::create($payload);
+            $model->update(['item_key' => 'item_' . $model->id]); // 先插后回填稳定键
+        }
+
+        $this->closeQuickItemManager();
+        $this->resetQuickItemForm();
+        session()->flash('notify', '常用项目已保存');
+    }
+
+    /**
+     * 删除常用项目：只删新表行，历史支出与库存仍可按原记录查看/导出/回滚。
+     */
+    public function deleteQuickItem(int $id): void
+    {
+        QuickExpenseItem::where('id', $id)->delete();
+        $this->resetQuickItemForm();
+        session()->flash('notify', '常用项目已删除');
+    }
+
+    /**
+     * 进 / 出 / 存日期区间兜底：空值回本月 1 号~今天，反向时交换，防止查全表或空白。
+     */
+    public function normalizeStockRange(): void
+    {
+        if ($this->stockFrom === '') {
+            $this->stockFrom = now()->startOfMonth()->format('Y-m-d');
+        }
+        if ($this->stockTo === '') {
+            $this->stockTo = now()->format('Y-m-d');
+        }
+        if ($this->stockFrom > $this->stockTo) {
+            [$this->stockFrom, $this->stockTo] = [$this->stockTo, $this->stockFrom];
+        }
+    }
+
+    /**
+     * 进 / 出 / 存日期变更后归一化；filterFrom/filterTo 永远不受影响。
+     */
+    public function updatedStockFrom(): void
+    {
+        $this->normalizeStockRange();
+    }
+
+    /**
+     * 进 / 出 / 存日期变更后归一化；filterFrom/filterTo 永远不受影响。
+     */
+    public function updatedStockTo(): void
+    {
+        $this->normalizeStockRange();
+    }
+
+    /**
+     * 进/出/存分组 key：trim + 大小写归一，仅用于内存汇总展示，绝不回写历史记录。
+     */
+    private function normName(?string $name): string
+    {
+        return trim(mb_strtolower((string) $name));
+    }
+
+    /**
+     * 进/出/存只读合成：库存行 ∪ 区间内原材料进货品名 ∪ 区间内领料品名。
+     *
+     * 展示名优先 inventories.product_name，单位取 inventories.unit；
+     * 当前剩余取 inventories.qty 实时值（不受日期区间影响，无库存行显示 0）。
+     *
+     * @return array<int, array{key: string, name: string, unit: string, in_qty: float, out_qty: float, remaining: float, inventory_id: int|null}>
+     */
+    public function stockRows(): array
+    {
+        $this->normalizeStockRange();
+        // record_date 在 SQLite 中以 datetime 落库，末端补 23:59:59 才能包含「今天」的记录。
+        $range = [$this->stockFrom . ' 00:00:00', $this->stockTo . ' 23:59:59'];
+
+        $inventories = Inventory::orderBy('product_name')->get()
+            ->keyBy(fn ($row) => $this->normName($row->product_name));
+        $inQty = [];
+        $outQty = [];
+        $latestName = [];
+        $latestUnit = [];
+
+        foreach (PurchaseRecord::query()->rawMaterial()->whereBetween('record_date', $range)->get() as $purchase) {
+            $key = $this->normName($purchase->product_name);
+            $inQty[$key] = ($inQty[$key] ?? 0) + (float) $purchase->qty;
+            $latestName[$key] ??= (string) $purchase->product_name;
+            $latestUnit[$key] ??= (string) ($purchase->unit ?? '');
+        }
+        foreach (ConsumptionRecord::query()->whereBetween('record_date', $range)->get() as $consumption) {
+            $key = $this->normName($consumption->product_name);
+            $outQty[$key] = ($outQty[$key] ?? 0) + (float) $consumption->qty;
+            $latestName[$key] ??= (string) $consumption->product_name;
+            $latestUnit[$key] ??= (string) ($consumption->unit ?? '');
+        }
+
+        $keys = array_unique(array_merge($inventories->keys()->all(), array_keys($inQty), array_keys($outQty)));
+        $rows = [];
+        foreach ($keys as $key) {
+            $inv = $inventories->get($key);
+            $rows[] = [
+                'key' => (string) $key,
+                'name' => $inv?->product_name ?? ($latestName[$key] ?? (string) $key),
+                'unit' => $inv?->unit ?? ($latestUnit[$key] ?? ''),
+                'in_qty' => (float) ($inQty[$key] ?? 0),
+                'out_qty' => (float) ($outQty[$key] ?? 0),
+                'remaining' => $inv ? (float) $inv->qty : 0.0,
+                'inventory_id' => $inv?->id,
+            ];
+        }
+        usort($rows, fn (array $a, array $b) => strcmp($a['name'], $b['name']));
+
+        return $rows;
+    }
+
+    /**
+     * v1.7.0 R1：切换进/出/存品名明细展开态。
+     *
+     * key 先经 normName() 归一；点同一行收起（null），点别行切换（单值天然互斥）。
+     * 只改 UI 状态，不写库、不碰 filterFrom/filterTo、不改写任何 product_name。
+     */
+    public function toggleStockDetail(string $key): void
+    {
+        $key = $this->normName($key);
+        $this->expandedName = $this->expandedName === $key ? null : $key;
+    }
+
+    /**
+     * v1.7.0 R1：只读查询当前展开品名在 stockFrom~stockTo 区间内的进货与领料明细。
+     *
+     * 与 stockRows() 完全同源：同一 normName() 分组 key、同一 normalizeStockRange() 兜底、
+     * 同一 from.' 00:00:00' ~ to.' 23:59:59' 拼接；进货侧同样仅 rawMaterial()，
+     * 保证「汇总 50kg」与「展开明细之和 50kg」绝不打架。纯只读，不新增筛选字段。
+     *
+     * @return array{purchase: array<int, array<string, mixed>>, consumption: array<int, array<string, mixed>>}
+     */
+    public function stockDetailRows(): array
+    {
+        if ($this->expandedName === null || $this->expandedName === '') {
+            return ['purchase' => [], 'consumption' => []];
+        }
+
+        $this->normalizeStockRange();
+        $range = [$this->stockFrom . ' 00:00:00', $this->stockTo . ' 23:59:59'];
+
+        $purchase = PurchaseRecord::query()->rawMaterial()
+            ->whereBetween('record_date', $range)
+            ->orderByDesc('record_date')->orderByDesc('id')->get()
+            ->filter(fn ($r) => $this->normName($r->product_name) === $this->expandedName)
+            ->map(fn ($r) => [
+                'id' => (int) $r->id,
+                'date' => (string) $r->record_date,
+                'qty' => (float) $r->qty,
+                'unit' => (string) ($r->unit ?? ''),
+                'remark' => (string) ($r->remark ?? ''),
+                'source' => '进货',
+            ])->values()->all();
+
+        $consumption = ConsumptionRecord::query()
+            ->whereBetween('record_date', $range)
+            ->orderByDesc('record_date')->orderByDesc('id')->get()
+            ->filter(fn ($r) => $this->normName($r->product_name) === $this->expandedName)
+            ->map(fn ($r) => [
+                'id' => (int) $r->id,
+                'date' => (string) $r->record_date,
+                'qty' => (float) $r->qty,
+                'unit' => (string) ($r->unit ?? ''),
+                'remark' => (string) ($r->remark ?? ''),
+                'source' => '领料',
+            ])->values()->all();
+
+        return ['purchase' => $purchase, 'consumption' => $consumption];
+    }
+
+    /**
+     * v1.7.0 R1：删除明细中的一笔进货。薄包装，仅委托原封不动的 deleteExpense()；
+     * 库存回滚与埋点全走核心，expandedName 保持不清空，重渲染自动刷新明细与汇总。
+     */
+    public function deletePurchaseFromStock(int $id): void
+    {
+        $this->deleteExpense($id);
+    }
+
+    /**
+     * v1.7.0 R1：删除明细中的一笔领料。薄包装，仅委托原封不动的 deleteConsumption()。
+     */
+    public function deleteConsumptionFromStock(int $id): void
+    {
+        $this->deleteConsumption($id);
+    }
+
+    /**
+     * v1.7.0 R4：支出合计卡区间切换。白名单内存态，非法值回落月度；
+     * 只影响这张卡，不写库、不写 filterFrom/filterTo、不碰原 $expense 汇总口径。
+     */
+    public function setExpensePeriod(string $period): void
+    {
+        $this->expensePeriod = in_array($period, ['month', 'quarter', 'year'], true) ? $period : 'month';
+    }
+
+    /**
+     * v1.7.0 R4：支出卡「至今」区间。
+     * month=本月1号、quarter=本季首月1号、year=本年1月1号，上界统一今天 23:59:59。
+     * 纯 now() 现算、只读；与 filterFrom/filterTo、stockFrom/stockTo 三套日期互不污染。
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function expensePeriodRange(): array
+    {
+        $start = match ($this->expensePeriod) {
+            'quarter' => now()->startOfQuarter(),
+            'year' => now()->startOfYear(),
+            default => now()->startOfMonth(),
+        };
+
+        return [$start->format('Y-m-d') . ' 00:00:00', now()->format('Y-m-d') . ' 23:59:59'];
+    }
+
+    /**
+     * v1.7.0 R4：只读分类聚合，供支出合计卡预览。
+     *
+     * label 走 $categoryLabels 10 键映射兼容旧 code（水电/日常用品仍显示原名）；
+     * 按金额降序、跳过 <=0 的类别，total=各类金额之和，percent 保留 1 位小数。
+     * 独立查询，不复用也不改动 render() 的 $expense，财务/导出/打印零影响。
+     *
+     * @return array{period: string, total: float, rows: array<int, array{code: string, label: string, amount: float, percent: float}>}
+     */
+    public function categoryBreakdown(): array
+    {
+        [$from, $to] = $this->expensePeriodRange();
+        $rows = PurchaseRecord::query()
+            ->whereBetween('record_date', [$from, $to])
+            ->selectRaw('category, SUM(total) as amount')
+            ->groupBy('category')
+            ->orderByDesc('amount')
+            ->get();
+
+        $total = (float) $rows->sum('amount');
+        $out = [];
+        foreach ($rows as $r) {
+            $amount = (float) $r->amount;
+            if ($amount <= 0) {
+                continue;
+            }
+            $code = (string) $r->category;
+            $out[] = [
+                'code' => $code,
+                'label' => PurchaseRecord::$categoryLabels[$code] ?? $code,
+                'amount' => $amount,
+                'percent' => $total > 0 ? round($amount / $total * 100, 1) : 0.0,
+            ];
+        }
+
+        return ['period' => $this->expensePeriod, 'total' => $total, 'rows' => $out];
+    }
+
+    /**
+     * 打开某库存行的快速领料弹层（只填数量，日期默认今天，备注可选）。
+     */
+    public function openQuickConsumption(int $inventoryId): void
+    {
+        $this->quickConsumeInventoryId = $inventoryId;
+        $this->quickConsumeQty = null;
+        $this->quickConsumeRemark = '';
+        $this->con_date = now()->format('Y-m-d');
+        $this->showQuickConsumeModal = true;
+    }
+
+    /**
+     * 关闭快速领料弹层并清草稿（不写库）。
+     */
+    public function closeQuickConsumeModal(): void
+    {
+        $this->showQuickConsumeModal = false;
+        $this->reset(['quickConsumeInventoryId', 'quickConsumeQty', 'quickConsumeRemark']);
+    }
+
+    /**
+     * 快速领料包装层：把弹层草稿装入 con_* 后调用原封不动的 addConsumption()。
+     * 超库存时 addConsumption() 会写入 con_qty 错误，此时保留弹层让用户改数量。
+     */
+    public function submitQuickConsumption(): void
+    {
+        $this->con_inventory_id = $this->quickConsumeInventoryId;
+        $this->con_qty = $this->quickConsumeQty;
+        $this->con_date = $this->con_date ?: now()->format('Y-m-d');
+        $this->con_remark = (string) $this->quickConsumeRemark;
+
+        $this->addConsumption(); // 核心方法一字未改：校验 / 超库存拦截 / 扣库 / 写记录全在此。
+
+        if (! $this->getErrorBag()->has('con_qty')) {
+            $this->closeQuickConsumeModal();
+        }
+    }
+
+    /**
+     * v1.6.0：按选中项目给出单位建议（房租→月、化学品采购/原材料→公斤，其余→个）。
+     *
+     * 纯录入辅助：返回值只用于预填 exp_unit，用户可在「下拉 + 手填」框里任意覆盖。
+     * 不参与 addExpense() 的任何校验与计算，普通项单位仍不落库。
+     */
+    public function suggestedUnit(string $key, string $category): string
+    {
+        $config = config('ledger_quick_items.unit_suggestions', []);
+        if (!is_array($config)) {
+            return '个';
+        }
+
+        $byKey = $config['by_key'] ?? [];
+        if (is_array($byKey) && isset($byKey[$key]) && is_string($byKey[$key])) {
+            return $byKey[$key];
+        }
+
+        $byCategory = $config['by_category'] ?? [];
+        if (is_array($byCategory)) {
+            if (isset($byCategory[$category]) && is_string($byCategory[$category])) {
+                return $byCategory[$category];
+            }
+            if (isset($byCategory[PurchaseRecord::CATEGORY_OTHER]) && is_string($byCategory[PurchaseRecord::CATEGORY_OTHER])) {
+                return $byCategory[PurchaseRecord::CATEGORY_OTHER];
+            }
+        }
+
+        return is_string($config['default'] ?? null) ? $config['default'] : '个';
+    }
+
+    /**
+     * 选中一个常用项目：只把项目名 / 类别写入表单属性并清空上一次的输入，绝不写数据库。
+     * 非法 key 回落到 "其他"；配置整体缺失时回落到房租，保证首屏仍是「房租 + 金额」。
+     */
+    public function selectQuickItem(string $key): void
+    {
+        $items = $this->quickItems();
+
+        if (!array_key_exists($key, $items) || !is_array($items[$key])) {
+            $key = isset($items['other']) ? 'other' : 'rent';
+        }
+
+        $item = $items[$key] ?? [
+            'label' => '房租',
+            'product' => '房租',
+            'category' => PurchaseRecord::CATEGORY_RENT,
+            'inventory' => false,
+        ];
+
+        $category = (string) ($item['category'] ?? PurchaseRecord::CATEGORY_OTHER);
+        if (!array_key_exists($category, PurchaseRecord::$categoryLabels)) {
+            $category = PurchaseRecord::CATEGORY_OTHER;
+        }
+
+        $this->selectedQuickItem = $key;
+        $this->exp_category = $category;
+        $this->exp_product = (string) ($item['product'] ?? '');
+        $this->exp_qty = null;
+        $this->exp_unit = '';
+        $this->exp_price = null;
+        $this->exp_amount = null;
+        $this->exp_remark = '';
+        $this->expAmountOverridden = false;
+
+        // v1.6.0：单位按项目给建议（房租→月、化学品→公斤、日常→个），用户可手填覆盖。
+        // R2：普通项目默认数量 1；原材料数量仍留空由用户填写。
+        // 这两个属性只是录入辅助，addExpense() 非原材料分支仍写死 qty=0 / unit=null。
+        $this->exp_unit = $this->suggestedUnit($key, $category);
+        if ($category !== PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            $this->exp_qty = '1';
+        }
+    }
+
+    /**
+     * 数量变化：化学品采购时把金额自动刷成 数量 × 单价，并清除「金额被改」标记。
+     */
+    public function updatedExpQty(): void
+    {
+        $this->syncChemicalAmount();
+    }
+
+    /**
+     * 单价变化：化学品采购时把金额自动刷成 数量 × 单价，并清除「金额被改」标记。
+     */
+    public function updatedExpPrice(): void
+    {
+        $this->syncChemicalAmount();
+    }
+
+    /**
+     * 金额变化：仅标记用户手动改过金额；服务端自动回填不会触发本钩子。
+     */
+    public function updatedExpAmount(): void
+    {
+        $this->expAmountOverridden = true;
+    }
+
+    /**
+     * 自动回填金额（只改表单属性，不写库）。
+     */
+    private function syncChemicalAmount(): void
+    {
+        if ($this->exp_category !== PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            return;
+        }
+        if (!is_numeric($this->exp_qty) || !is_numeric($this->exp_price)) {
+            return;
+        }
+
+        $this->exp_amount = number_format((float) $this->exp_qty * (float) $this->exp_price, 2, '.', '');
+        $this->expAmountOverridden = false;
+    }
+
+    /**
+     * 支出表单唯一提交入口：先做入参反算，再调用原封不动的 addExpense()。
+     *
+     * 用户填的金额即最终 total；原材料分支在 addExpense() 内按 数量 × 单价 计算 total，
+     * 因此金额被改过时在此反算单价，使 total 与用户所见一致。核心公式一个字符不改。
+     */
+    public function submitExpense(): void
+    {
+        if ($this->exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL
+            && $this->expAmountOverridden
+            && is_numeric($this->exp_qty) && (float) $this->exp_qty > 0
+            && is_numeric($this->exp_amount)) {
+            $this->exp_price = number_format(
+                (float) $this->exp_amount / (float) $this->exp_qty,
+                6,
+                '.',
+                ''
+            );
+        }
+
+        // 以下进入既有核心：方法体一个字符都不改。
+        $this->addExpense();
+
+        // 组装层收尾：重置标记并按当前快捷按钮恢复预填，方便连记同一项目。
+        $this->expAmountOverridden = false;
+        $this->selectQuickItem($this->selectedQuickItem);
     }
 
     /**
@@ -302,10 +960,24 @@ class Ledger extends Component
         $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $inventories = Inventory::orderBy('product_name')->get();
+        // R1/R2：快捷按钮清单与录入辅助清单，纯视图变量；上方所有查询与汇总口径一字未改。
+        $quickItems = $this->quickItems();
+        $managedQuickItems = $this->allQuickItems();
+        $units = config('ledger_quick_items.units', []);
+        $stockFrom = $this->stockFrom;
+        $stockTo = $this->stockTo;
+        $stockRows = $this->stockRows();
+        // v1.7.0 R1/R4：仅在末尾追加只读视图变量；上方所有查询与汇总口径一字未改。
+        $stockDetailRows = $this->stockDetailRows();
+        $expensePeriod = $this->expensePeriod;
+        $expenseBreakdown = $this->categoryBreakdown();
+        $creatableCategories = PurchaseRecord::$creatableCategories;
 
         return view('livewire.ledger.index', compact(
             'income', 'expense', 'profit', 'sales', 'expenses', 'consumptions', 'inventories',
-            'receivableTotal', 'receivableOrders'
+            'receivableTotal', 'receivableOrders', 'quickItems',
+            'managedQuickItems', 'units', 'stockFrom', 'stockTo', 'stockRows',
+            'stockDetailRows', 'expensePeriod', 'expenseBreakdown', 'creatableCategories'
         ));
     }
 }

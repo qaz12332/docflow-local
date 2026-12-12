@@ -96,15 +96,14 @@
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">证件文件（{{ $customerFiles->count() }}）</h3>
         @forelse($customerFiles as $file)
-        <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 mb-2 dark:border-slate-700 dark:bg-slate-900/50">
-            <div class="flex items-center gap-3 min-w-0">
-                <span class="inline-flex shrink-0 items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
-                    {{ $file->typeLabel() }}
-                </span>
-                <span class="truncate text-sm text-slate-700 dark:text-slate-200">{{ $file->file_name }}</span>
-                <span class="shrink-0 text-xs text-slate-400">{{ round($file->file_size / 1024, 1) }} KB</span>
-            </div>
-            <a href="{{ $file->url() }}" target="_blank" class="shrink-0 text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 / 下载</a>
+        <div class="mb-2">
+            <x-file-preview-links
+                :url="$file->url()"
+                :file-name="$file->file_name"
+                :type-label="$file->typeLabel()"
+                :previewable="$file->isPreviewable()"
+                :size="$file->file_size"
+            />
         </div>
         @empty
         <p class="text-sm text-slate-400">暂无上传的证件文件。可在编辑客户时上传营业执照、开票资料等。</p>

@@ -40,16 +40,22 @@ class SettingsAndReportRobustnessTest extends TestCase
     }
 
     /**
-     * 旧的列表还原入口已从设置页移除：还原统一走备份管理页 + RestoreService
-     * 的整包 sha256 / manifest 校验与回滚点，设置页只保留跳转链接。
+     * 备份/还原与云端令牌区块均已从设置页迁出：
+     * 还原统一走备份管理页 + RestoreService 的整包 sha256 / manifest 校验与回滚点，
+     * 令牌在线配置也集中到备份管理页；设置页只保留公司信息与品牌资产相关区块。
      */
-    public function test_设置页不再提供旧的列表还原来覆盖实时库(): void
+    public function test_设置页不再提供旧的列表还原及备份令牌区块(): void
     {
         $component = Livewire::test(Settings::class)->assertOk();
         $html = (string) $component->html();
 
         $this->assertStringNotContainsString('wire:click="restoreBackup', $html);
         $this->assertStringNotContainsString('wire:click="uploadBackup"', $html);
-        $this->assertStringContainsString(route('backups.index'), $html);
+        $this->assertStringNotContainsString('数据备份与还原', $html);
+        $this->assertStringNotContainsString('前往备份管理', $html);
+        $this->assertStringNotContainsString('云端备份令牌', $html);
+        $this->assertStringNotContainsString('wire:model="github_token"', $html);
+        $this->assertStringNotContainsString('wire:click="saveBackupToken"', $html);
+        $this->assertStringNotContainsString('wire:click="clearBackupToken"', $html);
     }
 }

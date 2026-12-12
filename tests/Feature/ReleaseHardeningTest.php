@@ -66,7 +66,8 @@ class ReleaseHardeningTest extends TestCase
         // 注意：不能用 assertDontSee('0 天')——它是子串匹配，天数以 0 结尾（如 "200 天"）
         // 会误伤（"200 天" 内含 "0 天"），导致该测试随日期在红绿间抖动。
         $expected = (int) round(now()->subDays(200)->startOfDay()->diffInDays(now()));
-        Livewire::test(Ledger::class)
+        // v1.5.0 R3：应收账龄移到财务报表页展示，断言口径逐字不变。
+        Livewire::test(FinancialReport::class)
             ->assertSee('XS-2026-7700B')
             ->assertSee("{$expected} 天");
     }

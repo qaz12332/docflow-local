@@ -85,9 +85,17 @@
         </div>
     </section>
 
-    {{-- 备注 --}}
-    <section>
-        <label class="field-label">备注</label>
-        <textarea rows="3" class="field-input" wire:model="data.remark">{{ $data['remark'] ?? '' }}</textarea>
+    {{-- 免责条款 / 备注：原设置页入口已移入订单，改动只影响当前订单（存 data.remark，打印件同步显示） --}}
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="mb-4 border-b border-slate-100 pb-4 dark:border-slate-700">
+            <h3 class="text-base font-semibold text-slate-900 dark:text-white">免责条款 / 备注</h3>
+            <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                新建采购订单时自动带出系统默认模板；此处修改只影响当前这张订单，打印时一并显示。
+            </p>
+        </div>
+        <label class="field-label">免责条款（可编辑）</label>
+        <textarea rows="12" class="field-input leading-relaxed" wire:model="data.remark"
+                  placeholder="可按需增删条款，留空则不打印">{{ $data['remark'] ?? '' }}</textarea>
+        <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">提示：默认模板来自系统配置；如需长期更换模板，请联系管理员修改 config/disclaimer.php。</p>
     </section>
 </div>

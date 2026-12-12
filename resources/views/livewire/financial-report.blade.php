@@ -120,6 +120,45 @@
         </div>
     </div>
 
+    {{-- R3：应收账款明细（从记账页迁入；全量未结款，不受上方区间筛选影响） --}}
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">应收账款明细（未结款销售订单）</h3>
+                <p class="mt-0.5 text-xs text-slate-400">应收账款（未结款）：全部未结款销售订单，不受统计区间影响。</p>
+            </div>
+            <span class="text-sm font-semibold text-amber-600 dark:text-amber-400">合计 ¥{{ number_format($receivableTotal, 2) }}</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
+                        <th class="px-3 py-2">客户</th>
+                        <th class="px-3 py-2">订单号</th>
+                        <th class="px-3 py-2">状态</th>
+                        <th class="px-3 py-2 text-right">金额</th>
+                        <th class="px-3 py-2">逾期天数</th>
+                        <th class="px-3 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($receivableOrders as $r)
+                        <tr class="border-b border-slate-100 dark:border-slate-800">
+                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $r['customer_name'] }}</td>
+                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $r['order_no'] }}</td>
+                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $r['status_label'] }}</td>
+                            <td class="px-3 py-2 text-right font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($r['amount'], 2) }}</td>
+                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $r['days'] }} 天</td>
+                            <td class="px-3 py-2 text-right"><a href="{{ url('/orders/'.$r['id'].'/edit') }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">查看 ›</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-400">暂无未结款应收 👍</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     {{-- 支出明细 --}}
     <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">支出明细</h3>

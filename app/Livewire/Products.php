@@ -19,6 +19,7 @@ class Products extends Component
 
     public string $search = '';
     public string $filterCategory = '';
+    public string $filterSeries = '';
 
     public function updatingSearch(): void
     {
@@ -26,6 +27,11 @@ class Products extends Component
     }
 
     public function updatingFilterCategory(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterSeries(): void
     {
         $this->resetPage();
     }
@@ -56,12 +62,17 @@ class Products extends Component
             $query->where('category', $this->filterCategory);
         }
 
+        if ($this->filterSeries !== '') {
+            $query->where('series', $this->filterSeries);
+        }
+
         $rows = $query->orderBy('name')->get();
-        $headers = ['编号', '产品名称', '分类', '规格', '单位', '标准售价', '成本价', '默认供应商', '备注'];
+        $headers = ['编号', '产品名称', '分类', '系列', '规格', '单位', '标准售价', '成本价', '默认供应商', '备注'];
         $data = $rows->map(fn ($p) => [
             $p->code ?? '',
             $p->name,
             $p->category ?? '',
+            $p->series ?? '',
             $p->spec ?? '',
             $p->unit ?? '',
             $p->price !== null ? (string) $p->price : '',
@@ -92,12 +103,21 @@ class Products extends Component
             $query->where('category', $this->filterCategory);
         }
 
+        if ($this->filterSeries !== '') {
+            $query->where('series', $this->filterSeries);
+        }
+
         $products = $query->orderBy('name')->paginate(15);
         $categories = Product::whereNotNull('category')
             ->distinct()
             ->orderBy('category')
             ->pluck('category');
+        $seriesOptions = Product::whereNotNull('series')
+            ->where('series', '<>', '')
+            ->distinct()
+            ->orderBy('series')
+            ->pluck('series');
 
-        return view('livewire.products.index', compact('products', 'categories'));
+        return view('livewire.products.index', compact('products', 'categories', 'seriesOptions'));
     }
 }

@@ -2,14 +2,21 @@
 
 namespace App\Livewire;
 
+use App\Models\BrandAsset;
 use App\Models\CompanySetting;
-use App\Services\BackupService;
+use App\Services\BrandAssetService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 class Settings extends Component
 {
+    use WithFileUploads;
+
     public ?CompanySetting $setting = null;
 
     public string $company_name = '';
@@ -22,13 +29,21 @@ class Settings extends Component
     public ?string $bank_name = '';
     public ?string $bank_account = '';
 
-    public bool $saved = false;
+    // —— 品牌资产上传状态 ——
+    /** Logo 上传（含替换）。 */
+    public $logoUpload = null;
+    /** 通用资产上传（证照 / 印章）。 */
+    public $assetUpload = null;
+    /** 当前上传目标 kind：BrandAssetService::KINDS 之一。 */
+    public string $assetKind = 'license_business';
+    /** 上传时的命名/备注。 */
+    public ?string $assetLabel = '';
+    /** 自定义证照类型名称（assetKind=custom 时必填，复用 brand_assets.label 存储）。 */
+    public string $customKindLabel = '';
+    /** 行内改名：asset_id => 新名称。 */
+    public array $editAssetLabel = [];
 
-    /** 在线云端备份令牌：仅输入态，保存后立即清空，绝不回显到浏览器。 */
-    public string $github_token = '';
-    public string $github_token_masked = '';
-    public string $github_token_updated_at = '';
-    public bool $backup_token_saved = false;
+    public bool $saved = false;
 
     protected function rules(): array
     {
@@ -57,69 +72,6 @@ class Settings extends Component
         $this->email        = $this->setting->email;
         $this->bank_name    = $this->setting->bank_name;
         $this->bank_account = $this->setting->bank_account;
-
-        $this->refreshBackupTokenState();
-    }
-
-    /**
-     * 保存云端备份令牌：格式校验 → 加密落盘（storage/app，挂载卷内）→ 立即生效。
-     * 不联网验证，避免保存卡住；明文不入日志、不写 .env、不回显。
-     */
-    public function saveBackupToken(): void
-    {
-        $token = trim($this->github_token);
-        if (strlen($token) < 40 || strlen($token) > 255 || ! str_starts_with($token, 'github_pat_')) {
-            $this->addError('github_token', '令牌格式不正确：需以 github_pat_ 开头，长度 40～255 位');
-
-            return;
-        }
-
-        try {
-            BackupService::storeToken($token);
-        } catch (\Throwable $e) {
-            report($e);
-            $this->dispatch('notify', message: '令牌保存失败，请检查 storage 目录写入权限', type: 'error');
-
-            return;
-        }
-
-        // 关键：清空输入态，避免 Livewire 快照 / 重渲染把明文带回浏览器
-        $this->github_token = '';
-        $this->resetErrorBag('github_token');
-        $this->refreshBackupTokenState();
-        $this->backup_token_saved = true;
-        $this->dispatch('notify', message: '云端备份令牌已保存并加密存储');
-    }
-
-    /**
-     * 清除在线令牌：删除密文文件，后续自动回退到环境变量 BACKUP_GITHUB_TOKEN。
-     */
-    public function clearBackupToken(): void
-    {
-        try {
-            BackupService::clearStoredToken();
-        } catch (\Throwable $e) {
-            report($e);
-            $this->dispatch('notify', message: '令牌清除失败，请检查 storage 目录权限', type: 'error');
-
-            return;
-        }
-
-        $this->github_token = '';
-        $this->resetErrorBag('github_token');
-        $this->refreshBackupTokenState();
-        $this->backup_token_saved = false;
-        $this->dispatch('notify', message: '已清除云端令牌，将回退到环境变量配置');
-    }
-
-    /**
-     * 只刷新脱敏尾号与更新时间，任何情况下都不把明文载入组件状态。
-     */
-    protected function refreshBackupTokenState(): void
-    {
-        $this->github_token_masked = BackupService::maskedStoredToken();
-        $timestamp = BackupService::storedTokenUpdatedAt();
-        $this->github_token_updated_at = $timestamp === null ? '' : date('Y-m-d H:i:s', $timestamp);
     }
 
     public function save(): void
@@ -141,16 +93,121 @@ class Settings extends Component
             ]
         );
 
+        $this->setting = CompanySetting::find(1);
         $this->saved = true;
         $this->dispatch('notify', message: '公司信息已保存');
+    }
+
+    /**
+     * 上传 Logo：走 brand_assets 默认 logo，同时兼容回写 company_settings.logo_path，
+     * 保证旧 print/pdf 视图读 logo_path 时也能即时看到新图。
+     */
+    public function uploadLogo(): void
+    {
+        $this->assetKind = BrandAssetService::KINDS[0]; // logo
+        $this->uploadAsset();
+
+        $asset = app(BrandAssetService::class)->default('logo');
+        if ($asset) {
+            CompanySetting::updateOrCreate(['id' => 1], ['logo_path' => $asset->file_path]);
+            $this->setting = CompanySetting::find(1);
+        }
+    }
+
+    /**
+     * 上传证照 / 印章：只登记到 brand_assets，绝不写 company_settings 的表头字段。
+     * （硬约束：证照上传前后表头内容逐字一致、不参与单据生成。）
+     */
+    public function uploadAsset(): void
+    {
+        $this->validate([
+            'assetKind' => 'required|in:' . implode(',', BrandAssetService::KINDS),
+            'assetUpload' => 'required|file|max:10240',
+            'assetLabel' => 'nullable|string|max:120',
+            'customKindLabel' => 'required_if:assetKind,custom|nullable|string|max:120',
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $this->assetUpload;
+        // 自定义证照把用户命名的类型名写进既有 label 列；其余种类保持原有行为逐字不变。
+        $label = $this->assetKind === 'custom' ? $this->customKindLabel : $this->assetLabel;
+        app(BrandAssetService::class)->upload($this->assetKind, $file, $label);
+
+        $this->assetUpload = null;
+        $this->assetLabel = '';
+        $this->customKindLabel = '';
+        $this->dispatch('notify', message: '文件已上传');
+    }
+
+    /**
+     * 指定 kind 上传（证照/各类印章卡片各自固定种类，避免共用一个下拉造成误传）。
+     */
+    public function uploadAssetFor(string $kind): void
+    {
+        $this->assetKind = $kind;
+        $this->uploadAsset();
+    }
+
+    /**
+     * 行内改命名/备注。
+     */
+    public function saveAssetLabel(int $id): void
+    {
+        $label = (string) ($this->editAssetLabel[$id] ?? '');
+        app(BrandAssetService::class)->saveLabel($id, $label);
+        $this->dispatch('notify', message: '名称已保存');
+    }
+
+    /**
+     * 设为同类默认（同类互斥，事务内完成）。
+     */
+    public function setDefaultAsset(int $id): void
+    {
+        app(BrandAssetService::class)->makeDefault($id);
+        $this->dispatch('notify', message: '已设为默认');
+    }
+
+    /**
+     * 删除资产（软删保留物理文件；若删的是默认章，同类剩余首条在事务内自动顶上）。
+     */
+    public function removeAsset(int $id): void
+    {
+        app(BrandAssetService::class)->remove($id);
+        unset($this->editAssetLabel[$id]);
+        $this->dispatch('notify', message: '已删除');
     }
 
     /**
      * 备份/还原统一在「备份管理」页（backups.index）完成：
      * 那里同时支持数据库快照与自包含全量包，并复用 RestoreService 的安全校验。
      */
-    public function render()
+    public function render(): View
     {
-        return view('livewire.settings', ['setting' => $this->setting]);
+        $service = app(BrandAssetService::class);
+        $assetsByKind = [];
+        foreach (BrandAssetService::KINDS as $kind) {
+            $assetsByKind[$kind] = $service->assets($kind);
+        }
+
+        $logoAsset = $service->default('logo') ?: $assetsByKind['logo']->first();
+
+        // 系统内置默认章来自 config/document_types.php 的 stamps（public disk 下的固定文件），
+        // 不在 brand_assets 表中。仅当物理文件真实存在时把 URL 传给视图，
+        // 缺失时传 null，视图据此优雅降级（本地/测试环境常见，客户现场随包提供）。
+        $defaultSeals = [];
+        foreach (['seal_business' => 'business', 'seal_finance' => 'finance', 'seal_warehouse' => 'warehouse'] as $sealKind => $stampKey) {
+            $path = config("document_types.stamps.{$stampKey}");
+            $defaultSeals[$sealKind] = is_string($path) && $path !== '' && Storage::disk('public')->exists($path)
+                ? ['url' => asset('storage/' . $path), 'file_name' => basename($path)]
+                : null;
+        }
+
+        return view('livewire.settings', [
+            'setting'      => $this->setting,
+            'assetsByKind' => $assetsByKind,
+            'logoAsset'    => $logoAsset,
+            'assetKinds'   => BrandAssetService::KINDS,
+            'defaultSeals' => $defaultSeals,
+        ]);
     }
 }

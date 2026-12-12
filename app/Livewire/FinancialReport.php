@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\ConsumptionRecord;
+use App\Models\Order;
 use App\Models\PurchaseRecord;
 use App\Models\SalesRecord;
 use App\Traits\ExportsCsv;
@@ -165,8 +166,32 @@ class FinancialReport extends Component
         $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->get();
         $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->get();
 
+        // R3：应收账款（全量未结款销售订单，不加区间过滤），账龄口径与 Ledger 逐字一致。
+        $receivableOrders = Order::with('customer')
+            ->where('type', Order::TYPE_SALE)
+            ->where('status', '!=', Order::STATUS_SETTLED)
+            ->orderByDesc('id')
+            ->get();
+        $receivableTotal = (float) $receivableOrders->sum('total_amount');
+        $now = now();
+        $receivableOrders = $receivableOrders->map(function ($o) use ($now) {
+            $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
+            // 逾期天数：自对账/下单日起算「起算日 → 今天」为正（与 Ledger / Dashboard 口径一致）。
+            $days = $base ? (int) round($base->diffInDays($now)) : 0;
+            return [
+                'id' => $o->id,
+                'order_no' => $o->order_no,
+                'customer_name' => $o->customer?->name ?? '—',
+                'amount' => (float) $o->total_amount,
+                'status' => $o->status,
+                'status_label' => Order::statusLabel($o->status),
+                'days' => $days,
+            ];
+        });
+
         return view('livewire.financial-report', compact(
-            'income', 'expense', 'profit', 'expenseByCat', 'sales', 'expenses', 'consumptions'
+            'income', 'expense', 'profit', 'expenseByCat', 'sales', 'expenses', 'consumptions',
+            'receivableTotal', 'receivableOrders'
         ));
     }
 }

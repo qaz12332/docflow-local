@@ -33,6 +33,12 @@
                 <option value="{{ $cat }}">{{ $cat }}</option>
             @endforeach
         </select>
+        <select wire:model.live="filterSeries" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
+            <option value="">全部系列</option>
+            @foreach ($seriesOptions as $seriesOption)
+                <option value="{{ $seriesOption }}">{{ $seriesOption }}</option>
+            @endforeach
+        </select>
     </div>
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -43,6 +49,7 @@
                         <th class="px-4 py-3">编号</th>
                         <th class="px-4 py-3">产品名称</th>
                         <th class="px-4 py-3">分类</th>
+                        <th class="px-4 py-3">系列</th>
                         <th class="px-4 py-3">规格</th>
                         <th class="px-4 py-3">单位</th>
                         <th class="px-4 py-3 text-right">标准售价</th>
@@ -55,8 +62,11 @@
                     @forelse ($products as $p)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $p->code ?? '—' }}</td>
-                            <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{{ $p->name }}</td>
+                            <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                                <a href="{{ route('products.show', $p->id) }}" class="hover:text-brand-600 dark:hover:text-brand-400">{{ $p->name }}</a>
+                            </td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->series ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->spec ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
                             <td class="px-4 py-3 text-right text-slate-800 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
@@ -72,7 +82,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9">
+                            <td colspan="10">
                                 <x-empty-state icon="tag" :cta="['url' => route('products.create'), 'label' => '+ 新增产品']">
                                     还没有产品档案。添加产品后，生成报价单 / 送货单 / 合同时可直接选择，自动带出规格与单价。
                                 </x-empty-state>

@@ -1,193 +1,307 @@
-<div class="mx-auto max-w-6xl space-y-6">
+<div class="mx-auto max-w-6xl space-y-6 pb-10">
 
-    <div class="mb-6 flex items-center justify-between">
-        <div>
-            <h2 class="text-2xl font-bold text-slate-900 dark:text-white">系统设置 · 公司表头</h2>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">此处信息将作为所有生成商务文件的统一抬头（公司名、税号、开户行、联系方式等）。</p>
+    {{-- 页头：标题与保存入口 --}}
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900 dark:text-white">系统设置 · 公司表头</h2>
+                <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    此处信息将作为所有生成商务文件的统一抬头（公司名、税号、开户行、联系方式等）。修改后点击右上角保存即可生效。
+                </p>
+            </div>
+            <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">
+                <flux:icon name="check" class="h-4 w-4" />
+                保存更改
+            </flux:button>
         </div>
-        <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">
-            <flux:icon name="check" class="h-4 w-4" />
-            保存更改
-        </flux:button>
     </div>
 
     @if ($saved)
-        <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-            <flux:icon name="check-circle" class="h-5 w-5" />
+        <div class="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
+            <flux:icon name="check-circle" class="h-5 w-5 shrink-0" />
             公司信息已成功保存。
         </div>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        {{-- 表单 --}}
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 lg:col-span-2">
-            <div class="grid gap-5 sm:grid-cols-2">
-                <div class="sm:col-span-2">
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">公司全称 <span class="text-rose-500">*</span></label>
+    {{-- 四个模块统一栅格与卡片外框：公司信息/印章整行，Logo/证照各占半行 --}}
+    <div class="grid items-start gap-6 xl:grid-cols-2">
+
+        {{-- 公司信息：整行全宽，三列栅格 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 xl:col-span-2">
+            <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">公司基本信息</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">用于所有商务文件的信头与落款，请与营业执照信息保持一致。</p>
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="field-label">公司全称 <span class="text-rose-600 dark:text-rose-400">*</span></label>
                     <input wire:model="company_name" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                    @error('company_name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                           class="field-input dark:bg-slate-900 dark:text-white"
+                           placeholder="请输入营业执照上的公司全称">
+                    @error('company_name') <p class="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">品牌名</label>
+                    <label class="field-label">品牌名</label>
                     <input wire:model="brand_name" type="text" placeholder="U-Plating"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">税号</label>
+                    <label class="field-label">税号</label>
                     <input wire:model="tax_number" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                </div>
-
-                <div class="sm:col-span-2">
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">公司地址</label>
-                    <input wire:model="address" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">联系电话</label>
+                    <label class="field-label">联系电话</label>
                     <input wire:model="phone" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="field-label">公司地址</label>
+                    <input wire:model="address" type="text"
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">传真</label>
+                    <label class="field-label">传真</label>
                     <input wire:model="fax" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">邮箱</label>
+                    <label class="field-label">邮箱</label>
                     <input wire:model="email" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">开户银行</label>
+                    <label class="field-label">开户银行</label>
                     <input wire:model="bank_name" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 
-                <div class="sm:col-span-2">
-                    <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">银行账号</label>
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="field-label">银行账号</label>
                     <input wire:model="bank_account" type="text"
-                           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
             </div>
-        </div>
+        </section>
 
-        {{-- 品牌资产预览 --}}
-        <div class="space-y-6">
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300">LOGO 预览</h3>
-                <div class="flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-950">
-                    @if ($setting?->logo_path)
-                        <img src="{{ asset('storage/' . $setting->logo_path) }}" alt="Logo" class="max-h-24 max-w-full object-contain">
-                    @else
-                        <span class="text-sm text-slate-400">未设置</span>
-                    @endif
-                </div>
+        {{-- Logo --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">LOGO</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">上传即替换，用于文件页眉与打印件。</p>
+            </div>
+            <div class="flex h-36 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900">
+                @if ($logoAsset)
+                    <img src="{{ $logoAsset->url() }}" alt="Logo" class="max-h-24 max-w-full object-contain">
+                @elseif ($setting?->logo_path)
+                    <img src="{{ asset('storage/' . $setting->logo_path) }}" alt="Logo" class="max-h-24 max-w-full object-contain">
+                @else
+                    <span class="text-sm font-medium text-slate-500 dark:text-slate-300">未设置</span>
+                @endif
+            </div>
+            <div class="mt-4 flex flex-col gap-2">
+                <input type="file" wire:model="logoUpload" accept=".jpg,.jpeg,.png,.webp"
+                       class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-slate-300 dark:file:bg-brand-900/40 dark:file:text-brand-200">
+                <flux:button wire:click="uploadLogo" variant="primary" size="sm" class="bg-brand-600 hover:bg-brand-700"
+                             wire:loading.attr="disabled">上传 / 替换 Logo</flux:button>
+                @error('assetUpload') <p class="text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                <div wire:loading wire:target="logoUpload" class="text-xs font-medium text-slate-600 dark:text-slate-300">正在上传…</div>
+            </div>
+        </section>
+
+        {{-- 公司证照存放：上传、预览、删除合并为同一区块 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">公司证照存放</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">支持 jpg / png / webp / pdf，单文件 ≤10MB。证照仅作在线预览存档，不写入任何单据表头、不参与单据生成。</p>
             </div>
 
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-300">印章预览</h3>
-                <div class="grid grid-cols-3 gap-3">
-                    @php
-                        // seals 可能为 null（新建公司行/字段被清空），先兜底成数组再索引，避免 null['finance'] 致命
-                        $seals = $setting?->seals ?? [];
-                        $sealMap = [
-                            'finance'   => ['label' => '财务章', 'path' => $seals['finance'] ?? null],
-                            'warehouse' => ['label' => '仓库章', 'path' => $seals['warehouse'] ?? null],
-                            'business'  => ['label' => '业务章', 'path' => $seals['business'] ?? null],
-                        ];
-                    @endphp
-                    @foreach ($sealMap as $seal)
-                        <div class="flex flex-col items-center gap-2">
-                            <div class="flex h-20 w-20 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700">
-                                @if ($seal['path'])
-                                    <img src="{{ asset('storage/' . $seal['path']) }}" alt="{{ $seal['label'] }}" class="max-h-18 max-w-full object-contain">
-                                @else
-                                    <span class="text-xs text-slate-300">—</span>
-                                @endif
-                            </div>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">{{ $seal['label'] }}</span>
+            {{-- 统一上传：先选类型，再选文件；下方每类另有快捷上传 --}}
+            <div class="mb-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label class="field-label">证照类型</label>
+                        <select wire:model="assetKind" class="field-input dark:bg-slate-900 dark:text-white">
+                            <option value="license_business">营业执照</option>
+                            <option value="license_invoice">开票资料</option>
+                            <option value="custom">自定义（自己命名）</option>
+                        </select>
+                    </div>
+                    @if ($assetKind === 'custom')
+                        <div>
+                            <label class="field-label">类型名称 <span class="text-rose-600 dark:text-rose-400">*</span></label>
+                            <input type="text" wire:model.defer="customKindLabel" maxlength="120"
+                                   placeholder="如：环评证书 / 危化品许可证"
+                                   class="field-input dark:bg-slate-900 dark:text-white">
+                            @error('customKindLabel') <p class="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
                         </div>
-                    @endforeach
+                    @endif
+                    <div>
+                        <label class="field-label">名称 / 备注（可选）</label>
+                        <input type="text" wire:model.defer="assetLabel" placeholder="如：2026 年年检版"
+                               class="field-input dark:bg-slate-900 dark:text-white">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="field-label">选择文件</label>
+                        <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                               class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                    </div>
                 </div>
-                <p class="mt-4 text-xs leading-relaxed text-slate-400">
-                    印章为系统内置资产，将按规则自动加盖于对应文件（如合同/报价单用业务章，对账单用财务章，送货单用仓库章）。
-                </p>
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                    <flux:button wire:click="uploadAsset" variant="primary" size="sm" class="bg-brand-600 hover:bg-brand-700"
+                                 wire:loading.attr="disabled">上传证照</flux:button>
+                    <div wire:loading wire:target="assetUpload" class="text-xs font-medium text-slate-600 dark:text-slate-300">正在上传…</div>
+                </div>
+                @error('assetUpload') <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                @error('assetKind') <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
             </div>
-        </div>
-    </div>
 
-    {{-- 数据备份 / 还原：统一入口在备份管理页（支持自包含全量包与安全校验） --}}
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">数据备份与还原</h3>
-        <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            立即备份、下载、校验与还原已统一迁移到「备份管理」页面；该页面同时支持数据库快照和自包含全量包，还原走完整安全校验并自动生成回滚点。
-        </p>
-        <a href="{{ route('backups.index') }}"
-           class="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
-            前往备份管理
-        </a>
-    </div>
+            @foreach ([
+                '营业执照' => 'license_business',
+                '开票资料' => 'license_invoice',
+            ] as $licenseTitle => $licenseKind)
+                <div class="mb-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 last:mb-0 dark:border-slate-700 dark:bg-slate-900/50">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $licenseTitle }}</span>
+                        <span class="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ $assetsByKind[$licenseKind]->count() }} 份</span>
+                    </div>
+                    <div class="space-y-2">
+                        @forelse ($assetsByKind[$licenseKind] as $asset)
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="font-medium text-brand-700 hover:underline dark:text-brand-300">{{ $asset->label ?: $asset->file_name }}</a>
+                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">预览</a>
+                                <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">下载</a>
+                                <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该证照？历史单据不受影响。"
+                                        class="text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                            </div>
+                        @empty
+                            <p class="text-sm text-slate-600 dark:text-slate-300">尚未上传，可在上方选类型上传，或用下方快捷上传。</p>
+                        @endforelse
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp,.pdf"
+                               class="block min-w-0 flex-1 text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                        <flux:button wire:click="uploadAssetFor('{{ $licenseKind }}')" size="sm" class="shrink-0"
+                                     wire:loading.attr="disabled">快捷上传{{ $licenseTitle }}</flux:button>
+                    </div>
+                    @error('assetUpload') <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                </div>
+            @endforeach
 
-    {{-- 云端备份令牌 --}}
-    <div class="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">云端备份令牌</h3>
-                <p class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    令牌过期后可直接在此更换，无需改代码或重新部署。新令牌加密保存在数据卷
-                    <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/app/backup-github-token.enc</code>，
-                    页面仅显示脱敏尾号；未配置时自动回退到环境变量 <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">BACKUP_GITHUB_TOKEN</code>。
-                </p>
+            {{-- 自定义证照：复用 label 显示用户命名，预览/下载/软删沿用既有路径 --}}
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">自定义证照</span>
+                    <span class="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ $assetsByKind['custom']->count() }} 份</span>
+                </div>
+                <div class="space-y-2">
+                    @forelse ($assetsByKind['custom'] as $asset)
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+                            <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="font-medium text-brand-700 hover:underline dark:text-brand-300">{{ $asset->label ?: $asset->kindLabel() }}</a>
+                            <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">预览</a>
+                            <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">下载</a>
+                            <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该证照？历史单据不受影响。"
+                                    class="text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                        </div>
+                    @empty
+                        <p class="text-sm text-slate-600 dark:text-slate-300">尚未上传，可在上方选择「自定义（自己命名）」并填写类型名称后上传。</p>
+                    @endforelse
+                </div>
             </div>
-            <div class="text-right">
-                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium {{ $github_token_masked !== '' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
-                    <span class="h-1.5 w-1.5 rounded-full {{ $github_token_masked !== '' ? 'bg-emerald-500' : 'bg-slate-400' }}"></span>
-                    {{ $github_token_masked !== '' ? '已配置' : '未配置（使用环境变量）' }}
-                </span>
-                @if ($github_token_masked !== '')
-                    <p class="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">当前尾号 {{ $github_token_masked }}</p>
-                @endif
-                @if ($github_token_updated_at !== '')
-                    <p class="mt-0.5 text-xs text-slate-400">更新于 {{ $github_token_updated_at }}</p>
-                @endif
-            </div>
-        </div>
+        </section>
 
-        <div class="mt-5 flex flex-wrap items-end gap-3">
-            <div class="min-w-[260px] flex-1">
-                <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">新的 GitHub 令牌</label>
-                <input wire:model="github_token" type="password" autocomplete="new-password" placeholder="github_pat_..."
-                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                @error('github_token') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+        {{-- 印章：系统内置默认章预览 + 已上传多版本 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 xl:col-span-2">
+            <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">印章（内置默认 + 每类可多枚）</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">下方同时展示系统内置默认章与已上传版本。设默认后，新单据「本次用章」默认选中该枚；未设上传默认章时沿用系统内置章。删除默认章后同类剩余首条自动顶上，软删保留文件，历史单据盖章不变。</p>
             </div>
-            <flux:button wire:click="saveBackupToken" variant="primary" class="bg-brand-600 hover:bg-brand-700">
-                保存令牌
-            </flux:button>
-            @if ($github_token_masked !== '')
-                <flux:button wire:click="clearBackupToken" wire:confirm="确定清除云端令牌？清除后将回退使用环境变量中的令牌。" variant="danger">
-                    清除令牌
-                </flux:button>
-            @endif
-        </div>
 
-        @if ($backup_token_saved)
-            <div class="mt-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
-                <flux:icon name="check-circle" class="h-5 w-5" />
-                云端备份令牌已保存（加密存储，页面仅显示尾号），后续备份立即使用新令牌。
+            <div class="grid gap-5 md:grid-cols-3">
+                @foreach ([
+                    '业务专用章'  => 'seal_business',
+                    '财务专用章'  => 'seal_finance',
+                    '仓库专用章'  => 'seal_warehouse',
+                ] as $sealTitle => $sealKind)
+                    @php
+                        $builtInSeal = $defaultSeals[$sealKind] ?? null;
+                        $uploadedSeals = $assetsByKind[$sealKind];
+                        $sealCount = $uploadedSeals->count() + ($builtInSeal ? 1 : 0);
+                    @endphp
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+                        <div class="mb-3 flex items-center justify-between gap-2">
+                            <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $sealTitle }}</span>
+                            <span class="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">@if ($builtInSeal)共 {{ $sealCount }} 枚（含系统默认）@else{{ $uploadedSeals->count() }} 枚@endif</span>
+                        </div>
+
+                        {{-- 系统内置默认章：文件真实存在才渲染图片，缺失时优雅降级 --}}
+                        @if ($builtInSeal)
+                            <div class="mb-3 flex items-start gap-3 rounded-lg border border-brand-200 bg-white p-3 dark:border-brand-800 dark:bg-slate-800">
+                                <a href="{{ $builtInSeal['url'] }}" target="_blank" rel="noopener" class="shrink-0">
+                                    <img src="{{ $builtInSeal['url'] }}" alt="{{ $sealTitle }}系统默认章" class="aspect-square w-12 rounded border border-slate-200 bg-white object-contain dark:border-slate-600">
+                                </a>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">系统默认章</span>
+                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $builtInSeal['file_name'] }}</span>
+                                    </div>
+                                    <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">未设置上传默认章时，新单据沿用此章。</p>
+                                </div>
+                            </div>
+                        @else
+                            <div class="mb-3 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                系统默认章文件缺失（客户现场随包提供），不影响已上传印章使用。
+                            </div>
+                        @endif
+
+                        <div class="space-y-2">
+                            @forelse ($uploadedSeals as $asset)
+                                <div class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+                                    <div class="flex items-start gap-3">
+                                        <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="shrink-0">
+                                            <img src="{{ $asset->url() }}" alt="{{ $sealTitle }}" class="h-12 w-12 rounded border border-slate-200 object-contain dark:border-slate-600">
+                                        </a>
+                                        <div class="min-w-0 flex-1">
+                                            <input type="text" wire:model.defer="editAssetLabel.{{ $asset->id }}"
+                                                   placeholder="{{ $asset->label ?: $asset->file_name }}"
+                                                   class="field-input dark:bg-slate-900 dark:text-white !py-1.5 text-xs">
+                                            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                                @if ($asset->is_default)
+                                                    <span class="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">默认</span>
+                                                @else
+                                                    <button type="button" wire:click="setDefaultAsset({{ $asset->id }})" class="font-medium text-brand-700 hover:underline dark:text-brand-300">设默认</button>
+                                                @endif
+                                                <button type="button" wire:click="saveAssetLabel({{ $asset->id }})" class="font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">改名</button>
+                                                <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该印章？已盖章的历史单据不受影响。"
+                                                        class="font-medium text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="text-sm text-slate-600 dark:text-slate-300">尚未上传自定义章，打印时沿用上方系统默认章。</p>
+                            @endforelse
+                        </div>
+                        <div class="mt-3 flex flex-col gap-2">
+                            <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp"
+                                   class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                            <input type="text" wire:model.defer="assetLabel" placeholder="备注名（如：带编号版）"
+                                   class="field-input dark:bg-slate-900 dark:text-white">
+                            <flux:button wire:click="uploadAssetFor('{{ $sealKind }}')" variant="primary" size="sm" class="w-full bg-brand-600 hover:bg-brand-700"
+                                         wire:loading.attr="disabled">上传{{ $sealTitle }}</flux:button>
+                        </div>
+                        @error('assetUpload') <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
+                    </div>
+                @endforeach
             </div>
-        @endif
-
-        <p class="mt-3 text-xs leading-relaxed text-slate-400">
-            令牌以加密形式保存在 <code class="rounded bg-slate-100 px-1 dark:bg-slate-800">storage/app/backup-github-token.enc</code>（挂载卷内，容器重建不丢失），不会写入 .env，也不会进入备份包。未配置时沿用环境变量 BACKUP_GITHUB_TOKEN。
-        </p>
+        </section>
     </div>
 
 </div>

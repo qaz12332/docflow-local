@@ -31,6 +31,9 @@ Thumbs.db
 /database/*.sqlite-journal
 /database/database.sqlite
 
+# 本地测试数据库（可能含从客户现场还原的数据，绝不进版本库）
+/storage/database/
+
 # 开发服务器日志
 /storage/serve.log
 

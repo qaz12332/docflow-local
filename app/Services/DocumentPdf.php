@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CompanySetting;
 use App\Models\Document;
+use App\Support\SealResolver;
 use Dompdf\Dompdf;
 use FontLib\Font;
 use Illuminate\Support\Facades\View;
@@ -100,9 +101,8 @@ class DocumentPdf
     protected function viewData(Document $doc): array
     {
         $company = CompanySetting::current();
-        $typeMeta = config("document_types.types.{$doc->type}", []);
-        $stampKey = $typeMeta['stamp'] ?? null;
-        $stampRel = $stampKey ? (config("document_types.stamps.{$stampKey}") ?? null) : null;
+        // 取章唯一入口：新单据读 data.seal 快照，历史单据回退 config 旧路径。
+        $stampAbs = SealResolver::resolveAbsolute($doc);
 
         $logoPath = null;
         if ($company && $company->logo_path) {
@@ -111,14 +111,6 @@ class DocumentPdf
                 $logoPath = $p;
             }
         }
-        $stampAbs = null;
-        if ($stampRel) {
-            $p = storage_path('app/public/' . $stampRel);
-            if (file_exists($p)) {
-                $stampAbs = $p;
-            }
-        }
-
         return compact('doc', 'company', 'stampAbs', 'logoPath');
     }
 }

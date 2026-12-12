@@ -291,20 +291,24 @@ class BackupTest extends TestCase
         $this->get(route('backups.index'))->assertForbidden();
     }
 
-    public function test_设置页只保留备份管理跳转链接且令牌区块不受影响(): void
+    public function test_设置页已移除备份与令牌区块且备份页承接令牌配置(): void
     {
         $html = (string) Livewire::test(Settings::class)->html();
 
-        $this->assertStringContainsString(route('backups.index'), $html, '设置页应提供备份管理页跳转链接');
-        $this->assertStringContainsString('前往备份管理', $html);
+        $this->assertStringNotContainsString(route('backups.index'), $html, '设置页不再保留备份管理跳转入口');
+        $this->assertStringNotContainsString('前往备份管理', $html);
+        $this->assertStringNotContainsString('数据备份与还原', $html);
         $this->assertStringNotContainsString('wire:click="createBackup"', $html);
         $this->assertStringNotContainsString('wire:click="restoreBackup', $html);
         $this->assertStringNotContainsString('wire:click="uploadBackup"', $html);
         $this->assertStringNotContainsString('wire:model="restoreUpload"', $html);
+        $this->assertStringNotContainsString('云端备份令牌', $html);
+        $this->assertStringNotContainsString('wire:click="saveBackupToken"', $html);
 
-        // 令牌区块是刚上线的重要功能，绝不能随旧备份入口一起删掉
-        $this->assertStringContainsString('云端备份令牌', $html);
-        $this->assertStringContainsString('wire:click="saveBackupToken"', $html);
+        // 令牌区块迁入备份管理页，行为不变
+        $backupHtml = (string) Livewire::test(Backups::class)->html();
+        $this->assertStringContainsString('云端备份令牌', $backupHtml);
+        $this->assertStringContainsString('wire:click="saveBackupToken"', $backupHtml);
     }
 
     /**

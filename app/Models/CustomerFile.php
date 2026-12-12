@@ -39,4 +39,14 @@ class CustomerFile extends Model
             default         => '其他文件',
         };
     }
+
+    /**
+     * 图片与 PDF 可在浏览器直接预览（新窗口大图 / 内嵌 PDF），其余类型仅提供下载。
+     */
+    public function isPreviewable(): bool
+    {
+        $extension = strtolower(pathinfo($this->file_path, PATHINFO_EXTENSION));
+
+        return in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true);
+    }
 }

@@ -24,6 +24,31 @@
             </section>
         @endif
 
+        {{-- 本次用章（R3）：默认选中该类默认章，可改选其他版本或「不加章」；保存时固化为快照 --}}
+        @if ($sealEnabled)
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">本次用章</h3>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="field-label">盖章选择</label>
+                        <select class="field-input" wire:model="sealChoice">
+                            <option value="auto">系统默认（自动盖章）</option>
+                            @foreach ($sealOptions as $sealId => $sealLabel)
+                                <option value="id:{{ $sealId }}">{{ $sealLabel }}</option>
+                            @endforeach
+                            <option value="none">不加章</option>
+                        </select>
+                        <p class="field-help mt-1">选定结果会随本单据保存为快照；之后设置页改默认章或删章，都不会改变这张单据的盖章。</p>
+                    </div>
+                    <div class="flex items-end">
+                        <p class="text-xs leading-relaxed text-slate-400">
+                            未上传印章时沿用系统内置印章；如需新增版本，请到「系统设置 · 印章（多版本）」上传并设为默认。
+                        </p>
+                    </div>
+                </div>
+            </section>
+        @endif
+
         {{-- 打印微调：纸张 / 页眉 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">打印设置（纸张 / 页眉微调）</h3>

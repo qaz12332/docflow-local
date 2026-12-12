@@ -20,6 +20,8 @@
     <php>
         <!-- 仅测试用固定密钥：本地无 .env 时保证 EncryptCookies / Crypt 可用；生产仍由 entrypoint 注入 .appkey -->
         <env name="APP_KEY" value="base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="/>
+        <!-- 测试用固定管理员邮箱：与本地 .env 的测试邮箱隔离，保证初始管理员断言稳定 -->
+        <env name="ADMIN_EMAIL" value="admin@u-plating.local"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

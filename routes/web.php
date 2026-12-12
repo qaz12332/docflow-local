@@ -11,6 +11,7 @@ use App\Livewire\CustomerForm;
 use App\Livewire\CustomerShow;
 use App\Livewire\Products;
 use App\Livewire\ProductForm;
+use App\Livewire\ProductShow;
 use App\Livewire\Orders;
 use App\Livewire\OrderForm;
 use App\Livewire\Ledger;
@@ -70,6 +71,9 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
     Route::get('/customers/{id}/edit', CustomerForm::class)->name('customers.edit');
     Route::get('/products', Products::class)->name('products.index');
     Route::get('/products/create', ProductForm::class)->name('products.create');
+    // 详情页为两段路径，必须放在 create 之后，避免 /products/create 被 {id} 抢先匹配；
+    // 与 /products/{id}/edit 段数不同，两者互不影响。
+    Route::get('/products/{id}', ProductShow::class)->name('products.show');
     Route::get('/products/{id}/edit', ProductForm::class)->name('products.edit');
     Route::get('/orders', Orders::class)->name('orders.index');
     Route::get('/orders/create', OrderForm::class)->name('orders.create');

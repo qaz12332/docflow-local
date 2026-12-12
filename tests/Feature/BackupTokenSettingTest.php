@@ -2,7 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Settings;
+use App\Livewire\Backups;
+use App\Models\User;
 use App\Services\BackupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -34,6 +35,9 @@ class BackupTokenSettingTest extends TestCase
     {
         parent::setUp();
 
+        // 令牌配置已迁入备份管理页，Backups::mount 有 is_admin 门禁，需显式管理员身份
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
         $this->tmpDir = sys_get_temp_dir() . '/uplating_token_test_' . uniqid();
         mkdir($this->tmpDir, 0755, true);
         $this->tokenFile = $this->tmpDir . '/backup-github-token.enc';
@@ -63,7 +67,7 @@ class BackupTokenSettingTest extends TestCase
 
     public function test_保存令牌后加密落盘且文件内容不含明文(): void
     {
-        Livewire::test(Settings::class)
+        Livewire::test(Backups::class)
             ->set('github_token', $this->onlineToken)
             ->call('saveBackupToken')
             ->assertHasNoErrors('github_token')
@@ -90,13 +94,13 @@ class BackupTokenSettingTest extends TestCase
 
     public function test_页面只显示脱敏尾号不回显完整令牌(): void
     {
-        $component = Livewire::test(Settings::class)
+        $component = Livewire::test(Backups::class)
             ->set('github_token', $this->onlineToken)
             ->call('saveBackupToken')
             ->assertSet('github_token_masked', '…' . substr($this->onlineToken, -4));
         // 保存后应显示最近更新时间；重新挂载同样能读到
         $this->assertNotSame('', $component->get('github_token_updated_at'));
-        $this->assertNotSame('', Livewire::test(Settings::class)->get('github_token_updated_at'));
+        $this->assertNotSame('', Livewire::test(Backups::class)->get('github_token_updated_at'));
 
         $html = (string) $component->html();
         $this->assertStringNotContainsString($this->onlineToken, $html, '渲染结果不得出现完整令牌');
@@ -110,7 +114,7 @@ class BackupTokenSettingTest extends TestCase
         BackupService::storeToken($this->onlineToken);
         $this->assertSame($this->onlineToken, $service->resolveToken());
 
-        Livewire::test(Settings::class)
+        Livewire::test(Backups::class)
             ->call('clearBackupToken')
             ->assertSet('github_token_masked', '');
 
@@ -140,7 +144,7 @@ class BackupTokenSettingTest extends TestCase
 
     public function test_格式非法的令牌被拒绝且不落盘(): void
     {
-        Livewire::test(Settings::class)
+        Livewire::test(Backups::class)
             ->set('github_token', 'not-a-token')
             ->call('saveBackupToken')
             ->assertHasErrors('github_token');

@@ -71,6 +71,7 @@ return [
         'public/brand' => 'storage/app/public/brand',
         'public/customers' => 'storage/app/public/customers',
         'public/customer-files' => 'storage/app/public/customer-files',
+        'public/product-files' => 'storage/app/public/product-files',
     ],
 
     'exclude_paths' => [
@@ -99,6 +100,7 @@ return [
         'public/brand',
         'public/customers',
         'public/customer-files',
+        'public/product-files',
         'manifest.json',
         'config-snapshot.json',
     ],

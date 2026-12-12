@@ -44,8 +44,8 @@ class QaReleaseFinalCheckTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** 启用的单据类型（return 已禁用，不参与发布走查）。 */
-    private const ENABLED_TYPES = ['quotation', 'delivery', 'contract', 'statement', 'manual', 'msds', 'purchase'];
+    /** 启用的单据类型（return / manual / msds 已禁用，不参与新建走查）。 */
+    private const ENABLED_TYPES = ['quotation', 'delivery', 'contract', 'statement', 'purchase'];
 
     // ─────────────────────────── A. 认证与权限通路 ───────────────────────────
 
@@ -479,11 +479,16 @@ class QaReleaseFinalCheckTest extends TestCase
             '/orders', '/orders/create', '/ledger', '/reports/financial', '/files', '/settings',
             '/users', '/users/create', '/activity-logs', '/backups',
             '/documents/create/quotation', '/documents/create/delivery', '/documents/create/contract',
-            '/documents/create/statement', '/documents/create/manual', '/documents/create/msds', '/documents/create/purchase',
+            '/documents/create/statement', '/documents/create/purchase',
         ];
         foreach ($pages as $page) {
             $resp = $this->get($page);
             $this->assertTrue($resp->status() === 200, "空库访问 {$page} 应 200，实际 {$resp->status()} " . substr((string) $resp->getContent(), 0, 120));
+        }
+
+        // R6：manual/msds 已禁用，直连新建页应 404；历史单据的查看/打印不受影响。
+        foreach (['/documents/create/manual', '/documents/create/msds'] as $page) {
+            $this->get($page)->assertNotFound();
         }
     }
 
@@ -645,10 +650,12 @@ class QaReleaseFinalCheckTest extends TestCase
             'record_date' => now()->subMonths(1)->toDateString(), 'customer_id' => null, 'amount' => '99999.00',
         ]);
 
-        // Ledger 页面显示收入/支出/利润
+        // v1.5.0 R3：收入数字卡已移入财务报表页；v1.6.0 起记账页只保留支出合计卡，毛利只在财报/仪表盘展示。
+        $reportHtml = $this->get('/reports/financial')->getContent();
+        $this->assertStringContainsString('1,000.00', $reportHtml, '财报页应显示本月收入 1,000.00');
         $ledgerHtml = $this->get('/ledger')->getContent();
-        $this->assertStringContainsString('1,000.00', $ledgerHtml, '记账页应显示本月收入 1,000.00');
         $this->assertStringContainsString('300.00', $ledgerHtml, '记账页应显示本月支出 300.00');
+        $this->assertStringNotContainsString('毛利', $ledgerHtml, '记账页不应再显示毛利卡');
 
         // 仪表盘本月收入/成本/毛利（Livewire 渲染 200 + DB 同口径交叉校验 + 页面渲染值）
         $dash = Livewire::test(Dashboard::class);

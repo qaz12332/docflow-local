@@ -25,6 +25,11 @@
                     <input class="field-input" wire:model="category" value="{{ $category }}" placeholder="如 镀液 / 添加剂 / 预处理">
                 </div>
                 <div>
+                    <label class="field-label">药水系列</label>
+                    <input class="field-input" wire:model="series" value="{{ $series }}" placeholder="如 Plater 系列 / 镀镍系列">
+                    <p class="field-help">自由文本，可与分类叠加筛选。</p>
+                </div>
+                <div>
                     <label class="field-label">规格</label>
                     <input class="field-input" wire:model="spec" value="{{ $spec }}" placeholder="如 1L/瓶">
                 </div>

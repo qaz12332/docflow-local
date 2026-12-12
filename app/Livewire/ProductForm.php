@@ -18,6 +18,7 @@ class ProductForm extends Component
     public string $code = '';
     public string $name = '';
     public string $category = '';
+    public string $series = '';
     public string $spec = '';
     public string $unit = '';
     public ?string $price = null;
@@ -33,6 +34,7 @@ class ProductForm extends Component
             $this->code = $p->code ?? '';
             $this->name = $p->name ?? '';
             $this->category = $p->category ?? '';
+            $this->series = $p->series ?? '';
             $this->spec = $p->spec ?? '';
             $this->unit = $p->unit ?? '';
             $this->price = $p->price !== null ? (string) $p->price : null;
@@ -80,6 +82,7 @@ class ProductForm extends Component
             'code' => 'nullable|string|max:60',
             'name' => 'required|string|max:255',
             'category' => 'nullable|string|max:60',
+            'series' => 'nullable|string|max:60',
             'spec' => 'nullable|string|max:120',
             'unit' => 'nullable|string|max:20',
             'price' => 'nullable|numeric|min:0',

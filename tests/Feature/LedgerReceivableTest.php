@@ -8,6 +8,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
+/**
+ * v1.5.0 R3：应收口径守卫归属迁到 FinancialReport（断言逐字保留），
+ * 记账页不再渲染应收 DOM。
+ */
 class LedgerReceivableTest extends TestCase
 {
     use RefreshDatabase;
@@ -59,7 +63,7 @@ class LedgerReceivableTest extends TestCase
             'currency' => '¥',
         ]);
 
-        Livewire::test(\App\Livewire\Ledger::class)
+        Livewire::test(\App\Livewire\FinancialReport::class)
             ->assertOk()
             ->assertSee('应收账款（未结款）')
             ->assertSee('XS-T-RECONCILED')

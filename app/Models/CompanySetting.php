@@ -10,11 +10,12 @@ class CompanySetting extends Model
 
     protected $fillable = [
         'company_name', 'brand_name', 'tax_number', 'address', 'phone', 'fax', 'email',
-        'bank_name', 'bank_account', 'logo_path', 'seals',
+        'bank_name', 'bank_account', 'logo_path', 'seals', 'disclaimer_purchase',
     ];
 
     protected $casts = [
         'seals' => 'array',
+        'disclaimer_purchase' => 'string',
     ];
 
     /**

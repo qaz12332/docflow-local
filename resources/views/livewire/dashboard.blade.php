@@ -74,6 +74,19 @@
             快捷待办
         </h3>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {{-- v1.6.0：最高频操作置顶，brand 主色渐变 + 大按钮，一点直达记账页 --}}
+            <a href="{{ route('ledger.index') }}" class="group relative flex min-h-[92px] items-center justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-brand-700 to-brand-900 p-5 text-white shadow-lg shadow-brand-900/20 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-brand-400 sm:col-span-2 lg:col-span-4">
+                <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-xl"></div>
+                <div class="relative">
+                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-100">
+                        <flux:icon name="bolt" class="h-4 w-4" />
+                        高频操作
+                    </div>
+                    <div class="mt-1 text-xl font-bold sm:text-2xl">记一笔支出</div>
+                    <div class="mt-0.5 text-xs text-brand-100/90">点一下直达记账页 · 常用项目已按化学品 / 日常分组</div>
+                </div>
+                <flux:icon name="arrow-right" class="relative h-7 w-7 shrink-0 transition group-hover:translate-x-1" />
+            </a>
             <a href="{{ route('orders.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
                 <div>
                     <div class="text-xs text-slate-500 dark:text-slate-400">待跟进订单</div>

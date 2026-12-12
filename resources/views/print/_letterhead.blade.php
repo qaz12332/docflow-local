@@ -8,12 +8,15 @@ $__showTax     = in_array('tax', $__fields);
 $__showBank    = in_array('bank', $__fields);
 $__showAccount = in_array('account', $__fields);
 $__note = trim((string) ($__p['header_note'] ?? ''));
+// Logo 优先读 brand_assets 默认项；未上传时兼容旧 company_settings.logo_path。
+$__logoAsset = \App\Models\BrandAsset::ofKind('logo')->isDefault()->orderBy('sort_order')->orderBy('id')->first();
+$__logoPath = $__logoAsset?->file_path ?: ($company?->logo_path ?? null);
 @endphp
 @if($__hstyle !== 'none')
 <div class="doc-header">
     <div class="doc-logo">
-        @if($company && $company->logo_path)
-            <img src="{{ asset('storage/'.$company->logo_path) }}" alt="LOGO">
+        @if($__logoPath)
+            <img src="{{ asset('storage/'.$__logoPath) }}" alt="LOGO">
         @endif
     </div>
     <div class="doc-company">

@@ -3,11 +3,13 @@
 namespace App\Livewire;
 
 use App\Models\ActivityLog;
+use App\Models\BrandAsset;
 use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\BrandAssetService;
 use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -25,6 +27,18 @@ class DocumentForm extends Component
     public ?string $issuedDate = null;
     public ?string $validUntil = null;
     public array $data = [];
+
+    /**
+     * 本次用章：'auto'（沿用该类默认章 / 历史回退）、'none'（不加章）、'id:<int>'（指定版本）。
+     * 保存时由 persist() 固化为 data.seal 快照，打印侧只读快照。
+     */
+    public string $sealChoice = 'auto';
+
+    /** 历史单据（无 data.seal）标记：未被用户主动改选前，persist 不写入快照，保持旧盖章行为。 */
+    public bool $sealLegacy = false;
+
+    /** 编辑时回读的原始快照（含无法映射到下拉的历史快照），用于原样保留。 */
+    public array $sealOriginal = [];
 
     // 打印微调设置（纸张尺寸 / 页边距 / 页眉样式 / 联系项 / 自定义标语），随文档 data.print 持久化
     public array $printSettings = [];
@@ -52,6 +66,7 @@ class DocumentForm extends Component
             $this->issuedDate = $doc->issued_date?->format('Y-m-d');
             $this->validUntil = $doc->valid_until?->format('Y-m-d');
             $this->data = $doc->data ?? [];
+            $this->initSealChoiceFromData();
             $this->selectedCustomerId = $doc->customer_id ?: '';
             // 合同的「关联报价单」存于独立的 quotation_id 列；送货单的 order_id 才是订单 id。
             if ($doc->type === 'contract') {
@@ -179,12 +194,19 @@ class DocumentForm extends Component
                 'delivery_date'  => '',
                 'payment_terms'  => '（付款条件：如月结 30 天 / 货到付款）',
                 'supplier_name' => '', 'supplier_address' => '', 'supplier_contact' => '', 'supplier_phone' => '',
-                'remark' => '',
+                // R6：新建采购单自动带出可配置的免责条款（已有订单备注不被覆盖）
+                'remark' => $this->defaultDisclaimer(),
                 'items' => [$this->blankItem('purchase')],
             ],
             default => ['items' => [['name' => '']]],
         };
         $this->initPrintSettings();
+
+        // 新单据默认选中该类当前默认章（无默认章时保持 auto → 打印回退 config 旧路径）
+        $defaultSeal = $this->defaultSealAsset();
+        if ($defaultSeal) {
+            $this->sealChoice = 'id:' . $defaultSeal->id;
+        }
 
         // 从客户页「一键开单」带入客户，并自动填充抬头/联系方式
         $customerId = request()->query('customer');
@@ -206,6 +228,137 @@ class DocumentForm extends Component
             'header_fields' => ['address', 'phone', 'tax', 'bank', 'account'],
             'header_note'   => '',
         ], $this->data['print'] ?? []);
+    }
+
+    /**
+     * 采购订单免责条款：兼容读取历史 DB 值，空值回退 config 出厂默认模板。
+     * 设置页入口已移除；新建订单在表单内直接编辑 data.remark，保存后只影响当前订单。
+     */
+    protected function defaultDisclaimer(): string
+    {
+        $setting = CompanySetting::current();
+        $value = $setting?->disclaimer_purchase;
+
+        return (string) ($value ?: config('disclaimer.purchase'));
+    }
+
+    /**
+     * 当前单据类型对应的印章 kind（stamp=none / 未配置则返回 null）。
+     */
+    protected function sealKind(): ?string
+    {
+        $stamp = config("document_types.types.{$this->type}.stamp");
+
+        return is_string($stamp) && $stamp !== '' && $stamp !== 'none'
+            ? 'seal_' . $stamp
+            : null;
+    }
+
+    /**
+     * 取当前类型的默认章；无默认章或类型不涉及印章时返回 null。
+     */
+    protected function defaultSealAsset()
+    {
+        $kind = $this->sealKind();
+        if ($kind === null) {
+            return null;
+        }
+
+        return app(BrandAssetService::class)->default($kind);
+    }
+
+    /**
+     * 编辑已有单据时，从 data.seal 回填用章选择。
+     * 无快照（历史单据）保持 'auto' 并置 sealLegacy=true，persist 不写入快照，
+     * 从而保证「历史单据盖章不随设置变更而改变」。
+     */
+    protected function initSealChoiceFromData(): void
+    {
+        $seal = $this->data['seal'] ?? null;
+        if (! is_array($seal) || $seal === []) {
+            $this->sealLegacy = true;
+
+            return;
+        }
+
+        $this->sealOriginal = $seal;
+        if (($seal['mode'] ?? null) === 'none') {
+            $this->sealChoice = 'none';
+
+            return;
+        }
+        if (($seal['asset_id'] ?? null) !== null) {
+            $this->sealChoice = 'id:' . (int) $seal['asset_id'];
+
+            return;
+        }
+
+        // 有快照但无法映射为可选项（如只存了 path）：原样保留，不改写。
+        $this->sealChoice = 'auto';
+        $this->sealLegacy = true;
+    }
+
+    /**
+     * 把本次用章选择固化为 data.seal 快照（或删除快照以沿用 config 旧路径）。
+     */
+    protected function writeSealSnapshot(): void
+    {
+        $kind = $this->sealKind();
+
+        // 不涉及印章的类型（manual/msds/return）不写快照，也不应残留旧快照。
+        if ($kind === null) {
+            unset($this->data['seal']);
+
+            return;
+        }
+
+        if ($this->sealChoice === 'none') {
+            $this->data['seal'] = ['mode' => 'none'];
+            $this->sealLegacy = false;
+
+            return;
+        }
+
+        if (str_starts_with($this->sealChoice, 'id:')) {
+            $id = (int) substr($this->sealChoice, 3);
+            // withTrashed：历史单据引用的章可能已被软删，但物理文件保留，快照必须原样可用。
+            $asset = BrandAsset::withTrashed()->find($id);
+            if ($asset && $asset->kind === $kind) {
+                $this->data['seal'] = [
+                    'asset_id' => $asset->id,
+                    'path'     => $asset->file_path,
+                    'kind'     => $asset->kind,
+                    'label'    => $asset->label,
+                ];
+                $this->sealLegacy = false;
+
+                return;
+            }
+            // 指定资产失效：退回原快照/旧路径，绝不静默改盖别的章。
+        }
+
+        if ($this->sealLegacy) {
+            if ($this->sealOriginal !== []) {
+                $this->data['seal'] = $this->sealOriginal;
+            } else {
+                unset($this->data['seal']);
+            }
+
+            return;
+        }
+
+        $default = app(BrandAssetService::class)->default($kind);
+        if ($default) {
+            $this->data['seal'] = [
+                'asset_id' => $default->id,
+                'path'     => $default->file_path,
+                'kind'     => $default->kind,
+                'label'    => $default->label,
+            ];
+        } else {
+            // 无默认章：不写快照，打印侧回退 config 旧路径（与旧版行为逐字一致）。
+            unset($this->data['seal']);
+        }
     }
 
     /**
@@ -507,6 +660,8 @@ class DocumentForm extends Component
     {
         $this->computeTotals();
         $this->data['print'] = $this->printSettings;
+        // R3：把本次用章固化进 data.seal 快照，打印侧只读快照不受后续设置变更影响。
+        $this->writeSealSnapshot();
 
         $docNo = $this->docNo ?: $this->generateDocNo();
         $meta = config("document_types.types.{$this->type}", []);
@@ -952,9 +1107,15 @@ class DocumentForm extends Component
     public function render(): View
     {
         $meta = config("document_types.types.{$this->type}", []);
+        $sealKind = $this->sealKind();
+        $sealOptions = $sealKind !== null
+            ? app(BrandAssetService::class)->options($sealKind)
+            : [];
 
         return view('livewire.documents.form', [
             'meta'            => $meta,
+            'sealEnabled'     => $sealKind !== null,
+            'sealOptions'     => $sealOptions,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
             // 关联订单下拉：默认仅显示该客户（若已选）的「草稿」销售订单，便于送货单关联待发货订单；
             // 若已关联某个订单（编辑场景），即使已发货也一并列出，避免下拉空白。
