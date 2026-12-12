@@ -23,6 +23,10 @@
            class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建送货单</a>
         <a href="{{ route('documents.create', ['type' => 'contract', 'customer' => $customer->id]) }}"
            class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建合同</a>
+        <a href="{{ route('documents.create', ['type' => 'statement', 'customer' => $customer->id]) }}"
+           class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建对账单</a>
+        <a href="{{ route('documents.create', ['type' => 'purchase', 'customer' => $customer->id]) }}"
+           class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建采购订单</a>
     </div>
 
     {{-- 客户信息 --}}

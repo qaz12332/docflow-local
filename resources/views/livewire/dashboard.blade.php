@@ -1,328 +1,224 @@
-<div class="mx-auto max-w-7xl space-y-8">
+<div class="mx-auto max-w-6xl space-y-6">
 
-    {{-- 欢迎区 --}}
-    <section class="relative overflow-hidden rounded-3xl border border-slate-200 bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-8 text-white shadow-xl shadow-brand-900/20 dark:border-slate-800">
-        <div class="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl"></div>
-        <div class="absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-white/5 blur-2xl"></div>
+    {{-- 欢迎横幅（v3.1.0）：恢复品牌渐变与 Logo，保持紧凑、不回到十几块堆一屏 --}}
+    <section id="welcome-banner" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 px-6 py-5 text-white shadow-lg shadow-brand-900/20">
+        <div class="pointer-events-none absolute -right-14 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full bg-white/5 blur-2xl"></div>
 
-        <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <div class="flex items-center gap-2 text-sm font-medium text-brand-100">
+        <div class="relative flex flex-wrap items-center justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 text-xs font-medium text-brand-100">
                     <flux:icon name="sparkles" class="h-4 w-4" />
                     <span>自动化业务管理系统</span>
                 </div>
-                <h2 class="mt-3 text-3xl font-bold tracking-tight">
-                    欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}
-                </h2>
-                <p class="mt-2 max-w-xl text-sm leading-relaxed text-brand-100/90">
-                    一站式管理商务文件生成、客户资料、订单跟进与经营记账。非技术人员也能轻松上手，所有数据本地存储、安全可控。
-                </p>
+                <h1 class="mt-2 text-xl font-bold tracking-tight sm:text-2xl">欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}</h1>
+                <p class="mt-1 text-xs text-brand-100/90">{{ now()->format('Y-m-d') }} · v{{ config('version.app') }} · 一站式管理单据、客户、订单与经营记账</p>
             </div>
 
             @if ($company?->logo_path)
-                <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-white/95 p-3 shadow-lg">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/95 p-2 shadow-lg sm:h-20 sm:w-20">
                     <img src="{{ asset('storage/' . $company->logo_path) }}" alt="Logo" class="max-h-full max-w-full object-contain">
                 </div>
             @endif
         </div>
     </section>
 
-    {{-- 业务概览（按业务流：客户 → 开单 → 跟进 → 对账） --}}
-    <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">客户总数</div>
-            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['customers'] }}</div>
-            <div class="mt-1 text-xs text-slate-400">业务起点 · 档案库</div>
+    {{-- ① 今日待办：按客户汇总的未结款应收 --}}
+    <section id="today-todo" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
+            <h2 class="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+                今日待办 · 该催款客户
+                <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-900/20 dark:text-rose-400">{{ $arTodoCount }}</span>
+            </h2>
+            @if($arTodoCount > 1)
+                <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-xs dark:bg-slate-700/50" role="group" aria-label="应收排序">
+                    <button type="button" wire:click="setArSort('aging')"
+                            class="rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'aging' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">账龄</button>
+                    <button type="button" wire:click="setArSort('amount')"
+                            class="rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'amount' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">金额</button>
+                </div>
+            @endif
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">本月开单</div>
-            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['docsThisMonth'] }}</div>
-            <div class="mt-1 text-xs text-slate-400">报价 / 送货 / 合同等</div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">待跟进订单</div>
-            <div class="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }}</div>
-            <div class="mt-1 text-xs text-slate-400">发货 → 对账 → 结款</div>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="text-sm text-slate-500 dark:text-slate-400">待对账</div>
-            <div class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['pendingReconcile'] }}</div>
-            <div class="mt-1 text-xs text-slate-400">已发货待对账订单</div>
-        </div>
+
+        @if($arTodoCount > 0)
+            <ul class="divide-y divide-slate-100 dark:divide-slate-700">
+                @foreach($receivables as $row)
+                    <li>
+                        <a href="{{ $row['url'] }}" class="group flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-700/30">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-semibold {{ $row['days'] > 90 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100' }}">{{ $row['name'] }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $row['days'] > 90 ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400' }}">{{ $row['bucket'] }}</span>
+                                </div>
+                                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                    欠款 ¥{{ number_format($row['amount'], 2) }} · 账龄 {{ $row['days'] }} 天 · 最近一笔 {{ $row['last_date'] }}
+                                </p>
+                            </div>
+                            <span class="shrink-0 text-xs font-medium text-brand-600 dark:text-brand-400 group-hover:underline">查看 →</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="px-5 py-8 text-center text-sm text-slate-400">今天没有需要催款的客户。</p>
+        @endif
     </section>
 
-    {{-- 本月财务脉冲 --}}
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="rounded-2xl border border-emerald-200/70 bg-emerald-50/40 p-4 dark:border-emerald-800/40 dark:bg-emerald-900/10">
+    {{-- ② 关键数字：本月收入 / 本月支出 / 应收总额 / 待办条数 --}}
+    <section id="key-numbers" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
             <div class="text-xs text-slate-500 dark:text-slate-400">本月收入</div>
             <div class="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($stats['incomeMonth'], 0) }}</div>
+            <div class="mt-1 text-[11px] text-slate-400">本月已记账销售收入</div>
         </div>
-        <div class="rounded-2xl border border-rose-200/70 bg-rose-50/40 p-4 dark:border-rose-800/40 dark:bg-rose-900/10">
-            <div class="text-xs text-slate-500 dark:text-slate-400">本月成本</div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">本月支出</div>
             <div class="mt-1 text-xl font-bold text-rose-600 dark:text-rose-400">¥{{ number_format($stats['costMonth'], 0) }}</div>
+            <div class="mt-1 text-[11px] text-slate-400">本月已记账支出</div>
         </div>
-        <div class="rounded-2xl border border-brand-200/70 bg-brand-50/40 p-4 dark:border-brand-800/40 dark:bg-brand-900/10">
-            <div class="text-xs text-slate-500 dark:text-slate-400">本月毛利</div>
-            <div class="mt-1 text-xl font-bold {{ $stats['profitMonth'] >= 0 ? 'text-brand-600 dark:text-brand-400' : 'text-rose-600' }}">¥{{ number_format($stats['profitMonth'], 0) }}</div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">应收总额</div>
+            <div class="mt-1 text-xl font-bold text-brand-600 dark:text-brand-400">¥{{ number_format($analytics['arTotal'], 0) }}</div>
+            <div class="mt-1 text-[11px] text-slate-400">未结款销售订单合计</div>
         </div>
-    </section>
-
-    {{-- 快捷待办入口 --}}
-    <section>
-        <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <flux:icon name="bolt" class="h-4 w-4 text-brand-500" />
-            快捷待办
-        </h3>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {{-- v1.6.0：最高频操作置顶，brand 主色渐变 + 大按钮，一点直达记账页 --}}
-            <a href="{{ route('ledger.index') }}" class="group relative flex min-h-[92px] items-center justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-600 via-brand-700 to-brand-900 p-5 text-white shadow-lg shadow-brand-900/20 transition hover:-translate-y-0.5 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-brand-400 sm:col-span-2 lg:col-span-4">
-                <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10 blur-xl"></div>
-                <div class="relative">
-                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-100">
-                        <flux:icon name="bolt" class="h-4 w-4" />
-                        高频操作
-                    </div>
-                    <div class="mt-1 text-xl font-bold sm:text-2xl">记一笔支出</div>
-                    <div class="mt-0.5 text-xs text-brand-100/90">点一下直达记账页 · 常用项目已按化学品 / 日常分组</div>
-                </div>
-                <flux:icon name="arrow-right" class="relative h-7 w-7 shrink-0 transition group-hover:translate-x-1" />
-            </a>
-            <a href="{{ route('orders.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400">待跟进订单</div>
-                    <div class="text-lg font-bold text-amber-600 dark:text-amber-400">{{ $stats['ordersPending'] }} 笔</div>
-                </div>
-                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
-            </a>
-            <a href="{{ route('ledger.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400">待对账</div>
-                    <div class="text-lg font-bold text-slate-900 dark:text-white">{{ $stats['pendingReconcile'] }} 笔</div>
-                </div>
-                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
-            </a>
-            <a href="{{ route('documents.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400">近期到期报价单</div>
-                    <div class="text-lg font-bold text-rose-600 dark:text-rose-400">{{ $stats['expiringQuotations'] }} 张</div>
-                </div>
-                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
-            </a>
-            <a href="{{ route('documents.index') }}" class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
-                <div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400">去开新单</div>
-                    <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">报价 / 送货 / 合同…</div>
-                </div>
-                <flux:icon name="arrow-right" class="h-5 w-5 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-500" />
-            </a>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">待办条数</div>
+            <div class="mt-1 text-xl font-bold text-amber-600 dark:text-amber-400">{{ $arTodoCount }} 条</div>
+            <div class="mt-1 text-[11px] text-slate-400">有欠款的客户数</div>
         </div>
     </section>
 
-    {{-- 近 6 月经营趋势 --}}
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">近 6 月经营趋势</h3>
-            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>收入</span>
-                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>成本</span>
-                <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-600"></span>毛利</span>
-            </div>
-        </div>
-        <svg viewBox="0 0 320 96" class="mt-3 h-24 w-full" role="img" aria-label="经营趋势图">
-            <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="{{ implode(' ', $trend['income']) }}" />
-            <polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="{{ implode(' ', $trend['cost']) }}" />
-            <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{{ implode(' ', $trend['profit']) }}" />
-        </svg>
-        <div class="mt-2 flex justify-between text-[11px] text-slate-400">
-            @foreach ($trend['labels'] as $l)<span>{{ $l }}</span>@endforeach
+    {{-- ③ 常用入口：5 个高频动作，一点直达 --}}
+    <section id="quick-links" class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+        <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">常用入口</h2>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <a href="{{ route('ledger.index') }}" class="inline-flex items-center justify-center rounded-xl border border-brand-200 bg-brand-50 px-3 py-3 text-sm font-semibold text-brand-700 transition hover:border-brand-400 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">＋记一笔支出</a>
+            <a href="{{ route('documents.create', 'quotation') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建报价</a>
+            <a href="{{ route('customers.create') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建客户</a>
+            <a href="{{ route('files.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋传资料</a>
+            <a href="{{ route('ledger.index') }}#section-stock" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋查库存</a>
         </div>
     </section>
 
-    {{-- 经营分析 --}}
-    <section>
-        <h3 class="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <flux:icon name="chart-pie" class="h-4 w-4 text-brand-500" />
-            经营分析
-        </h3>
-        <div class="grid gap-5 lg:grid-cols-2">
-
-            {{-- 客户贡献度 --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                <div class="mb-4 flex items-center justify-between">
-                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">客户贡献度 · Top 5</h4>
-                    <span class="text-xs text-slate-400">合计 ¥{{ number_format($analytics['custTotal'], 0) }}</span>
-                </div>
-                @if ($analytics['topCustomers']->isNotEmpty())
-                    <div class="space-y-3">
-                        @foreach ($analytics['topCustomers'] as $c)
-                            <div>
-                                <div class="flex items-center justify-between text-sm">
-                                    <span class="truncate font-medium text-slate-800 dark:text-slate-100">{{ $c['name'] }}</span>
-                                    <span class="ml-2 shrink-0 text-slate-500 dark:text-slate-400">¥{{ number_format($c['total'], 0) }} · {{ $c['pct'] }}%</span>
-                                </div>
-                                <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                                    <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700 transition-all duration-500" style="width: {{ $c['pct'] }}%"></div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="py-6 text-center text-sm text-slate-400">暂无销售收入数据（结款后自动统计）</p>
+    {{-- ④ 库存预警：仅展示缺货/偏低项，数据沿用 Dashboard 现有 analytics['inventory']（展示层过滤，零计算改动） --}}
+    @php
+        $stockWarnings = $analytics['inventory']->filter(fn (array $inv): bool => $inv['level'] !== 'ok')->values();
+    @endphp
+    <section id="stock-warning" class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <flux:icon name="bell-alert" class="h-4 w-4 text-rose-500" />
+                库存预警
+                @if($stockWarnings->isNotEmpty())
+                    <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-900/20 dark:text-rose-400">{{ $stockWarnings->count() }}</span>
                 @endif
-            </div>
+            </h2>
+            <a href="{{ route('ledger.index') }}#section-stock" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">查看库存 →</a>
+        </div>
 
-            {{-- 产品收入 Top5 --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                <div class="mb-4 flex items-center justify-between">
-                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">产品收入 · Top 5</h4>
-                    <span class="text-xs text-slate-400">已结款销售订单</span>
+        @if($stockWarnings->isNotEmpty())
+            <ul class="mt-3 flex flex-wrap gap-2">
+                @foreach($stockWarnings as $inv)
+                    <li class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs {{ $inv['level'] === 'out' ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800/40 dark:bg-rose-900/20 dark:text-rose-400' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-400' }}">
+                        <span class="max-w-32 truncate font-medium">{{ $inv['name'] }}</span>
+                        <span class="font-semibold">{{ number_format($inv['qty'], 1) }}{{ $inv['unit'] ? ' ' . $inv['unit'] : '' }}</span>
+                        <span class="rounded-full {{ $inv['level'] === 'out' ? 'bg-rose-500' : 'bg-amber-500' }} px-2 py-0.5 text-[11px] font-semibold text-white">{{ $inv['level'] === 'out' ? '缺货' : '偏低' }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <p class="mt-3 text-xs text-slate-400">库存充足，暂无缺货或偏低项目。</p>
+        @endif
+    </section>
+
+    {{-- ⑤ 经营分析（趋势 · Top5）：原生 details 折叠，默认收起，想看再展开 --}}
+    <details id="business-analysis" class="group rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 text-sm font-semibold text-slate-700 dark:text-slate-200 [&::-webkit-details-marker]:hidden">
+            <span>经营分析（趋势 · Top5）</span>
+            <span class="text-xs font-normal text-slate-400 group-open:hidden">展开查看</span>
+            <span class="hidden text-xs font-normal text-slate-400 group-open:inline">点击收起</span>
+        </summary>
+
+        <div class="space-y-4 border-t border-slate-100 p-5 dark:border-slate-700">
+            {{-- 近 6 月经营趋势 --}}
+            <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">近 6 月经营趋势</h3>
+                    <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>收入</span>
+                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span>成本</span>
+                        <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-brand-600"></span>毛利</span>
+                    </div>
                 </div>
-                @if ($analytics['prodMargin']->isNotEmpty())
-                    <div class="space-y-3">
-                        @foreach ($analytics['prodMargin'] as $p)
-                            @php
-                                $prodTotal = $analytics['prodTotal'] ?? 0;
-                                $pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0;
-                            @endphp
-                            <div class="flex items-center justify-between gap-3">
-                                <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
-                                    <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                                        <div class="h-full rounded-full bg-brand-500" style="width:{{ $pct }}%"></div>
+                <svg viewBox="0 0 320 96" class="mt-3 h-24 w-full" role="img" aria-label="经营趋势图">
+                    <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="{{ implode(' ', $trend['income']) }}" />
+                    <polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="{{ implode(' ', $trend['cost']) }}" />
+                    <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{{ implode(' ', $trend['profit']) }}" />
+                </svg>
+                <div class="mt-2 flex justify-between text-[11px] text-slate-400">
+                    @foreach ($trend['labels'] as $l)<span>{{ $l }}</span>@endforeach
+                </div>
+            </section>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                {{-- 客户贡献度 Top5 --}}
+                <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                    <div class="mb-4 flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">客户贡献度 · Top 5</h3>
+                        <span class="text-xs text-slate-400">合计 ¥{{ number_format($analytics['custTotal'], 0) }}</span>
+                    </div>
+                    @if ($analytics['topCustomers']->isNotEmpty())
+                        <div class="space-y-3">
+                            @foreach ($analytics['topCustomers'] as $c)
+                                <div>
+                                    <div class="flex items-center justify-between text-sm">
+                                        <span class="truncate font-medium text-slate-800 dark:text-slate-100">{{ $c['name'] }}</span>
+                                        <span class="ml-2 shrink-0 text-slate-500 dark:text-slate-400">¥{{ number_format($c['total'], 0) }} · {{ $c['pct'] }}%</span>
+                                    </div>
+                                    <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                                        <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-700 transition-all duration-500" style="width: {{ $c['pct'] }}%"></div>
                                     </div>
                                 </div>
-                                <div class="shrink-0 text-right">
-                                    <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($p['revenue'], 0) }}</div>
-                                    <div class="text-xs text-slate-400">{{ $pct }}%</div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="py-6 text-center text-sm text-slate-400">暂无带产品的已结款订单</p>
-                @endif
-            </div>
-
-            {{-- 应收账龄 --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                <div class="mb-4 flex items-center justify-between">
-                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">应收账龄</h4>
-                    <span class="text-xs text-slate-400">未结款 ¥{{ number_format($analytics['arTotal'], 0) }}</span>
-                </div>
-                @if ($analytics['arTotal'] > 0)
-                    <div class="space-y-2.5">
-                        @foreach ($analytics['arBuckets'] as $b)
-                            @php
-                                $pct = $analytics['arTotal'] > 0 ? round($b['amount'] / $analytics['arTotal'] * 100) : 0;
-                                $isOverdue = $b['label'] === '90天以上';
-                            @endphp
-                            <div class="flex items-center gap-3">
-                                <span class="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">{{ $b['label'] }}</span>
-                                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                                    <div class="h-full rounded-full {{ $isOverdue ? 'bg-rose-500' : 'bg-amber-500' }} transition-all duration-500" style="width: {{ $pct }}%"></div>
-                                </div>
-                                <span class="w-20 shrink-0 text-right text-xs text-slate-600 dark:text-slate-300">¥{{ number_format($b['amount'], 0) }}</span>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="py-6 text-center text-sm text-slate-400">无未结款应收 👍</p>
-                @endif
-            </div>
-
-            {{-- 库存预警 --}}
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                <div class="mb-4 flex items-center justify-between">
-                    <h4 class="text-sm font-semibold text-slate-700 dark:text-slate-200">库存预警 · 低位 Top</h4>
-                    <span class="text-xs text-slate-400">按库存升序</span>
-                </div>
-                @if ($analytics['inventory']->isNotEmpty())
-                    <div class="space-y-2">
-                        @foreach ($analytics['inventory'] as $inv)
-                            <div class="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 {{ $inv['level'] === 'out' ? 'bg-rose-50 dark:bg-rose-900/20' : ($inv['level'] === 'low' ? 'bg-amber-50 dark:bg-amber-900/20' : '') }}">
-                                <span class="truncate text-sm text-slate-800 dark:text-slate-100">{{ $inv['name'] }}</span>
-                                <div class="flex shrink-0 items-center gap-2">
-                                    <span class="text-sm font-medium text-slate-600 dark:text-slate-300">{{ number_format($inv['qty'], 1) }}{{ $inv['unit'] ? ' ' . $inv['unit'] : '' }}</span>
-                                    @if ($inv['level'] === 'out')
-                                        <span class="rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-semibold text-white">缺货</span>
-                                    @elseif ($inv['level'] === 'low')
-                                        <span class="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-white">偏低</span>
-                                    @endif
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="py-6 text-center text-sm text-slate-400">暂无库存记录</p>
-                @endif
-            </div>
-
-        </div>
-    </section>
-
-    {{-- 模块入口 --}}
-    <section>
-        <h3 class="mb-4 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">功能模块</h3>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach ($modules as $m)
-                <a href="{{ route($m['route']) }}"
-                   class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900">
-                    <div class="absolute inset-x-0 -top-px h-1 bg-gradient-to-r {{ $m['color'] }} opacity-0 transition-opacity duration-300 group-hover:opacity-100"></div>
-                    <div class="flex items-center gap-4">
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br {{ $m['color'] }} text-white shadow-md">
-                            <flux:icon name="{{ $m['icon'] }}" class="h-6 w-6" />
+                            @endforeach
                         </div>
-                        <div>
-                            <div class="text-base font-semibold text-slate-900 dark:text-white">{{ $m['label'] }}</div>
+                    @else
+                        <p class="py-6 text-center text-sm text-slate-400">暂无销售收入数据（结款后自动统计）</p>
+                    @endif
+                </section>
+
+                {{-- 产品收入 Top5 --}}
+                <section class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
+                    <div class="mb-4 flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">产品收入 · Top 5</h3>
+                        <span class="text-xs text-slate-400">已结款销售订单</span>
+                    </div>
+                    @if ($analytics['prodMargin']->isNotEmpty())
+                        <div class="space-y-3">
+                            @foreach ($analytics['prodMargin'] as $p)
+                                @php
+                                    $prodTotal = $analytics['prodTotal'] ?? 0;
+                                    $pct = $prodTotal > 0 ? round($p['revenue'] / $prodTotal * 100, 1) : 0;
+                                @endphp
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
+                                        <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                                            <div class="h-full rounded-full bg-brand-500" style="width: {{ $pct }}%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">¥{{ number_format($p['revenue'], 0) }}</div>
+                                        <div class="text-xs text-slate-400">{{ $pct }}%</div>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
-                    </div>
-                    <p class="mt-4 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{{ $m['desc'] }}</p>
-                    <div class="mt-4 flex items-center gap-1 text-sm font-medium text-brand-600 opacity-0 transition-all duration-300 group-hover:opacity-100 dark:text-brand-400">
-                        进入模块
-                        <flux:icon name="arrow-right" class="h-4 w-4" />
-                    </div>
-                </a>
-            @endforeach
-        </div>
-    </section>
-
-    {{-- 待办提醒 --}}
-    @if ($pendingOrders->isNotEmpty())
-    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-            <flux:icon name="bell-alert" class="h-5 w-5 text-amber-500" />
-            订单待办（{{ $pendingOrders->count() }} 笔未结款）
-        </h3>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40"><tr><th class="px-3 py-2">订单号</th><th class="px-3 py-2">客户</th><th class="px-3 py-2">状态</th><th class="px-3 py-2">金额</th><th class="px-3 py-2"></th></tr></thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                    @foreach ($pendingOrders as $o)
-                        <tr>
-                            <td class="px-3 py-2 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
-                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $o->customer?->name ?? '—' }}</td>
-                            <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ \App\Models\Order::statusLabel($o->status) }}</td>
-                            <td class="px-3 py-2 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount,2) }}</td>
-                            <td class="px-3 py-2 text-right"><a href="{{ route('orders.edit', $o->id) }}" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">处理</a></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
-    @endif
-
-    {{-- 阶段提示 --}}
-    <section class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400">
-        <div class="flex items-start gap-3">
-            <flux:icon name="information-circle" class="mt-0.5 h-5 w-5 shrink-0 text-brand-500" />
-            <div>
-                <p class="font-medium text-slate-700 dark:text-slate-300">模块一～五已上线（v{{ config('version.app') }}）</p>
-                <p class="mt-1 leading-relaxed">
-                    文件自动生成、客户、订单、记账、文件资源五大模块均已可用。下方「系统设置」可查看与编辑公司表头信息（用于所有生成文件的统一抬头）。
-                </p>
+                    @else
+                        <p class="py-6 text-center text-sm text-slate-400">暂无带产品的已结款订单</p>
+                    @endif
+                </section>
             </div>
         </div>
-    </section>
+    </details>
 
 </div>

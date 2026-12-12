@@ -665,9 +665,12 @@ class QaReleaseFinalCheckTest extends TestCase
         $this->assertEqualsWithDelta(300.0, $stats['costMonth'], 0.001, '仪表盘本月成本应等于 ledger 支出');
         $this->assertEqualsWithDelta(700.0, $stats['profitMonth'], 0.001, '仪表盘本月毛利 = 收入 - 成本');
 
-        // 趋势图最后一项 = 本月毛利
+        // v3.0.0：首页关键数字卡仍展示本月收入 / 支出（毛利只在财务报表展示）
         $html = $this->get('/')->getContent();
-        $this->assertStringContainsString('¥700', $html, '仪表盘页面应渲染本月毛利 ¥700');
+        $this->assertStringContainsString('本月收入', $html);
+        $this->assertStringContainsString('本月支出', $html);
+        $this->assertStringContainsString('¥1,000', $html, '仪表盘应渲染本月收入 ¥1,000');
+        $this->assertStringContainsString('¥300', $html, '仪表盘应渲染本月支出 ¥300');
     }
 
     public function test_D4_邮件发送PDF附件成功(): void

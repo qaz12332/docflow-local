@@ -107,7 +107,8 @@ class Products extends Component
             $query->where('series', $this->filterSeries);
         }
 
-        $products = $query->orderBy('name')->paginate(15);
+        // v2.2.0：预加载附件，避免列表逐行读取 files 造成 N+1；查询/筛选/分页/分组逻辑不变。
+        $products = $query->with('files')->orderBy('name')->paginate(15);
         $categories = Product::whereNotNull('category')
             ->distinct()
             ->orderBy('category')
@@ -118,6 +119,17 @@ class Products extends Component
             ->orderBy('series')
             ->pluck('series');
 
-        return view('livewire.products.index', compact('products', 'categories', 'seriesOptions'));
+        // v2.0 R3：仅对当前页分组；组内保持 orderBy('name')，命名组按键排序，未分组排最后。
+        // 只分组当前页 -> 分页零变化；筛选后的集合分组 -> 与搜索/分类/系列筛选天然叠加。
+        // 不建系列实体/空壳产品，查询、筛选、分页、seriesOptions、exportCsv 一律不动。
+        $groupedProducts = $products->getCollection()
+            ->groupBy(fn ($p) => filled($p->series) ? trim($p->series) : '未分组');
+        $ungrouped = $groupedProducts->pull('未分组');
+        $groupedProducts = $groupedProducts->sortKeys();
+        if ($ungrouped !== null) {
+            $groupedProducts->put('未分组', $ungrouped);
+        }
+
+        return view('livewire.products.index', compact('products', 'categories', 'seriesOptions', 'groupedProducts'));
     }
 }

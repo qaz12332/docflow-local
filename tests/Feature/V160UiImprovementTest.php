@@ -117,6 +117,6 @@ class V160UiImprovementTest extends TestCase
             ->assertOk()
             ->assertSee('记一笔支出')
             ->assertSee(route('ledger.index'), false)
-            ->assertSee('高频操作');
+            ->assertSee('常用入口');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Product;
 use App\Models\ProductFile;
 use App\Support\ActivityLogger;
+use App\Traits\SearchesProducts;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -14,14 +15,32 @@ use Livewire\WithFileUploads;
 /**
  * 产品详情页：展示产品资料，并管理产品附件（说明书 / SDS / 其他）。
  *
- * 附件的 manual/msds 类型键与单据类型注册表解耦，不受单据 manual/msds 启用开关影响。
+ * v2.0：一份资料可挂多个产品（BelongsToMany），上传/编辑/删除只动本体与中间表，
+ * 不碰库存 / 记账 / 财务。manual/msds 类型键与单据类型注册表解耦。
+ * v2.1：适用产品勾选改为搜索式多选，多对多关系与写库逻辑逐字不变。
  */
 #[Layout('layouts.app')]
 class ProductShow extends Component
 {
     use WithFileUploads;
+    use SearchesProducts;
 
     public int $productId;
+
+    /** 上传时勾选的适用产品，默认含当前产品。 */
+    public array $attachedProductIds = [];
+
+    /** 正在编辑适用产品的资料 id；null = 无展开行。 */
+    public ?int $editingFileId = null;
+
+    /** 编辑态勾选的适用产品。 */
+    public array $editProductIds = [];
+
+    /** 上传区产品搜索词；空词不铺全量列表。 */
+    public string $productSearch = '';
+
+    /** 行内编辑区产品搜索词。 */
+    public string $editProductSearch = '';
 
     /** @var \Illuminate\Http\UploadedFile|null Livewire 文件上传属性保持无类型声明。 */
     public $uploadFile = null;
@@ -38,53 +57,88 @@ class ProductShow extends Component
     public function mount(int $id): void
     {
         $this->productId = $id;
+        $this->attachedProductIds = [$id]; // 默认勾当前产品
         Product::findOrFail($id);
     }
 
-    /**
-     * 上传产品附件：类型白名单 manual/msds/other，图片或 PDF，单文件不超过 10MB。
-     * 物理文件按 product-files/<product_id>/<时间戳>_<随机>.<扩展名> 重命名保存。
-     */
-    public function upload(): void
+    /** 搜索结果点一下：切换该产品进/出上传勾选数组。 */
+    public function toggleAttachedProduct(int $productId): void
     {
+        $this->attachedProductIds = $this->toggleProductId($this->attachedProductIds, $productId);
+    }
+
+    /** 已选标签的 × ：从上传勾选数组移除该产品。 */
+    public function removeAttachedProduct(int $productId): void
+    {
+        $this->attachedProductIds = $this->removeProductId($this->attachedProductIds, $productId);
+    }
+
+    /** 搜索结果点一下：切换该产品进/出编辑勾选数组。 */
+    public function toggleEditProduct(int $productId): void
+    {
+        $this->editProductIds = $this->toggleProductId($this->editProductIds, $productId);
+    }
+
+    /** 已选标签的 × ：从编辑勾选数组移除该产品。 */
+    public function removeEditProduct(int $productId): void
+    {
+        $this->editProductIds = $this->removeProductId($this->editProductIds, $productId);
+    }
+
+    /**
+     * 上传资料：白名单/大小/路径规范逐字不变，写 1 条本体 + N 条 link。
+     * 目录取第一个已选产品 id，保持历史路径语义；已选来自搜索式多选。
+     */
+    public function uploadAttachment(): void
+    {
+        // 兼容外部以字符串传入的 id，先归一化为 int 再校验 integer 规则。
+        $this->attachedProductIds = array_values(array_unique(
+            array_map('intval', $this->attachedProductIds)
+        ));
+
         $this->validate([
             'uploadFile' => 'required|file|mimes:jpg,jpeg,png,webp,pdf|max:10240',
             'uploadFileType' => 'required|in:manual,msds,other',
+            'attachedProductIds' => 'required|array|min:1',
+            'attachedProductIds.*' => 'integer|exists:products,id',
         ], [], [
             'uploadFile' => '附件文件',
             'uploadFileType' => '附件类型',
+            'attachedProductIds' => '适用产品',
         ]);
 
+        $ids = $this->attachedProductIds;
+        $dirId = $ids[0] ?? $this->productId;
         $extension = strtolower($this->uploadFile->getClientOriginalExtension());
         $fileName = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-        $path = $this->uploadFile->storeAs('product-files/' . $this->productId, $fileName, 'public');
+        $path = $this->uploadFile->storeAs('product-files/' . $dirId, $fileName, 'public');
 
-        ProductFile::create([
-            'product_id' => $this->productId,
+        $file = ProductFile::create([
             'file_name'  => $this->uploadFile->getClientOriginalName(),
             'file_path'  => $path,
             'file_type'  => $this->uploadFileType,
             'file_size'  => (int) $this->uploadFile->getSize(),
         ]);
+        $file->products()->attach($ids); // 一条本体 + N 条 link
 
         $this->uploadFile = null;
         session()->flash('notify_file', '附件已上传');
     }
 
     /**
-     * 删除本产品附件：同时删除 DB 记录与物理文件，禁止跨产品删除。
+     * 删除资料：经当前产品的 files() 关联定位（越权拦截），
+     * detach 全部 link → 删本体与物理文件 → 保留原有删除埋点。
      */
     public function deleteFile(int $fileId): void
     {
-        $file = ProductFile::where('id', $fileId)
-            ->where('product_id', $this->productId)
-            ->first();
+        $product = Product::findOrFail($this->productId);
+        $file = $product->files()->whereKey($fileId)->first();
 
         if (! $file) {
             return;
         }
 
-        // 走 public disk 删除：与 storeAs 使用的磁盘一致，测试 fake 盘与生产均正确。
+        $file->products()->detach();
         Storage::disk('public')->delete($file->file_path);
 
         $fileName = $file->file_name; // 删除类埋点：先取快照，后删除
@@ -94,11 +148,74 @@ class ProductShow extends Component
         session()->flash('notify_file', '附件已删除');
     }
 
+    /** 行内编辑适用产品：经关联定位防越权，回填当前已挂产品 id。 */
+    public function editFileProducts(int $fileId): void
+    {
+        $product = Product::findOrFail($this->productId);
+        $file = $product->files()->whereKey($fileId)->first();
+
+        if (! $file) {
+            return;
+        }
+
+        $this->editingFileId = $fileId;
+        $this->editProductSearch = ''; // 每次展开从空词开始，避免上一次的搜索词残留
+        $this->editProductIds = $file->products()->pluck('products.id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    public function cancelFileProductsEdit(): void
+    {
+        $this->editingFileId = null;
+        $this->editProductIds = [];
+        $this->editProductSearch = '';
+    }
+
+    /** 保存适用产品：只 sync 中间表，本体字段与磁盘文件一律不动。 */
+    public function updateFileProducts(int $fileId): void
+    {
+        $this->editProductIds = array_values(array_unique(
+            array_map('intval', $this->editProductIds)
+        ));
+
+        $this->validate([
+            'editProductIds' => 'required|array|min:1',
+            'editProductIds.*' => 'integer|exists:products,id',
+        ], [], [
+            'editProductIds' => '适用产品',
+        ]);
+
+        $product = Product::findOrFail($this->productId);
+        $file = $product->files()->whereKey($fileId)->first();
+
+        if (! $file) {
+            return;
+        }
+
+        $file->products()->sync($this->editProductIds);
+        $this->cancelFileProductsEdit();
+        session()->flash('notify_file', '适用产品已更新');
+    }
+
     public function render(): View
     {
         $product = Product::findOrFail($this->productId);
-        $files = $product->files()->orderByDesc('id')->get();
+        $files = $product->files()->with('products')->orderByDesc('id')->get(); // 预载避免 N+1
+        // 搜索式：两个区域各自按自己的关键词过滤，无词不铺全量；已选 ids 解析为可移除标签。
+        $productOptions = $this->filterProductOptions($this->productSearch);
+        $editProductOptions = $this->filterProductOptions($this->editProductSearch);
+        $attachedProductChips = $this->productChips($this->attachedProductIds);
+        $editProductChips = $this->productChips($this->editProductIds);
 
-        return view('livewire.products.show', compact('product', 'files'));
+        return view('livewire.products.show', compact(
+            'product',
+            'files',
+            'productOptions',
+            'editProductOptions',
+            'attachedProductChips',
+            'editProductChips'
+        ));
     }
 }

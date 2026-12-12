@@ -29,7 +29,7 @@
         </div>
 
         <div class="p-5">
-            {{-- 常用项目快捷按钮：v1.6.0 按「化学品 / 日常项目」分组，旁边放醒目的新建入口 --}}
+            {{-- 常用项目快捷按钮：v1.6.0 按「化学品 / 日常项目」分组；v3.0.0 删除分组内新建入口，只留下方统一「＋新建项目」 --}}
             @php
                 $chemicalItems = [];
                 $dailyItems = [];
@@ -41,9 +41,18 @@
                     }
                 }
                 $quickGroups = [
-                    ['title' => '化学品', 'hint' => '原材料化学品 · 自动入库', 'items' => $chemicalItems],
-                    ['title' => '日常项目', 'hint' => '房租 / 水电 / 日常用品', 'items' => $dailyItems],
+                    [
+                        'title' => '化学品',
+                        'hint' => '原材料化学品 · 自动入库',
+                        'items' => $chemicalItems,
+                    ],
+                    [
+                        'title' => '日常项目',
+                        'hint' => '房租 / 水电 / 日常用品',
+                        'items' => $dailyItems,
+                    ],
                 ];
+                $newItemButtonClass = 'magnetic inline-flex shrink-0 items-center gap-1 rounded-xl border border-brand-600 bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:border-brand-500 dark:bg-brand-600 dark:hover:bg-brand-500';
             @endphp
             <div class="mb-4 space-y-2.5" role="group" aria-label="常用支出项目">
                 @foreach($quickGroups as $group)
@@ -64,9 +73,8 @@
                     </div>
                 @endforeach
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <button type="button" wire:click="openNewQuickItem"
-                            class="magnetic inline-flex items-center gap-1 rounded-xl border border-brand-600 bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:border-brand-500 dark:bg-brand-600 dark:hover:bg-brand-500">
-                        <span class="text-base leading-none">＋</span>新建常用项目
+                    <button type="button" wire:click="openNewQuickItem" class="{{ $newItemButtonClass }}">
+                        <span class="text-base leading-none">＋</span>新建项目
                     </button>
                     @if(empty($quickItems))
                         <span class="text-xs text-slate-400">暂无常用项目，可直接手填项目名记账。</span>

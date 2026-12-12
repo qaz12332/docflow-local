@@ -95,7 +95,7 @@ class LedgerTest extends TestCase
         $this->assertEquals(0, ConsumptionRecord::count());
     }
 
-    public function test_删除原材料采购_回滚库存(): void
+    public function test_删除原材料采购_回滚库存至零且清理无引用空库存行(): void
     {
         Livewire::test(Ledger::class)
             ->set('exp_date', '2026-08-02')
@@ -112,7 +112,8 @@ class LedgerTest extends TestCase
         Livewire::test(Ledger::class)->call('deleteExpense', $rec->id);
 
         $this->assertEquals(0, PurchaseRecord::count());
-        $this->assertEquals('0.00', Inventory::where('product_name', '硫酸')->first()->qty);
+        // v2.7.0：qty 归零且无其他记录引用 → 空库存行被清理，进出存不再显示该品名。
+        $this->assertSame(0, Inventory::where('product_name', '硫酸')->count());
     }
 
     public function test_删除消耗_回滚库存(): void

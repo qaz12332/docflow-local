@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -136,7 +137,7 @@ class CustomerPreviewAndProductFilesTest extends TestCase
         Livewire::test(ProductShow::class, ['id' => $product->id])
             ->set('uploadFileType', 'manual')
             ->set('uploadFile', UploadedFile::fake()->create('说明书.pdf', 12, 'application/pdf'))
-            ->call('upload')
+            ->call('uploadAttachment')
             ->assertHasNoErrors()
             ->assertSee('说明书.pdf')
             ->assertSee('说明书')
@@ -146,13 +147,16 @@ class CustomerPreviewAndProductFilesTest extends TestCase
             ->assertSee('download=', false);
 
         $this->assertDatabaseHas('product_files', [
-            'product_id' => $product->id,
             'file_name' => '说明书.pdf',
             'file_type' => 'manual',
         ]);
 
         /** @var ProductFile $file */
-        $file = ProductFile::where('product_id', $product->id)->firstOrFail();
+        $file = $product->files()->firstOrFail();
+        $this->assertDatabaseHas('product_file_product', [
+            'file_id' => $file->id,
+            'product_id' => $product->id,
+        ]);
         $this->assertMatchesRegularExpression(
             '#^product-files/' . $product->id . '/\d{14}_[0-9a-f]{8}\.pdf$#',
             $file->file_path
@@ -180,10 +184,11 @@ class CustomerPreviewAndProductFilesTest extends TestCase
         Livewire::test(ProductShow::class, ['id' => $product->id])
             ->set('uploadFileType', 'other')
             ->set('uploadFile', UploadedFile::fake()->create('病毒.exe', 8, 'application/octet-stream'))
-            ->call('upload')
+            ->call('uploadAttachment')
             ->assertHasErrors(['uploadFile']);
 
-        $this->assertSame(0, ProductFile::where('product_id', $product->id)->count());
+        $this->assertSame(0, $product->files()->count());
+        $this->assertSame(0, DB::table('product_file_product')->count());
     }
 
     public function test_产品详情路由不破坏新建与编辑路由(): void
@@ -194,5 +199,54 @@ class CustomerPreviewAndProductFilesTest extends TestCase
         $this->get('/products/' . $product->id . '/edit')->assertOk()->assertSee('编辑产品');
         $this->get(route('products.show', $product->id))->assertOk()->assertSee('路由测试产品');
         $this->assertSame(url('/products/' . $product->id), route('products.show', $product->id));
+    }
+
+    public function test_多对多附件与既有路由共存(): void
+    {
+        Storage::fake('public');
+        $product = Product::create(['name' => '共存产品', 'code' => 'COEX-001', 'price' => 1]);
+        $other = Product::create(['name' => '共存另一产品', 'price' => 1]);
+
+        Livewire::test(ProductShow::class, ['id' => $product->id])
+            ->set('attachedProductIds', [$product->id, $other->id])
+            ->set('uploadFileType', 'msds')
+            ->set('uploadFile', UploadedFile::fake()->create('安全说明.pdf', 12, 'application/pdf'))
+            ->call('uploadAttachment')
+            ->assertHasNoErrors()
+            ->assertSee('安全说明.pdf')
+            ->assertSee('共存产品')
+            ->assertSee('共存另一产品')
+            ->assertSee('适用产品');
+
+        /** @var ProductFile $file */
+        $file = $product->files()->firstOrFail();
+        $this->assertSame(2, DB::table('product_file_product')->count());
+        $this->assertSame(2, $file->products()->count());
+        $this->assertMatchesRegularExpression(
+            '#^product-files/' . $product->id . '/\d{14}_[0-9a-f]{8}\.pdf$#',
+            $file->file_path
+        );
+        Storage::disk('public')->assertExists($file->file_path);
+
+        // 两份产品档案均可见该资料；既有新增 / 编辑路由不受影响。
+        $this->get(route('products.show', $other->id))->assertOk()->assertSee('安全说明.pdf');
+        $this->get('/products/create')->assertOk()->assertSee('新增产品');
+        $this->get('/products/' . $product->id . '/edit')->assertOk()->assertSee('编辑产品');
+
+        Livewire::test(ProductShow::class, ['id' => $product->id])
+            ->assertSee('编辑适用产品') // 非编辑态显示入口
+            ->call('editFileProducts', $file->id)
+            ->assertDontSee('编辑适用产品') // 展开后入口收起，改为保存/取消
+            ->assertSee('保存')
+            ->assertSee('取消')
+            ->call('cancelFileProductsEdit');
+
+        $path = $file->file_path;
+        Livewire::test(ProductShow::class, ['id' => $other->id])
+            ->call('deleteFile', $file->id)
+            ->assertHasNoErrors();
+        $this->assertDatabaseMissing('product_files', ['id' => $file->id]);
+        $this->assertSame(0, DB::table('product_file_product')->count());
+        Storage::disk('public')->assertMissing($path);
     }
 }

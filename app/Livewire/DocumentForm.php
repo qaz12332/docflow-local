@@ -213,6 +213,19 @@ class DocumentForm extends Component
         if ($customerId) {
             $this->selectedCustomerId = $customerId;
             $this->updatedSelectedCustomerId($customerId);
+
+            // 客户页「＋ 新建采购订单」：用户明确按所点击客户作为本次供应商抬头，
+            // 故只在此入口（带 customer 参数 + purchase 类型）把客户资料预填进供应商字段。
+            // 无参数 / 其他单据类型 / 客户不存在时均保持空白；保存、账目、库存逻辑一律不动。
+            if ($this->type === 'purchase') {
+                $customer = Customer::find($customerId);
+                if ($customer) {
+                    $this->data['supplier_name'] = $customer->name ?? '';
+                    $this->data['supplier_contact'] = $customer->contact_name ?? '';
+                    $this->data['supplier_phone'] = $customer->phone ?? '';
+                    $this->data['supplier_address'] = $customer->address ?? '';
+                }
+            }
         }
     }
 

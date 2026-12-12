@@ -185,7 +185,7 @@ class Ledger extends Component
     }
 
     /**
-     * v1.6.0：记账页醒目「＋新建常用项目」入口。
+     * 记账页统一「＋新建项目」入口（v1.6.0 引入，v3.0.0 改为唯一新建按钮）。
      *
      * 先显式清空草稿确保不是编辑态，再复用既有 openQuickItemManager() 打开抽屉；
      * 只切换 UI 状态，不触碰任何记账、库存与财务逻辑。
@@ -194,6 +194,21 @@ class Ledger extends Component
     {
         $this->resetQuickItemForm();
         $this->openQuickItemManager();
+    }
+
+    /**
+     * 预选原材料化学品的新建入口（v2.6.0 引入；v3.0.0 起首页不再渲染该按钮）。
+     *
+     * 方法本身仍保留：测试与潜在调用方依赖此预选行为，且删除它不影响 UI 精简目标。
+     * 复用既有抽屉与保存流程，只预选类别为原材料化学品（并同步默认的入库勾选）；
+     * 预选必须放在 openQuickItemManager() 之后，因为该方法内部会再次清空草稿。
+     * 不触碰任何记账、库存与财务逻辑。
+     */
+    public function openNewChemicalItem(): void
+    {
+        $this->openQuickItemManager();
+        $this->qiCategory = PurchaseRecord::CATEGORY_RAW_MATERIAL;
+        $this->qiInventory = true;
     }
 
     /**
@@ -343,7 +358,11 @@ class Ledger extends Component
         // record_date 在 SQLite 中以 datetime 落库，末端补 23:59:59 才能包含「今天」的记录。
         $range = [$this->stockFrom . ' 00:00:00', $this->stockTo . ' 23:59:59'];
 
-        $inventories = Inventory::orderBy('product_name')->get()
+        // v2.7.0：qty=0 / NULL 的空库存行不参与展示（qty>0 才纳入）；
+        // 有进货/领料记录的品名仍由下方 $inQty / $outQty 并入，历史账展示不受影响。
+        $inventories = Inventory::query()
+            ->where('qty', '>', 0)
+            ->orderBy('product_name')->get()
             ->keyBy(fn ($row) => $this->normName($row->product_name));
         $inQty = [];
         $outQty = [];
@@ -809,20 +828,65 @@ class Ledger extends Component
         session()->flash('notify', '已登记生产消耗（库存已扣减）');
     }
 
+    /**
+     * 删除一笔支出。原材料采购回滚库存后，若 qty 归零且该品名已无任何
+     * 进货/领料记录引用，顺手清掉这条空库存行（v2.7.0：消除进出存死数据）。
+     *
+     * 安全边界：仍有记录引用的品名即使 qty=0 也保留库存行（展示层过滤兜底）；
+     * 非原材料类别、qty>0 的行一律不碰。
+     */
     public function deleteExpense(int $id): void
     {
         $rec = PurchaseRecord::findOrFail($id);
-        // 仅原材料采购才联动库存回滚
+        $label = (string) $rec->product_name; // 删除类埋点：先取快照，后删除
+        $emptyInventory = null;
+
+        // 仅原材料采购才联动库存回滚（回滚口径与 v2.6.0 完全一致）
         if ($rec->category === PurchaseRecord::CATEGORY_RAW_MATERIAL
             && $inv = Inventory::where('product_name', $rec->product_name)->first()) {
             $inv->qty = max(0, (float) $inv->qty - (float) $rec->qty);
             $inv->last_updated = now();
             $inv->save();
+            if ((float) $inv->qty <= 0) {
+                $emptyInventory = $inv;
+            }
         }
-        $label = $rec->product_name; // 删除类埋点：先取快照，后删除
-        $rec->delete();
+
+        $rec->delete(); // 先删记录，引用检查天然排除本次删除的记录
+
+        if ($emptyInventory !== null && ! $this->inventoryHasRecordReferences($emptyInventory->product_name)) {
+            $invId = (int) $emptyInventory->id;
+            $invLabel = (string) $emptyInventory->product_name;
+            $emptyInventory->delete();
+            ActivityLogger::deleted('inventory', $invId, $invLabel);
+        }
 
         ActivityLogger::deleted('ledger', $id, $label);
+    }
+
+    /**
+     * v2.7.0 安全闸门：判断某品名是否还有其他进货 / 领料记录引用。
+     *
+     * 品名比对复用 normName()（trim + 大小写归一），与进/出/存分组口径一致；
+     * 只取 product_name 列，避免整表模型入内存。任何一条记录命中即返回 true
+     * ——拿不准时宁可保留库存行，也绝不破坏历史账的展示关联。
+     */
+    private function inventoryHasRecordReferences(?string $productName): bool
+    {
+        $key = $this->normName($productName);
+        if ($key === '') {
+            return true; // 空品名不参与清理，保守保留
+        }
+
+        foreach ([PurchaseRecord::query(), ConsumptionRecord::query()] as $query) {
+            foreach ($query->whereNotNull('product_name')->pluck('product_name') as $name) {
+                if ($this->normName((string) $name) === $key) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function deleteConsumption(int $id): void

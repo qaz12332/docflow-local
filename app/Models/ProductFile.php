@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * 产品附件（说明书 / SDS / 其他）。
@@ -13,16 +13,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProductFile extends Model
 {
     protected $fillable = [
-        'product_id', 'file_name', 'file_path', 'file_type', 'file_size',
+        'file_name', 'file_path', 'file_type', 'file_size',
     ];
 
     protected $casts = [
         'file_size' => 'int',
     ];
 
-    public function product(): BelongsTo
+    /** 本资料适用的产品（多对多反向）。 */
+    public function products(): BelongsToMany
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsToMany(Product::class, 'product_file_product', 'file_id', 'product_id')
+            ->withTimestamps();
     }
 
     /** 可公开访问的 URL（public disk 已建 storage 软链）。 */

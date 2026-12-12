@@ -3,8 +3,6 @@
 namespace App\Livewire;
 
 use App\Models\CompanySetting;
-use App\Models\Customer;
-use App\Models\Document;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\PurchaseRecord;
@@ -17,59 +15,33 @@ class Dashboard extends Component
 {
     public $analytics = [];
 
+    /**
+     * 首页应收 Listing 排序：aging=账龄从久到短，amount=欠款从大到小。
+     * 仅作为 Livewire UI 状态存在，不写库、不影响既有账龄/结款口径。
+     */
+    public string $arSort = 'aging';
+
+    /**
+     * 切换应收 Listing 排序方式（纯内存 UI 状态，零写库）。
+     * 非法输入回落到默认账龄排序，避免异常值污染展示。
+     */
+    public function setArSort(string $sort): void
+    {
+        $this->arSort = in_array($sort, ['aging', 'amount'], true) ? $sort : 'aging';
+    }
+
     public function render()
     {
         $company = CompanySetting::current();
 
-        $modules = [
-            [
-                'route' => 'documents.index', 'label' => '单据生成', 'icon' => 'document-plus',
-                'desc' => '报价单 · 送货单 · 合同 · MSDS · 说明书 · 对账单 · 采购订单', 'color' => 'from-blue-500 to-indigo-600',
-            ],
-            [
-                'route' => 'customers.index', 'label' => '客户管理', 'icon' => 'user-group',
-                'desc' => '客户档案 · 分类分级 · 往来记录', 'color' => 'from-emerald-500 to-teal-600',
-            ],
-            [
-                'route' => 'orders.index', 'label' => '订单跟进', 'icon' => 'queue-list',
-                'desc' => '发货 → 对账 → 结款 全流程追踪', 'color' => 'from-amber-500 to-orange-600',
-            ],
-            [
-                'route' => 'ledger.index', 'label' => '记账管理', 'icon' => 'chart-pie',
-                'desc' => '销售收入 · 原料采购 · 利润核算', 'color' => 'from-rose-500 to-pink-600',
-            ],
-            [
-                'route' => 'files.index', 'label' => '文件资源', 'icon' => 'folder-open',
-                'desc' => '分类存储 · 关键词检索 · 预览', 'color' => 'from-violet-500 to-purple-600',
-            ],
-        ];
-
-        // 按业务流组织的概览指标：客户 → 本月开单 → 待跟进 → 待对账
+        // v3.1.1：仅保留视图实际使用的本月财务脉冲，避免计算视图不用的历史指标。
+        // profitMonth 无额外查询（两次 sum 的减法），保留以兼容既有财务口径调用。
         $monthStart = now()->startOfMonth();
         $stats = [
-            'customers' => Customer::count(),
-            'docsThisMonth' => Document::where('created_at', '>=', $monthStart)->count(),
-            'ordersPending' => Order::where('status', '!=', Order::STATUS_SETTLED)->count(),
-            'pendingReconcile' => Order::where('status', Order::STATUS_SHIPPED)->count(),
-            'expiringQuotations' => Document::where('type', 'quotation')
-                ->whereNotNull('valid_until')
-                ->where('valid_until', '>=', today())
-                ->where('valid_until', '<=', today()->addDays(7))
-                ->count(),
-            'income' => (float) SalesRecord::sum('amount'),
-            'cost' => (float) PurchaseRecord::sum('total'),
+            'incomeMonth' => (float) SalesRecord::where('record_date', '>=', $monthStart)->sum('amount'),
+            'costMonth' => (float) PurchaseRecord::where('record_date', '>=', $monthStart)->sum('total'),
         ];
-        $stats['profit'] = $stats['income'] - $stats['cost'];
-        // 本月财务脉冲（经营趋势的补充）
-        $stats['incomeMonth'] = (float) SalesRecord::where('record_date', '>=', $monthStart)->sum('amount');
-        $stats['costMonth'] = (float) PurchaseRecord::where('record_date', '>=', $monthStart)->sum('total');
         $stats['profitMonth'] = $stats['incomeMonth'] - $stats['costMonth'];
-
-        $pendingOrders = Order::with('customer')
-            ->where('status', '!=', Order::STATUS_SETTLED)
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get();
 
         // 近 6 个月经营趋势（收入 / 成本 / 毛利）
         $labels = [];
@@ -160,10 +132,26 @@ class Dashboard extends Component
             ['label' => '90天以上', 'amount' => 0.0],
         ];
         $arTotal = 0.0;
+        // 账龄分档唯一口径：0-30 / 31-60 / 61-90 / 90+。
+        // 既有 $arBuckets 与首页按客户汇总共用此闭包，避免两处阈值漂移；状态判断保持原样。
+        $bucketIndex = function (int $days): int {
+            if ($days <= 30) {
+                return 0;
+            }
+            if ($days <= 60) {
+                return 1;
+            }
+            if ($days <= 90) {
+                return 2;
+            }
+            return 3;
+        };
+        $arByCustomer = [];
         Order::where('type', Order::TYPE_SALE)
             ->where('status', '!=', Order::STATUS_SETTLED)
+            ->with('customer')
             ->get()
-            ->each(function ($o) use ($now, &$arBuckets, &$arTotal) {
+            ->each(function ($o) use ($now, &$arBuckets, &$arTotal, &$arByCustomer, $bucketIndex) {
                 $base = $o->reconcile_date ?? $o->order_date ?? $o->created_at;
                 // 账龄天数必须「起算日 → 今天」为正：Carbon 3 的 diffInDays 返回有符号差值，
                 // 若写成 $now->diffInDays($base)，过去的日期会得到负数，导致所有欠款都被归入 0–30 天桶。
@@ -171,16 +159,60 @@ class Dashboard extends Component
                 $days = $base ? (int) round($base->diffInDays($now)) : 0;
                 $amt = (float) $o->total_amount;
                 $arTotal += $amt;
-                if ($days <= 30) {
-                    $arBuckets[0]['amount'] += $amt;
-                } elseif ($days <= 60) {
-                    $arBuckets[1]['amount'] += $amt;
-                } elseif ($days <= 90) {
-                    $arBuckets[2]['amount'] += $amt;
-                } else {
-                    $arBuckets[3]['amount'] += $amt;
+                $idx = $bucketIndex($days);
+                $arBuckets[$idx]['amount'] += $amt;
+
+                // 按客户汇总：金额累加、账龄取最久一笔、最近日期取最新一笔，无客户订单归入「未知客户」。
+                $key = $o->customer_id ?? 0;
+                if (! isset($arByCustomer[$key])) {
+                    $arByCustomer[$key] = [
+                        'customer_id' => $o->customer_id,
+                        'name' => $o->customer?->name ?? '未知客户',
+                        'amount' => 0.0,
+                        'days' => 0,
+                        'bucket' => $arBuckets[0]['label'],
+                        'last_date' => '',
+                        'last_ts' => 0,
+                        'url' => $o->customer_id
+                            ? route('customers.show', $o->customer_id)
+                            : route('orders.edit', $o->id),
+                    ];
                 }
+                $row = &$arByCustomer[$key];
+                $row['amount'] += $amt;
+                if ($days > $row['days']) {
+                    $row['days'] = $days;
+                    $row['bucket'] = $arBuckets[$idx]['label'];
+                }
+                if ($base && $base->getTimestamp() > $row['last_ts']) {
+                    $row['last_ts'] = $base->getTimestamp();
+                    $row['last_date'] = $base->format('Y-m-d');
+                }
+                unset($row);
             });
+
+        // 首页 Listing：只留真正有欠款的客户；默认账龄久→短，可切金额大→小，均在内存完成。
+        $receivables = array_values(array_filter(
+            $arByCustomer,
+            fn (array $row): bool => $row['amount'] > 0
+        ));
+        usort($receivables, function (array $a, array $b): int {
+            if ($this->arSort === 'amount') {
+                $cmp = $b['amount'] <=> $a['amount'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                $cmp = $b['days'] <=> $a['days'];
+            } else {
+                $cmp = $b['days'] <=> $a['days'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                $cmp = $b['amount'] <=> $a['amount'];
+            }
+            return $cmp !== 0 ? $cmp : strcmp($a['name'], $b['name']);
+        });
+        $arTodoCount = count($receivables);
 
         // ④ 库存预警（按库存升序取前 8，缺货/偏低标红）
         $inventoryWarning = \App\Models\Inventory::orderBy('qty')->limit(8)->get()->map(function ($inv) {
@@ -201,11 +233,15 @@ class Dashboard extends Component
             'prodTotal' => $prodTotal,
             'arBuckets' => $arBuckets,
             'arTotal' => $arTotal,
+            'receivables' => $receivables,
+            'arTodoCount' => $arTodoCount,
             'inventory' => $inventoryWarning,
         ];
 
         $this->analytics = $analytics;
 
-        return view('livewire.dashboard', compact('company', 'modules', 'stats', 'pendingOrders', 'trend', 'analytics'));
+        return view('livewire.dashboard', compact(
+            'company', 'stats', 'trend', 'analytics', 'receivables', 'arTodoCount'
+        ));
     }
 }

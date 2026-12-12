@@ -53,3 +53,6 @@ Thumbs.db
 /diag.php
 /status.php
 /render_check.php
+
+# 误操作产生的重定向垃圾文件（grep 命令引号写错导致）
+/purchase"
