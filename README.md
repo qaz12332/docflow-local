@@ -62,7 +62,9 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 本项目提供多阶段 Docker 镜像，方便在其他机器一键部署（SQLite 单机版，无需额外数据库）。镜像内置 `npm run build` 产物与 PHP 生产依赖，启动即用。
 
-> 🆕 **v1.1.0 多用户 + 常驻部署**：首次启动自动建初始管理员（`admin@u-plating.local` / `UPlating@2026`，登录后强制改密），支持外网访问（Cloudflare Tunnel）与每日自动备份（GitHub 私有仓库）。
+> 🆕 **v5.0.0 白牌化**：系统不预置任何具体公司的名称、LOGO 或证照信息。首次登录后按弹窗引导到「系统设置」填写公司名称并上传 LOGO，商务文件表头与邮件签名会自动使用客户自己的信息。已填公司名的现场部署不受影响。
+
+> 🆕 **v1.1.0 多用户 + 常驻部署**：首次启动自动建初始管理员（邮箱 `admin@docflow.local`，初始密码由 `ADMIN_PASSWORD` 自行设置，登录后强制改密），支持外网访问（Cloudflare Tunnel）与每日自动备份（GitHub 私有仓库）。
 >
 > **NAS（绿联/群晖/威联通）GUI 点击式部署 → 看 [`NAS-DEPLOY-GUIDE.md`](NAS-DEPLOY-GUIDE.md)**
 > **常见故障排查 → 看 [`docs/排障手册.md`](docs/排障手册.md)**
@@ -97,8 +99,8 @@ docker compose up -d --build
 ### 手动构建 / 运行（可选进阶）
 
 ```bash
-docker build -t u-plating-docflow .
+docker build -t docflow-app .
 docker run -d -p 8080:80 \
   -v docflow-storage:/var/www/html/storage \
-  u-plating-docflow
+  docflow-app
 ```

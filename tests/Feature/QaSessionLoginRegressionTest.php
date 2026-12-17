@@ -30,9 +30,9 @@ class QaSessionLoginRegressionTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ADMIN_EMAIL = 'admin@u-plating.local';
+    private const ADMIN_EMAIL = 'admin@docflow.local';
 
-    private const ADMIN_PASSWORD = 'UPlating@2026';
+    private const ADMIN_PASSWORD = 'ChangeMe@2026';
 
     /** 切到 database 会话驱动（模拟生产 .env 的 SESSION_DRIVER=database）。 */
     private function useDatabaseSessionDriver(): void

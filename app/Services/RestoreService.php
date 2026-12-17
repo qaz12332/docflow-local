@@ -75,7 +75,7 @@ class RestoreService
             throw new \RuntimeException('备份包 SHA256 校验失败：文件已损坏或被篡改');
         }
 
-        $stage = sys_get_temp_dir() . '/uplating_restore_' . bin2hex(random_bytes(6));
+        $stage = sys_get_temp_dir() . '/docflow_restore_' . bin2hex(random_bytes(6));
         if (! @mkdir($stage, 0755, true) || ! is_dir($stage)) {
             throw new \RuntimeException('无法创建还原暂存目录：' . $stage);
         }

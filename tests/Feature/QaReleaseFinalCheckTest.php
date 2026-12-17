@@ -160,14 +160,14 @@ class QaReleaseFinalCheckTest extends TestCase
     {
         // 模拟 app:create-initial-admin 创建的初始管理员（must_change_password=true）
         $admin = User::factory()->create([
-            'email' => 'admin@u-plating.local', 'password' => 'UPlating@2026',
+            'email' => 'admin@docflow.local', 'password' => 'ChangeMe@2026',
             'is_admin' => true, 'must_change_password' => true,
         ]);
         Auth::logout();
 
         Livewire::test(Login::class)
-            ->set('email', 'admin@u-plating.local')
-            ->set('password', 'UPlating@2026')
+            ->set('email', 'admin@docflow.local')
+            ->set('password', 'ChangeMe@2026')
             ->call('submit')
             ->assertRedirect(route('password.change'));
         $this->assertTrue(Auth::check());
@@ -177,7 +177,7 @@ class QaReleaseFinalCheckTest extends TestCase
 
         // 改密后 must_change_password 复位并可访问业务页
         Livewire::test(PasswordChange::class)
-            ->set('current_password', 'UPlating@2026')
+            ->set('current_password', 'ChangeMe@2026')
             ->set('password', 'NewPass@2026')
             ->set('password_confirmation', 'NewPass@2026')
             ->call('submit')

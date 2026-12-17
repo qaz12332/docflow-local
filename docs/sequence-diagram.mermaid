@@ -14,7 +14,7 @@ sequenceDiagram
     Note over U,DB: ① 首次启动初始化（entrypoint，无需任何命令）
     S->>DB: php artisan migrate --force
     S->>DB: app:create-initial-admin（users 为空才建）
-    DB-->>S: admin@u-plating.local / must_change_password=true
+    DB-->>S: admin@docflow.local / must_change_password=true
 
     Note over U,DB: ② 登录（U-01）
     U->>CF: GET https://docflow.域名/

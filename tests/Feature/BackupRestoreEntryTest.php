@@ -39,7 +39,7 @@ class BackupRestoreEntryTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_restore_entry_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_restore_entry_' . uniqid();
         foreach (['backups', 'backups/full', 'backups/rollback', 'app/database'] as $dir) {
             mkdir($this->tmpDir . '/' . $dir, 0755, true);
         }

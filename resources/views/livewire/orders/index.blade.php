@@ -56,7 +56,7 @@
                 <option value="{{ $st }}">{{ \App\Models\Order::statusLabel($st) }}</option>
             @endforeach
         </select>
-        <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+        <div class="flex flex-wrap items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
             <span>日期</span>
             <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <span>至</span>

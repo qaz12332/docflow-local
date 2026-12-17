@@ -66,7 +66,7 @@ $payLabel = function ($p) use ($data) {
         </td>
         <td>
             <div class="co-name">{{ $company->company_name ?? '' }}</div>
-            <div class="co-en">U-PLATING · Surface Technology</div>
+            <div class="co-en">{{ $company->brand_name ?? '' }}</div>
             <div class="co-contact">地址：{{ $company->address ?? '' }}　电话：{{ $company->phone ?? '' }}　税号：{{ $company->tax_number ?? '' }}</div>
         </td>
     </tr></table>

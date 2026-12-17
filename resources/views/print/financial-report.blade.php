@@ -19,7 +19,7 @@
         </div>
         <div class="doc-company">
             <div class="doc-company-name">{{ $company->company_name ?? '' }}</div>
-            <div class="doc-company-en">{{ ($company?->brand_name ? 'U-PLATING · '.$company->brand_name.' Surface Technology' : '') }}</div>
+            <div class="doc-company-en">{{ $company?->brand_name ?? '' }}</div>
             <div class="doc-contact">
                 <span>地址：{{ $company->address ?? '' }}</span>
                 <span>电话：{{ $company->phone ?? '' }}</span>

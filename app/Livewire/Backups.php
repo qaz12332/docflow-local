@@ -415,7 +415,7 @@ class Backups extends Component
      */
     private function stageSqlite(string $path): string
     {
-        $tmp = sys_get_temp_dir() . '/uplating_restore_db_' . bin2hex(random_bytes(6));
+        $tmp = sys_get_temp_dir() . '/docflow_restore_db_' . bin2hex(random_bytes(6));
 
         if (str_ends_with($path, '.gz')) {
             $in = @gzopen($path, 'rb');

@@ -3,8 +3,10 @@
 namespace App\Livewire;
 
 use App\Mail\DocumentMail;
+use App\Models\CompanySetting;
 use App\Models\Document;
 use App\Services\DocumentPdf;
+use App\Support\CompanyBrand;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -32,15 +34,18 @@ class EmailDocument extends Component
         $meta = config("document_types.types.{$document->type}", []);
         $label = $meta['label'] ?? '业务单据';
         $customerName = $document->customer?->name ?? '';
+        // 白牌化：邮件主题前缀与落款读客户公司名；未设置时用中性系统名。
+        $companyName = trim((string) (CompanySetting::current()?->company_name ?? ''));
+        $signatureName = $companyName !== '' ? $companyName : CompanyBrand::appName();
 
         $this->to = $document->customer?->email ?? '';
-        $this->subject = '【U-Plating】' . ($document->title ?: $label) . ' ' . $document->doc_no;
+        $this->subject = '【' . $signatureName . '】' . ($document->title ?: $label) . ' ' . $document->doc_no;
         $this->body = "您好：\n\n"
             . "附件为 {$label}（单据号 {$document->doc_no}），请查收并打印盖章回传（如需）。\n\n"
             . "如有疑问请随时与我们联系。\n\n"
             . "此致\n"
             . ($customerName ? $customerName . "\n" : '')
-            . "东莞优镀表面技术有限公司";
+            . $signatureName;
     }
 
     public function send(): void

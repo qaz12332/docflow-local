@@ -1,4 +1,4 @@
-# U-plating 文档自动化 — Docker 部署指南（v0.8.4）
+# 文档自动化系统 — Docker 部署指南（v0.8.4）
 
 > 说明：SQLite 单机版，无需额外数据库服务，一条命令即可在任意装了 Docker 的机器上跑起来。
 
@@ -54,11 +54,13 @@ open http://localhost:8080
 
 - `storage-data`→ `/var/www/html/storage`（SQLite 库 `storage/database/database.sqlite`、上传文件、字体缓存 `storage/fonts`、日志、备份）
 
+> ℹ️ 下文出现的容器名/卷名是仓库 compose 里沿用的历史部署标识，与品牌无关。已有现场请勿改动；新客户可在 compose 中自行改名。
+
 查看/备份卷：
 ```bash
-docker volume ls | grep u-plating
+docker volume ls | grep docflow
 # 备份数据库（库位于 storage 卷内 storage/database/database.sqlite）
-docker run --rm -v u-plating-docflow_storage-data:/data -v $PWD/backup:/out busybox \
+docker run --rm -v docflow-app_storage-data:/data -v $PWD/backup:/out busybox \
   cp /data/database/database.sqlite /out/database.sqlite
 ```
 
@@ -95,7 +97,7 @@ MAIL_PORT=465
 MAIL_USERNAME=you@your-domain.com
 MAIL_PASSWORD=your_password
 MAIL_FROM_ADDRESS=you@your-domain.com
-MAIL_FROM_NAME="东莞优镀表面技术有限公司"
+MAIL_FROM_NAME="客户公司（请在系统设置中填写）"
 ```
 
 > 改完配置后重启容器：`docker compose up -d`（挂载 .env 用 `:ro`，容器不会覆盖你的文件）。
@@ -103,16 +105,16 @@ MAIL_FROM_NAME="东莞优镀表面技术有限公司"
 ## 八、手动构建 / 运行（不用 compose）
 
 ```bash
-docker build -t u-plating-docflow .
+docker build -t docflow-app .
 
 docker run -d -p 8080:80 \
   -v docflow-db:/var/www/html/database \
   -v docflow-storage:/var/www/html/storage \
-  --name u-plating-docflow \
-  u-plating-docflow
+  --name docflow-app \
+  docflow-app
 
 # 查看日志
-docker logs -f u-plating-docflow
+docker logs -f docflow-app
 ```
 
 ## 九、升级 / 重建
@@ -129,7 +131,7 @@ docker compose up -d --build
 | 现象 | 原因 / 处理 |
 |------|------|
 | 首屏慢 / 发邮件 PDF 中文变方块 | 字体缓存未生成。进容器跑 `php artisan app:install-pdf-font`（需 512M+ 内存，脚本内会自动提到 1024M）。 |
-| 500 错误 / 写入失败 | 卷权限。`docker exec u-plating-docflow ls -la storage` 确认属主 `www-data`；entrypoint 已自动 chown，极少见。 |
+| 500 错误 / 写入失败 | 卷权限。`docker exec docflow-app ls -la storage` 确认属主 `www-data`；entrypoint 已自动 chown，极少见。 |
 | 端口 8080 被占用 | 改 `docker-compose.yml` 的 `8080:80` 为 `9090:80` 等，并同步 `APP_URL`。 |
 | 静态资源 404 | 前端没构建进镜像。确认 `public/build` 存在；重 `docker compose up -d --build`。 |
 | 邮件只记录不发 | 默认 `MAIL_MAILER=log`，按第七节挂自定义 `.env` 切到 `smtp`。 |

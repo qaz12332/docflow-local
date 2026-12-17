@@ -31,7 +31,7 @@ class BackupFailureNotifyTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_notify_test_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_notify_test_' . uniqid();
         mkdir($this->tmpDir, 0755, true);
         config([
             'backup.dir' => $this->tmpDir,

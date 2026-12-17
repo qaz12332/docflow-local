@@ -1,4 +1,4 @@
-# 优镀文件管理系统 · 多用户化 + 常驻部署 系统设计
+# 文件管理系统 · 多用户化 + 常驻部署 系统设计
 
 > 版本：v1.1.0（自 v1.0.2 增量演进）
 > 架构师：高见远（Gao）
@@ -465,8 +465,8 @@ if (User::query()->exists()) {
     return self::SUCCESS;
 }
 
-$email = env('ADMIN_EMAIL', 'admin@u-plating.local');
-$pwd   = env('ADMIN_PASSWORD', 'UPlating@2026');
+$email = env('ADMIN_EMAIL', 'admin@docflow.local');
+$pwd   = env('ADMIN_PASSWORD', 'ChangeMe@2026'); // 内置兜底，仅当 .env 未设置时生效
 
 User::create([
     'name' => env('ADMIN_NAME', '管理员'),
@@ -484,7 +484,7 @@ $this->warn("   密码：{$pwd}");
 $this->warn("========================================");
 ```
 
-> 明文密码同时写进 `NAS-DEPLOY-GUIDE.md`，并在 `docker logs u-plating-docflow` 中可见（小白可在 UGOS Docker 界面点"日志"看到）。
+> 初始密码取自部署者设置的 `ADMIN_PASSWORD`，命令行会回显一次并在 `docker logs u-plating-docflow` 中可见（容器名为遗留部署标识）；请在初始化后立即改密。
 > 首登被 `EnsureAccountUsable` 弹到 `/password/change`，改密成功后 `must_change_password=false`。
 
 **强制改密页（U-02 / U-06 / U-08）**：
@@ -535,7 +535,7 @@ $this->warn("========================================");
 ```
 【Cloudflare 侧（全 GUI，零命令行）】
  1. dash.cloudflare.com → Zero Trust → Networks → Tunnels → Create a tunnel
- 2. 选 "Cloudflared" → 起名 uplating-nas → Save
+ 2. 选 "Cloudflared" → 起名 docflow-nas → Save
  3. 在 "Install and run a connector" 页面直接复制那串 Token（eyJhIjoi… 很长）
  4. Public Hostname 标签页 → Add a public hostname
        Subdomain: docflow      Domain: 你的域名
@@ -761,7 +761,7 @@ sequenceDiagram
     Note over U,DB: ① 首次启动初始化（entrypoint，无需任何命令）
     S->>DB: php artisan migrate --force
     S->>DB: app:create-initial-admin（users 为空才建）
-    DB-->>S: admin@u-plating.local / must_change_password=true
+    DB-->>S: admin@docflow.local / must_change_password=true
 
     Note over U,DB: ② 登录（U-01）
     U->>CF: GET https://docflow.域名/
@@ -838,9 +838,9 @@ sequenceDiagram
 
 | # | 事项 | 我的默认值（工程师照此实现） |
 |---|---|---|
-| Q1 | GitHub 备份仓库的 `owner/repo` 与分支 | 默认 `qaz12332/uplating-backup`，分支 `main`。**需主理人先在 GitHub 建好这个私有空仓 + 生成 Fine-grained PAT**，否则备份会被标记为 skipped（不报错、不阻塞） |
+| Q1 | GitHub 备份仓库的 `owner/repo` 与分支 | 默认 `your-org/docflow-backup`，分支 `main`。**需主理人先在 GitHub 建好这个私有空仓 + 生成 Fine-grained PAT**，否则备份会被标记为 skipped（不报错、不阻塞） |
 | Q2 | 备份保留份数 | 本地 20 份、GitHub 30 份（约一个月）。可在 `config/backup.php` 改 |
-| Q3 | 初始管理员的邮箱/密码 | `admin@u-plating.local` / `UPlating@2026`。邮箱是**假域名**（本系统不发验证邮件，只当登录名用），若主理人希望用真实邮箱请告知 |
+| Q3 | 初始管理员的邮箱/密码 | 邮箱 `admin@docflow.local`（假域名，本系统不发验证邮件，只当登录名用）；初始密码由 `.env` 的 `ADMIN_PASSWORD` 自行设置，登录后强制改密 |
 | Q4 | 第二个员工账号是"管理员建"还是"邀请链接" | **默认走"管理员直接建号并当场设初始密码"**（U-03）。邀请链接需要发邮件，而当前 `MAIL_MAILER=log`（未配 SMTP），链路不通，**不建议在 v1.1.0 做** |
 
 **已明确排除的非目标**（写在这里防止工程师自行发挥）：
@@ -1077,8 +1077,8 @@ APP_TIMEZONE=Asia/Shanghai
 
 # ── 初始管理员（首次启动自动创建；登录后强制改密）──
 ADMIN_NAME=管理员
-ADMIN_EMAIL=admin@u-plating.local
-ADMIN_PASSWORD=UPlating@2026
+ADMIN_EMAIL=admin@docflow.local
+ADMIN_PASSWORD=请自行设置初始密码
 
 # ── SQLite（WAL）──
 DB_JOURNAL_MODE=WAL
@@ -1094,9 +1094,9 @@ CF_TUNNEL_TOKEN=在此粘贴Cloudflare控制台复制的Token
 # ── GitHub 备份保险箱 ──
 BACKUP_GITHUB_TOKEN=github_pat_xxxxxxxx     # 留空 = 只做本地备份，不推云端
 BACKUP_GITHUB_OWNER=qaz12332
-BACKUP_GITHUB_REPO=uplating-backup
+BACKUP_GITHUB_REPO=docflow-backup
 BACKUP_GITHUB_BRANCH=main
-BACKUP_PATH_PREFIX=uplating
+BACKUP_PATH_PREFIX=docflow
 BACKUP_KEEP_LOCAL=20
 BACKUP_KEEP_REMOTE=30
 BACKUP_DAILY_AT=03:00

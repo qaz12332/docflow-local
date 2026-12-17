@@ -41,7 +41,7 @@ class FullBackupRestoreTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_full_test_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_full_test_' . uniqid();
         foreach (['app/public/brand', 'app/public/customers/1', 'app/public/customer-files', 'app/database', 'backups'] as $dir) {
             mkdir($this->tmpDir . '/' . $dir, 0755, true);
         }
@@ -122,7 +122,7 @@ class FullBackupRestoreTest extends TestCase
         $config = json_decode((string) file_get_contents($stage . '/config-snapshot.json'), true);
         $this->assertSame('***REDACTED***', $config['values']['BACKUP_GITHUB_TOKEN']);
         $this->assertSame('***REDACTED***', $config['values']['APP_KEY']);
-        $this->assertSame('uplating-app', $config['deploy_constants']['container_app']);
+        $this->assertSame('docflow-app', $config['deploy_constants']['container_app']);
     }
 
     public function test_还原端到端一致并留下回滚点(): void

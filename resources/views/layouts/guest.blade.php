@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     {{-- viewport-fit=cover 让 env(safe-area-inset-*) 在 iOS 生效，配合登录容器安全区 padding --}}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="优镀文件管理系统 — 自动化文件生成与业务管理">
-    <title>@yield('title', '优镀文件管理系统')</title>
+    <meta name="description" content="{{ \App\Support\CompanyBrand::appName() }} — 自动化文件生成与业务管理">
+    <title>@yield('title', \App\Support\CompanyBrand::appName())</title>
 
     {{-- 防闪烁：在首屏绘制前应用主题 --}}
     <script>

@@ -22,6 +22,7 @@ use App\Livewire\Users;
 use App\Livewire\UserForm;
 use App\Livewire\ActivityLogs;
 use App\Livewire\Backups;
+use App\Livewire\Mobile\Home;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentPrintController;
 use App\Http\Controllers\FinancialReportController;
@@ -90,4 +91,33 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
     Route::get('/users/{id}/edit', UserForm::class)->name('users.edit');
     Route::get('/activity-logs', ActivityLogs::class)->name('activity-logs.index');
     Route::get('/backups', Backups::class)->name('backups.index');
+});
+
+/*
+|--------------------------------------------------------------------------
+| v4.0.0 手机专属页面体系（/m）
+|--------------------------------------------------------------------------
+| 仅新增路由，桌面路由一字未改。复用现有 Livewire 组件作为「子组件」嵌入手机
+| 布局（Livewire 4 的 #[Layout] 只对整页组件生效，子组件不会被桌面布局包裹），
+| 因此无需改任何组件 PHP / 视图，业务逻辑与桌面行为完全一致。
+*/
+Route::middleware(['auth', 'account.usable'])->group(function () {
+    Route::get('/m', Home::class)->name('mobile.home');
+    Route::get('/m/ledger', fn () => view('mobile.ledger'))->name('mobile.ledger');
+    Route::get('/m/documents', fn () => view('mobile.documents'))->name('mobile.documents');
+
+    // 与桌面 /documents/create/{type} 同源的启用类型白名单：未知/停用类型 404
+    $enabledDocTypes = array_keys(array_filter(
+        config('document_types.types', []),
+        static fn (array $t): bool => (bool) ($t['enabled'] ?? false)
+    ));
+    Route::get('/m/documents/create/{type}', fn (string $type) => view('mobile.document-form', ['type' => $type]))
+        ->whereIn('type', $enabledDocTypes)
+        ->name('mobile.documents.create');
+    Route::get('/m/documents/{id}/edit', fn (int $id) => view('mobile.document-form', ['id' => $id]))
+        ->whereNumber('id')
+        ->name('mobile.documents.edit');
+
+    Route::get('/m/products', fn () => view('mobile.products'))->name('mobile.products');
+    Route::get('/m/customers', fn () => view('mobile.customers'))->name('mobile.customers');
 });

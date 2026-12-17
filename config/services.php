@@ -50,9 +50,9 @@ return [
     'backup_github' => [
         'token' => env('BACKUP_GITHUB_TOKEN'),
         'owner' => env('BACKUP_GITHUB_OWNER', 'qaz12332'),
-        'repo' => env('BACKUP_GITHUB_REPO', 'uplating-backup'),
+        'repo' => env('BACKUP_GITHUB_REPO', 'docflow-backup'),
         'branch' => env('BACKUP_GITHUB_BRANCH', 'main'),
-        'path_prefix' => env('BACKUP_PATH_PREFIX', 'uplating'),
+        'path_prefix' => env('BACKUP_PATH_PREFIX', 'docflow'),
     ],
 
 ];

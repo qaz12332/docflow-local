@@ -35,7 +35,7 @@ final class BackupManifest
             'schema_version' => self::SCHEMA_VERSION,
             'package_type' => 'full',
             'created_at' => $meta['created_at'] ?? now()->toIso8601String(),
-            'generator' => 'uplating-backup/1.0',
+            'generator' => 'docflow-backup/1.0',
             'source' => [
                 'app_env' => (string) ($meta['app_env'] ?? config('app.env', 'production')),
                 'app_url' => (string) ($meta['app_url'] ?? config('app.url', '')),

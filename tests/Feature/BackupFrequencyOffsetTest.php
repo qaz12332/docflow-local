@@ -38,7 +38,7 @@ class BackupFrequencyOffsetTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_backup_offset_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_backup_offset_' . uniqid();
         mkdir($this->tmpDir . '/full', 0755, true);
         config([
             'backup.dir' => $this->tmpDir,

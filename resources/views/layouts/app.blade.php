@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     {{-- viewport-fit=cover 让 env(safe-area-inset-*) 在 iOS 生效，配合各处安全区 padding 避开灵动岛/Home Indicator --}}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="优镀文件管理系统 — 自动化文件生成与业务管理">
-    <title>@yield('title', '优镀文件管理系统')</title>
+    <meta name="description" content="{{ \App\Support\CompanyBrand::appName() }} — 自动化文件生成与业务管理">
+    <title>@yield('title', \App\Support\CompanyBrand::appName())</title>
 
     {{-- 防闪烁：在首屏绘制前应用主题 --}}
     <script>
@@ -13,6 +13,23 @@
             var t = localStorage.getItem('flux.appearance') || 'system';
             var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.classList.toggle('dark', dark);
+        })();
+    </script>
+
+    {{-- v4.0.0：手机首次进「电脑首页」自动切到专属 /m；只跳首页一次，不劫持其它页面 --}}
+    <script>
+        (function () {
+            try {
+                var flag = 'docflow.mobile.redirected';
+                var skip = location.search.indexOf('desktop=1') !== -1
+                    || sessionStorage.getItem(flag) === '1';
+                if (window.innerWidth <= 768 && location.pathname === '/' && !skip) {
+                    sessionStorage.setItem(flag, '1');
+                    location.replace('/m');
+                }
+            } catch (e) {
+                // 隐私模式下 sessionStorage 不可用时静默跳过，绝不影响电脑端
+            }
         })();
     </script>
 
@@ -24,6 +41,9 @@
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200"
       x-data="{ sidebarOpen: false }"
       :class="sidebarOpen ? 'overflow-hidden' : ''">
+
+    {{-- v5.0.0：首次登录引导（无公司名时显示，填了公司名后自动消失） --}}
+    @include('partials.company-setup-prompt')
 
     <div class="flex min-h-screen">
 
@@ -37,14 +57,14 @@
                 <div class="flex items-center gap-3 px-6 py-5">
                     <div class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
                         @if (file_exists(public_path('storage/brand/logo.png')))
-                            <img src="{{ asset('storage/brand/logo.png') }}" alt="U-Plating" class="h-9 w-9 object-contain">
+                            <img src="{{ asset('storage/brand/logo.png') }}" alt="LOGO" class="h-9 w-9 object-contain">
                         @else
-                            <span class="text-lg font-black text-white">U</span>
+                            <span class="text-lg font-black text-white">D</span>
                         @endif
                     </div>
                     <div class="leading-tight">
-                        <div class="text-[15px] font-bold text-slate-900 dark:text-white">优镀文件管理系统</div>
-                        <div class="text-xs font-medium tracking-wider text-brand-600 dark:text-brand-400">U-PLATING</div>
+                        <div class="text-[15px] font-bold text-slate-900 dark:text-white">{{ \App\Support\CompanyBrand::appName() }}</div>
+                        <div class="text-xs font-medium tracking-wider text-brand-600 dark:text-brand-400">DOCFLOW</div>
                     </div>
                 </div>
 

@@ -38,8 +38,8 @@ class BrandAssetSealAndDisclaimerTest extends TestCase
     private function company(array $attrs = []): CompanySetting
     {
         $setting = new CompanySetting(array_merge([
-            'company_name' => '优镀表面技术有限公司',
-            'brand_name'   => 'U-Plating',
+            'company_name' => '示例制造有限公司',
+            'brand_name'   => 'DocFlow',
             'tax_number'   => '91310000TEST000001',
             'address'      => '上海市浦东新区测试路 1 号',
             'phone'        => '021-12345678',

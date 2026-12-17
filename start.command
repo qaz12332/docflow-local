@@ -1,6 +1,6 @@
 #!/bin/zsh
 # ============================================================================
-#  优镀文件管理系统 · 一键启动脚本（macOS）
+#  文件管理系统 · 一键启动脚本（macOS）
 #  双击本文件即可：拉取 GitHub 最新代码 → 构建前端 → 确保运行环境
 #                  → 运行迁移 → 启动服务 → 打开浏览器
 #  终端窗口保持打开以显示日志；按 Ctrl+C 或服务退出即关闭。
@@ -18,7 +18,7 @@ echo "📂 工程目录: $SCRIPT_DIR"
 echo "🔄 正在拉取 GitHub 最新代码（超时 30 秒将使用本地代码）..."
 set +e   # 拉取可能失败/超时，不应中断后续启动流程
 PULL_RC=0
-( git pull origin main --ff-only > /tmp/uplating_gitpull.log 2>&1 ) &
+( git pull origin main --ff-only > /tmp/docflow_gitpull.log 2>&1 ) &
 PULL_PID=$!
 # 每 0.5 秒检测一次，最多 60 次 = 30 秒
 for i in $(seq 1 60); do
@@ -36,7 +36,7 @@ else
   if [ "$PULL_RC" -eq 0 ]; then
     echo "✅ 代码已更新到最新"
   else
-    echo "⚠️  拉取未成功：$(tail -n 1 /tmp/uplating_gitpull.log 2>/dev/null)"
+    echo "⚠️  拉取未成功：$(tail -n 1 /tmp/docflow_gitpull.log 2>/dev/null)"
     echo "   将使用本地现有代码启动"
   fi
 fi
@@ -76,7 +76,7 @@ echo "🗄  检查并运行数据库迁移..."
 "$PHP_BIN" artisan migrate --force 2>&1 | tail -3 || echo "⚠️  迁移未执行（可能无需迁移或暂时失败，将使用现有数据库）"
 
 # 4.1.1) 幂等创建初始管理员（无管理员时自动补建；已有管理员则跳过，安全幂等）
-#        保证本机双击启动后文档承诺的默认管理员 admin@u-plating.local / UPlating@2026 可用
+#        保证本机双击启动后文档承诺的默认管理员邮箱 admin@docflow.local 可用（初始密码取 .env 的 ADMIN_PASSWORD）
 echo "👤 检查初始管理员..."
 "$PHP_BIN" artisan app:create-initial-admin 2>&1 | tail -7 || echo "⚠️  初始管理员创建未执行（将跳过，可稍后手动执行 php artisan app:create-initial-admin）"
 
@@ -134,17 +134,17 @@ if command -v npm >/dev/null 2>&1; then
     # 会导致循环空等满 240 秒（每次启动都像卡死）。哨兵文件在构建一结束就写入，循环立即跳出。
     echo "🔨 正在安装依赖并构建前端（超时 240 秒将使用已有资源）..."
     set +e
-    NPM_DONE="/tmp/uplating_npm_done_$$"
+    NPM_DONE="/tmp/docflow_npm_done_$$"
     rm -f "$NPM_DONE"
     (
       if [ ! -d node_modules ]; then
         if [ -f package-lock.json ]; then
-          npm ci --no-audit --no-fund > /tmp/uplating_npm.log 2>&1 || npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
+          npm ci --no-audit --no-fund > /tmp/docflow_npm.log 2>&1 || npm install --no-audit --no-fund > /tmp/docflow_npm.log 2>&1
         else
-          npm install --no-audit --no-fund > /tmp/uplating_npm.log 2>&1
+          npm install --no-audit --no-fund > /tmp/docflow_npm.log 2>&1
         fi
       fi
-      npm run build > /tmp/uplating_build.log 2>&1
+      npm run build > /tmp/docflow_build.log 2>&1
       echo $? > "$NPM_DONE"
     ) &
     NPM_PID=$!
@@ -160,7 +160,7 @@ if command -v npm >/dev/null 2>&1; then
       if [ "$BUILD_RC" = "0" ]; then
         echo "✅ 前端资源已构建"
       else
-        echo "⚠️  构建失败（使用已有资源）：$(tail -n 3 /tmp/uplating_build.log 2>/dev/null)"
+        echo "⚠️  构建失败（使用已有资源）：$(tail -n 3 /tmp/docflow_build.log 2>/dev/null)"
       fi
     else
       # 240 秒仍未完成 → 终止整个构建进程树（npm + vite 子进程），使用已有资源

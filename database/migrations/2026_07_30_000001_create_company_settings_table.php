@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('company_settings', function (Blueprint $table) {
             $table->id();
             $table->string('company_name')->comment('公司全称');
-            $table->string('brand_name')->nullable()->comment('品牌名，如 U-Plating');
+            $table->string('brand_name')->nullable()->comment('品牌名，如公司英文简称');
             $table->string('tax_number')->nullable()->comment('税号');
             $table->string('address')->nullable()->comment('注册/经营地址');
             $table->string('phone')->nullable()->comment('联系电话');

@@ -28,7 +28,7 @@ class PurchaseSupplierPrefillFromCustomerTest extends TestCase
     private function makeCustomer(): Customer
     {
         return Customer::create([
-            'name'             => '优镀供应商客户',
+            'name'             => '示例供应商客户',
             'contact_name'     => '张三',
             'phone'            => '13812345678',
             'address'          => '深圳市南山区科技园 1 号',

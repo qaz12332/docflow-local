@@ -81,6 +81,11 @@ class DocumentForm extends Component
         $this->type = $type;
         $this->issuedDate = now()->format('Y-m-d');
         $company = CompanySetting::current();
+        // 白牌化：技术支持语读客户公司名称；未设置时用中性文案，绝不写死任何具体品牌。
+        $companyName = trim((string) ($company?->company_name ?? ''));
+        $techSupport = $companyName !== ''
+            ? "请联系{$companyName}技术工程师，以获取专业技术支持。"
+            : '请联系本公司技术工程师，以获取专业技术支持。';
 
         // 各类型的默认值（含业务常用预设）
         $this->data = match ($type) {
@@ -155,7 +160,7 @@ class DocumentForm extends Component
                 'packaging' => [$this->blankItem('packaging')],
                 'storage' => "（存储和处理）",
                 'troubleshooting' => "（异常处理）",
-                'tech_support' => "请联系优镀表面技术工程师，以获取专业技术支持。",
+                'tech_support' => $techSupport,
             ],
             'msds' => [
                 'file_no' => '', 'version' => 'A', 'effective_date' => now()->format('Y-m-d'),

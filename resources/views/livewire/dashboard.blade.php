@@ -11,7 +11,7 @@
                     <flux:icon name="sparkles" class="h-4 w-4" />
                     <span>自动化业务管理系统</span>
                 </div>
-                <h1 class="mt-2 max-w-full truncate text-xl font-bold tracking-tight sm:text-2xl" title="欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}">欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}</h1>
+                <h1 class="mt-2 max-w-full truncate text-xl font-bold tracking-tight sm:text-2xl" title="欢迎使用 {{ \App\Support\CompanyBrand::displayName($company) }}">欢迎使用 {{ \App\Support\CompanyBrand::displayName($company) }}</h1>
                 <p class="mt-1 text-xs text-brand-100/90">{{ now()->format('Y-m-d') }} · v{{ config('version.app') }} · 一站式管理单据、客户、订单与经营记账</p>
             </div>
 

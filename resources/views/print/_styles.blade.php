@@ -9,6 +9,8 @@ $__pageSize = $__sizeMap[$__paper] ?? 'A4';
 $__wrapMap = ['A4' => '210mm', 'A5' => '148mm', 'LETTER' => '216mm'];
 $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
 @endphp
+{{-- v4.0.0：让工具栏的安全区 padding 在 iPhone 上真正生效（只影响屏幕预览，打印样式不变） --}}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
     @page { size: {{ $__pageSize }}; margin: {{ $__pageMargin }}; }
     * { box-sizing: border-box; }
@@ -86,6 +88,42 @@ $__wrapWidth = $__wrapMap[$__paper] ?? '210mm';
     .tb-primary { background: var(--doc-brand); border-color: var(--doc-brand); color: #fff; }
     .tb-primary:hover { background: #23415e; }
     .tb-title { font-weight: 700; color: #334155; }
+
+    /* v4.0.0 手机屏幕预览：打印 / 保存为 PDF 按钮 ≥44px、≥16px、可换行、避开安全区。
+       仅 @media screen 生效；@media print 中 .print-toolbar 仍整体隐藏，打印输出零影响。 */
+    @media screen and (max-width: 767px) {
+        .print-toolbar {
+            flex-wrap: wrap;
+            align-items: stretch;
+            gap: 10px;
+            padding: calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+        }
+        .print-toolbar-main,
+        .print-toolbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .print-toolbar .tb-btn {
+            min-height: 44px;
+            padding: 10px 14px;
+            font-size: 16px;
+            line-height: 1.3;
+            white-space: normal;
+        }
+        .print-toolbar-actions .tb-btn {
+            flex: 1 1 auto;
+            justify-content: center;
+            text-align: center;
+        }
+        .print-toolbar .tb-title {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
 
     /* 双栏信息块 */
     .dual-meta { display: flex; gap: 14px; font-size: 10.5px; margin: 8px 0; }

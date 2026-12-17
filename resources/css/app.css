@@ -14,7 +14,7 @@
     --font-sans: 'Inter', ui-sans-serif, system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC',
         sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
 
-    /* U-Plating 品牌蓝 */
+    /* 品牌蓝（客户可覆盖 APP_DISPLAY_NAME，配色为通用中性主色） */
     --color-brand-50: #eff5ff;
     --color-brand-100: #dbe7fe;
     --color-brand-200: #bfd3fe;
@@ -187,5 +187,56 @@
     }
     .magnetic:hover {
         transform: translateY(-1px) scale(1.01);
+    }
+
+    /* v4.0.0 手机专属布局：底部 Tab 触控区与当前页指示 */
+    .mobile-tab {
+        min-height: 56px;
+    }
+
+    .mobile-tab-active {
+        position: relative;
+    }
+
+    .mobile-tab-active::after {
+        content: '';
+        position: absolute;
+        inset-inline: 25%;
+        bottom: 0;
+        height: 3px;
+        border-radius: 9999px;
+        background: var(--color-brand-600);
+    }
+}
+
+/* ===== v4.0.0 手机专属页面：日期输入防错行 + 固定操作栏避让 Tab =====
+   放在所有 @layer 之外（unlayered），优先级高于 Tailwind utilities，
+   才能压住 w-auto / text-sm 等工具类；只作用于 ≤767px，桌面零影响。 */
+@media (max-width: 767px) {
+    input[type='date'],
+    input[type='month'] {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .mobile-shell .mobile-action-bar {
+        bottom: calc(4.75rem + env(safe-area-inset-bottom));
+        z-index: 45;
+        padding-bottom: 0.75rem;
+    }
+
+    .mobile-shell .mobile-main {
+        padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+    }
+
+    /* 手机开单页已有专属大卡入口，隐藏组件内桌面版标题与类型卡，避免重复 */
+    .mobile-documents .mb-6,
+    .mobile-documents .mb-8.grid {
+        display: none;
     }
 }

@@ -38,7 +38,7 @@ class BackupTokenSettingTest extends TestCase
         // 令牌配置已迁入备份管理页，Backups::mount 有 is_admin 门禁，需显式管理员身份
         $this->actingAs(User::factory()->create(['is_admin' => true]));
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_token_test_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_token_test_' . uniqid();
         mkdir($this->tmpDir, 0755, true);
         $this->tokenFile = $this->tmpDir . '/backup-github-token.enc';
 

@@ -44,7 +44,7 @@ class BackupDatabase extends Command
             $this->line($remote === 'skipped'
                 ? 'GitHub 云端（数据库）：skipped（未配置 BACKUP_GITHUB_TOKEN）'
                 : 'GitHub 云端（数据库）：' . $remote . ' → backups/'
-                    . (string) config('backup.path_prefix', 'uplating') . '/');
+                    . (string) config('backup.path_prefix', 'docflow') . '/');
 
             $fullRemote = (string) ($result['full_remote'] ?? 'skipped');
             $this->line(! $withFull
@@ -52,7 +52,7 @@ class BackupDatabase extends Command
                 : ($fullRemote === 'skipped'
                     ? 'GitHub 云端（全量包）：skipped（未配置 BACKUP_GITHUB_TOKEN）'
                     : 'GitHub 云端（全量包）：' . $fullRemote . ' → backups/'
-                        . (string) config('backup.path_prefix', 'uplating') . '/full/'));
+                        . (string) config('backup.path_prefix', 'docflow') . '/full/'));
 
             if ($withFull) {
                 if ($remote !== 'skipped' && $fullRemote !== 'skipped') {

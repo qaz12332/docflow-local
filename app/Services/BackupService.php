@@ -29,6 +29,14 @@ class BackupService
     /** 在线令牌加密文件名（位于 storage/app，即容器挂载卷内，重建不丢）。 */
     public const TOKEN_FILE = 'backup-github-token.enc';
 
+    /**
+     * 历史备份目录前缀：仅用于读取/定位旧包，绝不作为新包推送默认路径。
+     *
+     * v5.0.0 白牌化把默认前缀改为 docflow，但现场历史包仍在旧前缀目录下，
+     * 现场 .env 显式配置 BACKUP_PATH_PREFIX 为旧值时行为完全不变。
+     */
+    public const LEGACY_PATH_PREFIX = 'uplating';
+
     /** 最近一次 run() 的部分结果：失败时供命令层区分「本地已成功、云端失败」。 */
     private array $lastResult = [];
 
@@ -48,6 +56,33 @@ class BackupService
         return is_string($configured) && $configured !== ''
             ? $configured
             : storage_path('app/' . self::TOKEN_FILE);
+    }
+
+    /**
+     * 远端读取候选前缀（v5.0.0 旧包兼容）。
+     *
+     * 返回顺序：当前配置前缀优先，若与历史前缀不同则附带历史前缀。
+     * 这是一个候选路径工具方法，供运维/未来只读入口定位旧包使用；
+     * **当前还原链路是「人工下载远端包 → 从本地上传还原」，不调用本方法**。
+     * 现场旧包可用性由 .env 的 BACKUP_PATH_PREFIX 保持历史值来保证，
+     * 本方法不构成还原链路覆盖。新包推送与云端清理永远只使用当前前缀，
+     * 因此既不会改变现场备份目录，也不会误删历史包。
+     *
+     * @return list<string>
+     */
+    public function remoteReadPrefixes(): array
+    {
+        $current = (string) config('backup.path_prefix', 'docflow');
+        $prefixes = [$current];
+
+        if ($current !== self::LEGACY_PATH_PREFIX) {
+            $prefixes[] = self::LEGACY_PATH_PREFIX;
+        }
+
+        return array_values(array_unique(array_filter(
+            $prefixes,
+            static fn (string $prefix): bool => $prefix !== ''
+        )));
     }
 
     /**
@@ -211,14 +246,14 @@ class BackupService
                 $result['remote'] = 'skipped';
                 $result['full_remote'] = 'skipped';
             } else {
-                // 旧包仍推 backups/uplating/（保持旧脚本/旧客户端兼容）
+                // 旧包仍推当前配置前缀目录（保持旧脚本/旧客户端兼容）
                 $pushed = $this->pushToGitHub($gz);
                 $result['remote'] = $pushed['status'] ?? 'ok';
                 $result['pruned_remote'] = $this->pruneRemote((int) config('backup.keep_remote', 30));
                 $result['warnings'] = $this->pruneWarnings;
                 $this->lastResult = $result;
 
-                // 全量包（含 .sha256）推独立子目录 backups/uplating/full/
+                // 全量包（含 .sha256）推当前配置前缀下的独立 full/ 子目录
                 // 轻量模式跳过整段：数据库云端推送 / 清理已在上方照常执行。
                 if ($withFull) {
                     $fullTar = $this->fullDir() . '/' . $full['full'];
@@ -516,9 +551,9 @@ class BackupService
         }
 
         $owner = $cfg['owner'] ?? 'qaz12332';
-        $repo = $cfg['repo'] ?? 'uplating-backup';
+        $repo = $cfg['repo'] ?? 'docflow-backup';
         $branch = $cfg['branch'] ?? 'main';
-        $prefix = (string) config('backup.path_prefix', 'uplating');
+        $prefix = (string) config('backup.path_prefix', 'docflow');
 
         $fileName = basename($path);
         $dirPath = 'backups/' . $prefix . ($subdir !== '' ? '/' . trim($subdir, '/') : '');
@@ -746,8 +781,8 @@ class BackupService
             }
 
             $owner = $cfg['owner'] ?? 'qaz12332';
-            $repo = $cfg['repo'] ?? 'uplating-backup';
-            $prefix = (string) config('backup.path_prefix', 'uplating');
+            $repo = $cfg['repo'] ?? 'docflow-backup';
+            $prefix = (string) config('backup.path_prefix', 'docflow');
             $dirPath = 'backups/' . $prefix . ($subdir !== '' ? '/' . trim($subdir, '/') : '');
 
             $list = $this->githubRequest('GET', "https://api.github.com/repos/{$owner}/{$repo}/contents/{$dirPath}");

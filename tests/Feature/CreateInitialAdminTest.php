@@ -25,7 +25,7 @@ class CreateInitialAdminTest extends TestCase
     /** 命令内部解析初始管理员邮箱的方式，测试保持一致以免默认值漂移导致误判。 */
     private function adminEmail(): string
     {
-        return env('ADMIN_EMAIL', 'admin@u-plating.local');
+        return env('ADMIN_EMAIL', 'admin@docflow.local');
     }
 
     /**
@@ -43,7 +43,7 @@ class CreateInitialAdminTest extends TestCase
         $this->assertStringContainsString('初始管理员已创建', $output, '应输出初始管理员已创建的提示');
 
         $admin = User::query()->where('is_admin', true)->sole();
-        $this->assertSame($this->adminEmail(), $admin->email, '初始管理员邮箱应取自 ADMIN_EMAIL（默认 admin@u-plating.local）');
+        $this->assertSame($this->adminEmail(), $admin->email, '初始管理员邮箱应取自 ADMIN_EMAIL（默认 admin@docflow.local）');
         $this->assertTrue((bool) $admin->must_change_password, '初始管理员必须被强制首登改密');
         $this->assertTrue((bool) $admin->is_active, '初始管理员应为启用状态，否则无法登录');
     }

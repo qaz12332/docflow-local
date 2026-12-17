@@ -32,8 +32,8 @@ class CreateInitialAdmin extends Command
             return self::SUCCESS;
         }
 
-        $email = env('ADMIN_EMAIL', 'admin@u-plating.local');
-        $pwd = env('ADMIN_PASSWORD', 'UPlating@2026');
+        $email = env('ADMIN_EMAIL', 'admin@docflow.local');
+        $pwd = env('ADMIN_PASSWORD', 'ChangeMe@2026');
 
         try {
             // password 走 User::casts() 的 'password' => 'hashed' 自动加密（S7）

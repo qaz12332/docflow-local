@@ -1,9 +1,9 @@
 <div class="glass rounded-2xl p-6 shadow-xl sm:p-8">
     <div class="mb-8 text-center">
         <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
-            <span class="text-2xl font-black text-white">U</span>
+            <span class="text-2xl font-black text-white">D</span>
         </div>
-        <h1 class="text-xl font-bold text-slate-900 dark:text-white">优镀文件管理系统</h1>
+        <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ \App\Support\CompanyBrand::appName() }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">请登录后继续使用</p>
     </div>
 

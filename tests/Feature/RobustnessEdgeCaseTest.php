@@ -501,10 +501,10 @@ class RobustnessEdgeCaseTest extends TestCase
     {
         Livewire::test(Settings::class)
             ->assertOk()
-            ->set('company_name', '东莞优镀表面技术有限公司')
+            ->set('company_name', '示例制造有限公司')
             ->call('save');
 
-        $this->assertDatabaseHas('company_settings', ['company_name' => '东莞优镀表面技术有限公司']);
+        $this->assertDatabaseHas('company_settings', ['company_name' => '示例制造有限公司']);
     }
 
     /** E8：财务报表——反向区间 / 空区间 / 非法月份 / 切换模式。 */

@@ -45,7 +45,7 @@
 
                 <div>
                     <label class="field-label">品牌名</label>
-                    <input wire:model="brand_name" type="text" placeholder="U-Plating"
+                    <input wire:model="brand_name" type="text" placeholder="选填，如公司英文简称"
                            class="field-input dark:bg-slate-900 dark:text-white">
                 </div>
 

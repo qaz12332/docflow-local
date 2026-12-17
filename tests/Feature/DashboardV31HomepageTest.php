@@ -22,13 +22,13 @@ class DashboardV31HomepageTest extends TestCase
 
     public function test_欢迎横幅含渐变品牌色公司名日期与版本(): void
     {
-        $this->company(['company_name' => '优镀表面处理有限公司']);
+        $this->company(['company_name' => '示例表面处理有限公司']);
 
         $html = $this->get(route('dashboard'))->assertOk()->getContent();
 
         foreach ([
             'id="welcome-banner"', 'bg-gradient-to-br', 'from-brand-600', 'via-brand-700', 'to-brand-900',
-            '欢迎使用 优镀表面处理有限公司', now()->format('Y-m-d'), 'v' . config('version.app'),
+            '欢迎使用 示例表面处理有限公司', now()->format('Y-m-d'), 'v' . config('version.app'),
         ] as $needle) {
             $this->assertStringContainsString($needle, $html, "横幅应包含：{$needle}");
         }
@@ -37,7 +37,7 @@ class DashboardV31HomepageTest extends TestCase
     public function test_公司配置了logo时横幅渲染storage图片(): void
     {
         $this->company([
-            'company_name' => '优镀表面处理有限公司',
+            'company_name' => '示例表面处理有限公司',
             'logo_path' => 'brand/dashboard-logo.png',
         ]);
 
@@ -121,7 +121,7 @@ class DashboardV31HomepageTest extends TestCase
     {
         $html = $this->get(route('dashboard'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('欢迎使用 优镀文件管理系统', $html);
+        $this->assertStringContainsString('欢迎使用 请到系统设置填写公司名称', $html);
         $this->assertStringContainsString('今天没有需要催款的客户', $html);
         $this->assertStringContainsString('库存充足，暂无缺货或偏低项目。', $html);
         $this->assertStringContainsString('暂无销售收入数据（结款后自动统计）', $html);
@@ -135,7 +135,7 @@ class DashboardV31HomepageTest extends TestCase
     {
         DB::table('company_settings')->insert(array_merge([
             'id' => 1,
-            'company_name' => '优镀表面处理有限公司',
+            'company_name' => '示例表面处理有限公司',
             'logo_path' => null,
             'created_at' => now(),
             'updated_at' => now(),

@@ -45,7 +45,7 @@ class BackupTest extends TestCase
     {
         parent::setUp();
 
-        $this->tmpDir = sys_get_temp_dir() . '/uplating_backup_test_' . uniqid();
+        $this->tmpDir = sys_get_temp_dir() . '/docflow_backup_test_' . uniqid();
         mkdir($this->tmpDir, 0755, true);
         config(['backup.dir' => $this->tmpDir]);
         config(['backup.keep_local' => 20]);
@@ -497,7 +497,7 @@ class BackupTest extends TestCase
         $path = $fullDir . '/' . $name;
         file_put_contents($path, 'dummy-package');
 
-        $stage = sys_get_temp_dir() . '/uplating_restore_stage_mock';
+        $stage = sys_get_temp_dir() . '/docflow_restore_stage_mock';
         $restore = \Mockery::mock(RestoreService::class);
         $restore->shouldReceive('verify')->once()->with($path)->andReturn(['stage' => $stage]);
         $restore->shouldReceive('cleanup')->once()->with($stage);

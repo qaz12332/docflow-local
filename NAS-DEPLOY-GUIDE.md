@@ -1,4 +1,4 @@
-# 优镀文件管理系统 · NAS 部署指南（GUI 点击版）
+# 文件管理系统 · NAS 部署指南（GUI 点击版）
 
 > 适用：绿联 UGOS（DX4600 等）、群晖 DSM、威联通 QTS 等带 Docker 图形界面的 NAS。  
 > 全程鼠标点击，**不需要敲命令行**。命令只作为"可选进阶"附注。  
@@ -29,7 +29,7 @@
 1. 打开 <https://dash.cloudflare.com> 注册/登录。
 2. 左侧菜单点 **Zero Trust** → 首次进入会让你选套餐，选 **Free** 即可。
 3. 左侧菜单 **Networks → Tunnels** → 点蓝色按钮 **Create a tunnel**。
-4. 选 **Cloudflared** → 给隧道起名（比如 `uplating-nas`）→ **Save tunnel**。
+4. 选 **Cloudflared** → 给隧道起名（比如 `docflow-nas`）→ **Save tunnel**。
 5. 在 "Install and run a connector" 页面，找到一大串 `eyJhIjoi...` 开头的 **Token**（很长，别点复制错），**复制保存**（下一步填进 .env）。
 6. 切到 **Public Hostname** 标签页 → **Add a public hostname**：
    - Subdomain：填 `docflow`（或你喜欢的名字）
@@ -67,13 +67,13 @@
 
 1. 打开 <https://github.com> 注册/登录。
 2. 右上角 **+** → **New repository**：
-   - Repository name：填 `uplating-backup`
+   - Repository name：填 `docflow-backup`
    - 选 **Private**（私有，必须）
    - 不要勾选任何初始化选项 → **Create repository**。
 3. 申请令牌：右上角头像 → **Settings** → 左侧最底部 **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**：
-   - Token name：随便填（如 `uplating-backup-write`）
+   - Token name：随便填（如 `docflow-backup-write`）
    - Expiration：选 90 天或更长
-   - **Repository access**：选 **Only select repositories** → 勾选刚才的 `uplating-backup`
+   - **Repository access**：选 **Only select repositories** → 勾选刚才的 `docflow-backup`
    - **Permissions → Repository permissions**：找到 **Contents** → 下拉改成 **Read and write**
    - 其余保持默认 → 拉到最下面 **Generate token**
    - **立即复制**生成的 `github_pat_...` 开头的令牌（只显示一次，关掉就没了）。
@@ -96,8 +96,8 @@
 ### 3.1 在 NAS 上建文件夹、放文件
 
 1. 打开 NAS 的 **文件管理** 应用（绿联叫"文件"或"文件管理"）。
-2. 在左侧找到你的**共享文件夹**（比如 `docker` 或 `共享`），进入后在空白处右键 → **新建文件夹**，命名为 **`uplating`**。
-3. 进入 `uplating` 文件夹 → 点右上角 **上传** 按钮（或把电脑上的文件拖进窗口）。
+2. 在左侧找到你的**共享文件夹**（比如 `docker` 或 `共享`），进入后在空白处右键 → **新建文件夹**，命名为 **`docflow`**。
+3. 进入 `docflow` 文件夹 → 点右上角 **上传** 按钮（或把电脑上的文件拖进窗口）。
 4. 需要放进去两个文件（怎么生成见 3.2）：
    - `docker-compose.yml`
    - `.env`
@@ -107,10 +107,10 @@
 **办法一：电脑上做好再上传（推荐）**
 1. 在电脑上打开记事本（Windows）/ 文本编辑（Mac），把本指南「附录 A」的内容**全选复制**粘贴进去，文件名保存为 `docker-compose.yml`（注意：不是 `docker-compose.yml.txt`）。
 2. 再新建一个记事本，把「附录 B」内容全选复制粘贴，按下面 3.3 的说明改 2~3 处，保存为 `.env`（同样别带 .txt 后缀）。
-3. 把这两个文件通过 **上传** 拖进 NAS 的 `uplating` 文件夹。
+3. 把这两个文件通过 **上传** 拖进 NAS 的 `docflow` 文件夹。
 
 **办法二：NAS 文件管理器里直接新建（绿联支持）**
-1. 在 `uplating` 文件夹里点 **新建文件** → 名字填 `docker-compose.yml` → 把「附录 A」内容粘贴进去保存。
+1. 在 `docflow` 文件夹里点 **新建文件** → 名字填 `docker-compose.yml` → 把「附录 A」内容粘贴进去保存。
 2. 同样新建 `.env` → 粘贴「附录 B」内容 → 按 3.3 修改 → 保存。
 
 ### 3.3 在 .env 里改这 2~3 处（其余别动）
@@ -131,7 +131,7 @@
 1. 打开 GitHub Releases：<https://github.com/qaz12332/docflow-local/releases> → 找到「系统镜像（NAS 离线导入）」这个 Release，下载两个文件：
    - `docflow-image.tar.gz`（系统本体镜像）
    - `cloudflared-image.tar.gz`（出网隧道镜像）
-2. 把这两个文件上传到 NAS（任意目录，比如 `uplating/` 文件夹里）。
+2. 把这两个文件上传到 NAS（任意目录，比如 `docflow/` 文件夹里）。
 3. 打开 NAS 的 **Docker → 镜像**，点 **导入 / 加载 / Load**（不同品牌叫法不同）：
    - 选 `docflow-image.tar.gz` → 导入（导入后镜像名显示为 `ghcr.io/qaz12332/docflow-local:latest`）
    - 再选 `cloudflared-image.tar.gz` → 导入（导入后镜像名显示为 `cloudflare/cloudflared:latest`）
@@ -156,8 +156,8 @@
 1. 打开 NAS 的 **Docker** 应用（绿联 UGOS 桌面上的 Docker/容器 图标）。
 2. 看左侧菜单，点 **项目（Projects）**。
 3. 点右上角 **创建项目 / 新建项目（Create project）**。
-4. 填项目名：`uplating`（随便起，能认出来就行）。
-5. **项目来源**：选 **文件夹路径 / 从文件夹创建**（不要选手动粘贴内容那个选项）→ 点 **选择文件夹** → 找到刚才的 `uplating` 文件夹 → 确认。系统会自动读到里面的 `docker-compose.yml` 和 `.env`。
+4. 填项目名：`docflow`（随便起，能认出来就行）。
+5. **项目来源**：选 **文件夹路径 / 从文件夹创建**（不要选手动粘贴内容那个选项）→ 点 **选择文件夹** → 找到刚才的 `docflow` 文件夹 → 确认。系统会自动读到里面的 `docker-compose.yml` 和 `.env`。
 6. 点 **创建 / 确定 / 应用**，开始部署。
 7. 等待 1~2 分钟（离线导入则直接用本地镜像，首次启动自动初始化：建数据库 → 跑迁移 → 建初始管理员）。在「容器」列表里应看到 3 个容器状态为**运行中**：
    - `uplating-app`（网站本体）
@@ -167,6 +167,10 @@
 > ⚠️ 如果状态是"退出/失败"，不要慌，先看「9. 常见问题」或 `docs/排障手册.md`；最常见的两个原因是：① `.env` 没和 `docker-compose.yml` 放同一个文件夹；② 端口 8080 被占用（改 `.env` 里 `APP_PORT=8080` 为 8081 再重建）。
 
 > 三个容器：`uplating-app`（网站本体，端口 8080）、`uplating-scheduler`（每天 03:00 自动备份）、`uplating-tunnel`（出网隧道）。宿主 **8080:80** 保留——隧道万一挂了，内网还能用 `http://NAS的IP:8080` 直连。
+>
+> ℹ️ 这三个容器名是**仓库 compose 文件里沿用的历史部署标识**，与本系统品牌无关，也不影响使用。新客户如需改名，只需同步修改 `docker-compose.yml` 的 `container_name`；已有现场请勿改动，以免中断备份脚本与运维链路。
+>
+> ℹ️ 备份包里的 `config-snapshot.json` 只记录容器名供还原时人工核对，不会自动改写 compose。已有现场如需让快照与实际容器一致，请在 `.env` 中设置 `DEPLOY_CONTAINER_APP` 与 `DEPLOY_CONTAINER_SCHEDULER` 为实际容器名（不设置时仅显示通用默认名，不影响运行与还原）。
 
 ---
 
@@ -176,8 +180,8 @@
 2. 看到登录页，用**默认管理员**登录：
    | 项  | 值                       |
    | -- | ----------------------- |
-   | 邮箱 | `admin@u-plating.local` |
-   | 密码 | `UPlating@2026`         |
+   | 邮箱 | `admin@docflow.local` |
+   | 密码 | 你在 `.env` 的 `ADMIN_PASSWORD` 中设置的初始密码 |
    > ⚠️ 这是首次启动自动创建的初始管理员，**登录后会被强制修改密码**，请马上改掉，不要再用默认密码。
 3. 按提示设置新密码（至少 8 位，含字母和数字）→ 自动进入系统首页。
 
@@ -197,15 +201,17 @@
 1. 左侧 **系统管理 → 备份管理**。
 2. 点 **⚡ 立即备份**，等几秒出现"备份完成"。
 3. 页面显示"最近成功"时间；本地备份文件在容器内 `storage/backups/`。
-4. 打开 GitHub 的 `uplating-backup` 仓库 → 应能看到 `backups/uplating/backup_xxx.sqlite.gz` 文件（若 `BACKUP_GITHUB_TOKEN` 留空则只做本地备份，属正常）。
+4. 打开 GitHub 的 `docflow-backup` 仓库 → 应能看到 `backups/docflow/backup_xxx.sqlite.gz` 文件（若 `BACKUP_GITHUB_TOKEN` 留空则只做本地备份，属正常）。
 
 > 之后每天凌晨 03:00 自动备份，本地保留 20 份、云端保留 30 份，自动清理最旧的。
+>
+> ℹ️ **首次登录后请先到「系统设置」填写公司名称并上传 LOGO**，商务文件表头会自动使用这些信息。旧版本现场若 `.env` 已配置历史目录前缀，会继续沿用原有备份路径；历史备份包下载后可直接用「备份管理 → 还原」恢复，无需任何迁移。
 
 ---
 
 ## 7. 更新 / 升级到新版本
 
-1. 在 NAS 的 Docker → 项目里选中 `uplating` → 点 **停止**。
+1. 在 NAS 的 Docker → 项目里选中 `docflow` → 点 **停止**。
 2. 点 **编辑 / 重新构建**（或重新拉取镜像）→ **部署**。
 3. 数据在命名卷里，重建不丢。
 
@@ -310,8 +316,8 @@ APP_KEY=
 
 # ── 初始管理员（首次启动自动创建；登录后强制改密）──
 ADMIN_NAME=管理员
-ADMIN_EMAIL=admin@u-plating.local
-ADMIN_PASSWORD=UPlating@2026
+ADMIN_EMAIL=admin@docflow.local
+ADMIN_PASSWORD=请自行设置初始密码
 
 # ── SQLite（单文件挂载 + DELETE 模式）──
 # DELETE 避免 app/scheduler 两容器各自持有独立 WAL 导致数据视图不一致
@@ -330,9 +336,9 @@ CF_TUNNEL_TOKEN=
 # ── GitHub 备份保险箱 ──
 BACKUP_GITHUB_TOKEN=github_pat_改成你的令牌
 BACKUP_GITHUB_OWNER=qaz12332
-BACKUP_GITHUB_REPO=uplating-backup
+BACKUP_GITHUB_REPO=docflow-backup
 BACKUP_GITHUB_BRANCH=main
-BACKUP_PATH_PREFIX=uplating
+BACKUP_PATH_PREFIX=docflow
 BACKUP_KEEP_LOCAL=20
 BACKUP_KEEP_REMOTE=30
 BACKUP_DAILY_AT=03:00

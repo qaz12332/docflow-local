@@ -24,7 +24,7 @@ return [
 
     'keep_remote' => (int) env('BACKUP_KEEP_REMOTE', 30),
 
-    'path_prefix' => env('BACKUP_PATH_PREFIX', 'uplating'),
+    'path_prefix' => env('BACKUP_PATH_PREFIX', 'docflow'),
 
     'daily_at' => env('BACKUP_DAILY_AT', '03:00'),
 

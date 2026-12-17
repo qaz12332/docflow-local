@@ -32,7 +32,7 @@ class AuthTest extends TestCase
     {
         Auth::logout();
 
-        $this->get('/login')->assertOk()->assertSee('优镀文件管理系统');
+        $this->get('/login')->assertOk()->assertSee('文档管理系统');
     }
 
     public function test_已登录访问登录页会跳转首页(): void
@@ -217,7 +217,7 @@ class AuthTest extends TestCase
         $this->assertSame(1, User::count());
 
         $admin = User::first();
-        $this->assertSame('admin@u-plating.local', $admin->email);
+        $this->assertSame('admin@docflow.local', $admin->email);
         $this->assertTrue($admin->is_admin);
         $this->assertTrue($admin->is_active);
         $this->assertTrue($admin->must_change_password);
@@ -251,7 +251,7 @@ class AuthTest extends TestCase
 
         $admin = User::query()->where('is_admin', true)->first();
         $this->assertNotNull($admin);
-        $this->assertSame('admin@u-plating.local', $admin->email);
+        $this->assertSame('admin@docflow.local', $admin->email);
         $this->assertTrue($admin->is_active);
         $this->assertTrue($admin->must_change_password);
         $this->assertNotSame('staff@example.com', $admin->email);
