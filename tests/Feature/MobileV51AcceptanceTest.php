@@ -77,7 +77,8 @@ class MobileV51AcceptanceTest extends TestCase
             $this->assertStringContainsString('md:table-row-group', $source, $view);
             $this->assertStringContainsString('md:table-row', $source, $view);
             $this->assertStringContainsString('md:table-cell', $source, $view);
-            $this->assertStringContainsString('mobile-field-label md:hidden', $source, $view);
+            $this->assertStringContainsString('flex flex-wrap items-center', $source, $view . ' 应为紧凑单行布局');
+            $this->assertStringContainsString('md:hidden', $source, $view . ' 手机端应有专属信息行');
             $this->assertStringContainsString($desktopWidth, $source, $view);
             $this->assertStringContainsString('overflow-x-auto', $source, $view);
             $this->assertDoesNotMatchRegularExpression(
@@ -103,7 +104,14 @@ class MobileV51AcceptanceTest extends TestCase
         foreach ($mobileRoutes as $routeName) {
             $html = (string) $this->get(route($routeName))->assertOk()->getContent();
             $this->assertStringContainsString('mobile-shell', $html);
-            $this->assertStringContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
+            if ($routeName === 'mobile.ledger') {
+                // v5.2.0：记账页支出明细与进出存表改为手机端默认收起，首屏不再渲染表格；
+                // 表格双形态本身仍由 test_手机列表源码为卡片式且无强制横滑宽度 的源码断言守住。
+                $this->assertStringContainsString('id="section-stock"', $html);
+                $this->assertStringNotContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
+            } else {
+                $this->assertStringContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
+            }
             $this->assertStringContainsString('grid-cols-5', $html);
             $this->assertDoesNotMatchRegularExpression(
                 self::MOBILE_HORIZONTAL_SCROLL_PATTERN,

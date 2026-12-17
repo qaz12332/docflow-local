@@ -199,6 +199,22 @@ class ProductShow extends Component
         session()->flash('notify_file', '适用产品已更新');
     }
 
+    /**
+     * 从详情页删除产品（手机列表移除了操作列，删除入口收敛到这里）。
+     * 复用与 Products::delete 相同的埋点口径，删除后回产品库。
+     */
+    public function deleteProduct(): \Illuminate\Http\RedirectResponse
+    {
+        $product = Product::findOrFail($this->productId);
+        $name = $product->name;
+        $product->delete();
+
+        ActivityLogger::deleted('product', $product->id, $name);
+        session()->flash('notify', '已删除产品');
+
+        return redirect()->route('products.index');
+    }
+
     public function render(): View
     {
         $product = Product::findOrFail($this->productId);

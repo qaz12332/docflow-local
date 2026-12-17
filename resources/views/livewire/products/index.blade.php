@@ -70,23 +70,24 @@
                             </th>
                         </tr>
                         @foreach ($group as $p)
-                            <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                                <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">编号</span>{{ $p->code ?? '—' }}</td>
-                                <td class="col-span-2 block min-w-0 max-w-[240px] px-1 py-1 font-semibold text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100">
-                                    <span class="mobile-field-label md:hidden">名称</span>
+                            <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                                <td class="order-3 w-full min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-4 md:py-3 md:text-sm dark:text-slate-400">
+                                    <span class="md:hidden"><span class="font-mono">{{ $p->code ?? '—' }}</span>@if(filled($p->spec)) · <span title="{{ $p->spec }}">{{ \Illuminate\Support\Str::limit($p->spec, 24) }}</span>@endif</span>
+                                    <span class="hidden md:inline">{{ $p->code ?? '—' }}</span>
+                                </td>
+                                <td class="order-1 min-w-0 flex-1 px-0 py-0 font-medium text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100">
                                     <a href="{{ route('products.show', $p->id) }}" class="block truncate hover:text-brand-600 dark:hover:text-brand-400" title="{{ $p->name }}">{{ $p->name }}</a>
                                 </td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">分类</span>{{ $p->category ?? '—' }}</td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">系列</span><span class="long-name-cell" title="{{ $p->series ?? '—' }}">{{ $p->series ?? '—' }}</span></td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">规格</span><span class="long-name-cell" title="{{ $p->spec ?? '—' }}">{{ $p->spec ?? '—' }}</span></td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">单位</span>{{ $p->unit ?? '—' }}</td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">售价</span>{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">成本</span>{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
-                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">供应商</span><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->series ?? '—' }}">{{ $p->series ?? '—' }}</span></td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->spec ?? '—' }}">{{ $p->spec ?? '—' }}</span></td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
+                                <td class="order-2 shrink-0 px-0 py-0 text-right font-semibold text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
+                                <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
                                 {{-- v2.3.0：资料列改为纯类型小标签——文件名只进 title 不占视觉空间；点击标签预览（可预览时），旁挂极小下载图标 --}}
-                                <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
-                                    <span class="mobile-field-label md:hidden">资料</span>
-                                    <div class="flex flex-wrap items-center gap-1">
+                                <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3">
+                                    <div class="flex flex-wrap items-center gap-1 justify-end">
                                         @forelse ($p->files as $file)
                                             <span class="inline-flex shrink-0 items-center gap-0.5">
                                                 @if ($file->isPreviewable())
@@ -99,19 +100,19 @@
                                                 @endif
                                                 <a href="{{ $file->url() }}" download="{{ $file->file_name }}"
                                                    title="下载 {{ $file->file_name }}" aria-label="下载 {{ $file->file_name }}"
-                                                   class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-700 dark:hover:text-brand-400 min-h-11 min-w-11 md:min-h-0 md:min-w-0">
-                                                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" class="h-3 w-3"
+                                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 md:h-auto md:w-auto dark:hover:bg-slate-700 dark:hover:text-brand-400">
+                                                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 md:h-3 md:w-3"
                                                          stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                                         <path d="M8 2v7m0 0 2.5-2.5M8 9 5.5 6.5M2.5 12.5h11"/>
                                                     </svg>
                                                 </a>
                                             </span>
                                         @empty
-                                            <span class="text-slate-400">—</span>
+                                            <span class="hidden md:inline text-slate-400">—</span>
                                         @endforelse
                                     </div>
                                 </td>
-                                <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
+                                <td class="hidden md:table-cell md:px-4 md:py-3">
                                     <div class="flex justify-end gap-3">
                                         <a href="{{ route('products.edit', $p->id) }}" class="inline-flex min-h-11 items-center px-1 text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
                                         <button wire:click="delete({{ $p->id }})" wire:confirm="确定删除该产品？"

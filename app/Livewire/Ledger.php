@@ -58,6 +58,10 @@ class Ledger extends Component
     public string $selectedQuickItem = 'rent';
     public bool $expAmountOverridden = false;
 
+    // v5.2.0 手机页渐进披露：默认全展开保证桌面零影响，仅 mount() 在手机路由下收起。
+    public bool $expenseFormOpen = true;
+    public bool $stockSectionOpen = true;
+
     // v1.5.0 R1：快捷项目管理弹层（纯 UI 草稿状态，保存时才写 quick_expense_items 新表）。
     public bool $showQuickItemManager = false;
     public ?int $qiEditingId = null;
@@ -82,6 +86,12 @@ class Ledger extends Component
         $this->stockTo = now()->format('Y-m-d');
         // 首屏默认「房租 + 金额」：只组装表单默认值，不写库。
         $this->selectQuickItem('rent');
+
+        // v5.2.0：手机端首屏只留 CTA 与快捷项；桌面端沿用 v5.1.1 的全展开形态。
+        if (request()->routeIs('mobile.ledger')) {
+            $this->expenseFormOpen = false;
+            $this->stockSectionOpen = false;
+        }
     }
 
     /**
@@ -654,6 +664,9 @@ class Ledger extends Component
         if ($category !== PurchaseRecord::CATEGORY_RAW_MATERIAL) {
             $this->exp_qty = '1';
         }
+
+        // v5.2.0：点快捷项即展开表单并预填，不用再点主 CTA。
+        $this->expenseFormOpen = true;
     }
 
     /**
@@ -751,7 +764,7 @@ class Ledger extends Component
             }
             $rules['exp_qty'] = 'nullable|numeric|min:0';
             $rules['exp_unit'] = 'nullable|string|max:20';
-            $rules['exp_amount'] = 'required|numeric|min:0.0001';
+            $rules['exp_amount'] = 'required|numeric|min:0';
         }
 
         $data = $this->validate($rules);

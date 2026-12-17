@@ -20,6 +20,54 @@
         <span class="shrink-0 text-base text-slate-400">›</span>
     </a>
 
+    {{-- v5.2.0 库存速览：复用 Dashboard 已有的 analytics['inventory']（前 8 条样本），只在内存里 filter/count，零新查询 --}}
+    @php
+        $inv = $analytics['inventory'];
+        $outCount = $inv->filter(fn (array $i): bool => $i['level'] === 'out')->count();
+        $lowCount = $inv->filter(fn (array $i): bool => $i['level'] === 'low')->count();
+    @endphp
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <button type="button" wire:click="toggleStockCard" aria-expanded="{{ $stockCardOpen ? 'true' : 'false' }}"
+                class="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-3 text-left">
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="text-base font-semibold text-slate-900 dark:text-white">库存速览</span>
+                <span class="text-sm text-slate-500 dark:text-slate-400">
+                    缺货 <span class="font-semibold tabular-nums text-rose-600 dark:text-rose-400">{{ $outCount }}</span>
+                    · 低库存 <span class="font-semibold tabular-nums text-amber-600 dark:text-amber-400">{{ $lowCount }}</span>
+                </span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+                 class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 {{ $stockCardOpen ? 'rotate-180' : '' }}"><path d="m5 7.5 5 5 5-5"/></svg>
+        </button>
+
+        @if($stockCardOpen)
+            <div class="border-t border-slate-100 px-4 py-2 dark:border-slate-700">
+                @forelse($inv as $item)
+                    @php
+                        $levelClass = match ($item['level']) {
+                            'out' => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-800/40',
+                            'low' => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40',
+                            default => 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600',
+                        };
+                        $levelLabel = match ($item['level']) {
+                            'out' => '缺货',
+                            'low' => '偏低',
+                            default => '正常',
+                        };
+                    @endphp
+                    <div class="flex min-h-11 items-center gap-2 border-b border-slate-100 py-1.5 last:border-b-0 dark:border-slate-700">
+                        <span class="min-w-0 flex-1 truncate text-base text-slate-700 dark:text-slate-200" title="{{ $item['name'] }}">{{ $item['name'] }}</span>
+                        <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ number_format($item['qty'], 1) }}{{ $item['unit'] ? ' ' . $item['unit'] : '' }}</span>
+                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $levelClass }}">{{ $levelLabel }}</span>
+                    </div>
+                @empty
+                    <p class="py-3 text-sm text-slate-400">库存充足，暂无缺货或偏低项目。</p>
+                @endforelse
+                <a href="{{ route('mobile.ledger') }}#section-stock" class="flex min-h-11 items-center justify-end text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">查看全部 →</a>
+            </div>
+        @endif
+    </section>
+
     <section>
         <h2 class="mb-3 text-base font-semibold text-slate-900 dark:text-white">常用入口</h2>
         <div class="grid grid-cols-2 gap-3">

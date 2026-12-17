@@ -142,8 +142,8 @@ class MobileHighFrequencyTest extends TestCase
     public function test_长名称防护覆盖名称标题与文件名(): void
     {
         $views = [
-            'livewire/customers/index.blade.php' => ['$c->name', 'max-w-[200px]'],
-            'livewire/products/index.blade.php' => ['$p->name', 'max-w-[240px]'],
+            'livewire/customers/index.blade.php' => ['$c->name', 'truncate'],
+            'livewire/products/index.blade.php' => ['$p->name', 'truncate'],
             'livewire/documents/index.blade.php' => ['$doc->title', 'title='],
             'livewire/orders/index.blade.php' => ['$o->customer?->name', 'title='],
             'livewire/files/index.blade.php' => ['$file->file_name', 'truncate'],
@@ -175,8 +175,8 @@ class MobileHighFrequencyTest extends TestCase
 
     public function test_版本号已升级且页面可见(): void
     {
-        // 版本随每次发布递增：v5.1.0 为验收三问题修复，页面底部需同步可见。
-        $this->assertSame('5.1.0', config('version.app'));
-        $this->get(route('dashboard'))->assertOk()->assertSee('v5.1.0');
+        // 版本随每次发布递增：v5.2.0 为手机页体验改造，页面底部需同步可见。
+        $this->assertSame('5.2.0', config('version.app'));
+        $this->get(route('dashboard'))->assertOk()->assertSee('v5.2.0');
     }
 }

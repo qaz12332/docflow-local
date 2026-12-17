@@ -57,25 +57,15 @@
                 </thead>
                 <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse ($documents as $doc)
-                        <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                            <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">文件编号</span>{{ $doc->doc_no ?? '—' }}</td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">类型</span>{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
-                            <td class="col-span-2 block min-w-0 max-w-[280px] px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">标题</span><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
-                            <td class="block min-w-0 max-w-[200px] px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">
-                                <span class="mobile-field-label md:hidden">客户</span>
-                                <span class="block truncate" title="{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}">{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}</span>
-                            </td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-500 md:table-cell md:px-4 md:py-3 dark:text-slate-400"><span class="mobile-field-label md:hidden">日期</span>{{ $doc->issued_date ?? '—' }}</td>
-                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
-                                <div class="flex justify-end gap-3">
-                                    <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
-                                       class="inline-flex min-h-11 items-center text-brand-600 hover:text-brand-700 md:min-h-0 dark:text-brand-400">打印</a>
-                                    <a href="{{ route('documents.edit', $doc->id) }}"
-                                       class="inline-flex min-h-11 items-center text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
-                                    <button wire:click="delete({{ $doc->id }})" wire:confirm="确定删除该文件？"
-                                            class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
-                                </div>
-                            </td>
+                        <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="order-1 min-w-0 flex-1 px-0 py-0 font-medium text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="block truncate font-mono" title="{{ $doc->doc_no }}">{{ $doc->doc_no ?? '—' }}</span></td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="block truncate" title="{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}">{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}</span></td>
+                            <td class="hidden px-0 py-0 text-slate-500 md:table-cell md:px-4 md:py-3 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
+                            <td class="order-3 w-full px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-4 md:py-3 md:text-sm dark:text-slate-400"><span class="md:hidden">{{ $allTypes[$doc->type]['label'] ?? $doc->type }} · {{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }} · {{ $doc->issued_date ?? '—' }}</span></td>
+                            <td class="order-2 shrink-0 px-0 py-0 text-xs text-brand-600 md:order-none md:table-cell md:px-4 md:py-3 md:text-sm dark:text-brand-400">打印</td>
+                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3"><div class="flex justify-end gap-1"><a href="{{ route('documents.print', $doc->id) }}" target="_blank" aria-label="打印单据" class="inline-flex h-8 w-8 items-center justify-center text-brand-600 hover:text-brand-700 md:h-auto md:w-auto dark:text-brand-400"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7V3h8v4M6 14H4V8h12v6h-2M6 11h8v6H6v-6Z"/></svg></a><a href="{{ route('documents.edit', $doc->id) }}" aria-label="编辑单据" class="inline-flex h-8 w-8 items-center justify-center text-slate-500 hover:text-slate-700 md:h-auto md:w-auto dark:text-slate-400"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5 13.5 4l2.5 2.5L6.5 16H4v-2.5Z"/></svg></a><button wire:click="delete({{ $doc->id }})" wire:confirm="确定删除该文件？" aria-label="删除单据" class="inline-flex h-8 w-8 items-center justify-center text-rose-500 hover:text-rose-600 md:h-auto md:w-auto"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></div></td>
                         </tr>
                     @empty
                         <tr class="block md:table-row">

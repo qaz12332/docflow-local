@@ -12,10 +12,10 @@ class VersionNumberTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_版本号为5_1_0(): void
+    public function test_版本号为5_2_0(): void
     {
-        $this->assertSame('5.1.0', (string) config('version.app'));
-        $this->assertSame('2026-12-17', (string) config('version.released_at'));
+        $this->assertSame('5.2.0', (string) config('version.app'));
+        $this->assertSame('2026-12-18', (string) config('version.released_at'));
     }
 
     public function test_版本号格式正确且与变更记录一致(): void
@@ -24,9 +24,9 @@ class VersionNumberTest extends TestCase
         $releasedAt = (string) config('version.released_at');
 
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
-        $this->assertSame('5.1.0', $version);
+        $this->assertSame('5.2.0', $version);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $releasedAt);
-        $this->assertSame('2026-12-17', $releasedAt);
+        $this->assertSame('2026-12-18', $releasedAt);
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));
         $this->assertStringContainsString('- v' . $version . ' (' . $releasedAt . ')', $changelog);

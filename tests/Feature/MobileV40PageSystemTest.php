@@ -80,7 +80,7 @@ class MobileV40PageSystemTest extends TestCase
             $this->assertStringContainsString('env(safe-area-inset-' . $side . ')', $layout);
         }
 
-        // v5.1.0 R2：5 个底部 Tab：首页 / 记账 / 开单 / 产品 / 客户
+        // v5.1.1 R2：5 个底部 Tab：首页 / 记账 / 开单 / 产品 / 客户
         $this->assertSame(5, substr_count($layout, 'class="mobile-tab '));
         foreach (['mobile.home', 'mobile.ledger', 'mobile.documents', 'mobile.products', 'mobile.customers'] as $routeName) {
             $this->assertStringContainsString('route(\'' . $routeName . '\')', $layout);
@@ -200,7 +200,7 @@ class MobileV40PageSystemTest extends TestCase
 
     public function test_版本号已升级且手机首页可见(): void
     {
-        $this->assertSame('5.1.0', config('version.app'));
-        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.1.0');
+        $this->assertSame('5.2.0', config('version.app'));
+        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.2.0');
     }
 }

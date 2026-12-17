@@ -55,44 +55,20 @@
                 </thead>
                 <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse ($customers as $c)
-                        <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                            <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">编号</span>{{ $c->code ?? '—' }}</td>
-                            <td class="col-span-2 block min-w-0 max-w-[200px] px-1 py-1 text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100">
-                                <span class="mobile-field-label md:hidden">名称</span>
+                        <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $c->code ?? '—' }}</td>
+                            <td class="order-1 min-w-0 flex-1 px-0 py-0 text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100">
                                 <a href="{{ route('customers.show', $c->id) }}" class="block truncate font-semibold text-brand-700 hover:underline dark:text-brand-300" title="{{ $c->name }}">{{ $c->name }}</a>
                             </td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">联系人</span>{{ $c->contact_name ?? '—' }}</td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">电话</span>{{ $c->phone ?? '—' }}</td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">分类</span><span class="long-name-cell" title="{{ $c->category ?? '—' }}">{{ $c->category ?? '—' }}</span></td>
-                            <td class="block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
-                                <span class="mobile-field-label md:hidden">分级</span>
-                                @if($c->level)
-                                    <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $c->level }}</span>
-                                @else — @endif
-                            </td>
-                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">信用额度</span>{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
-                            <td class="block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">文档数</span>
-                                <a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a>
-                            </td>
-                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
-                                <span class="mobile-field-label md:hidden">最近单据</span>
-                                @if($c->latestDocument)
-                                    <a href="{{ route('documents.print', $c->latestDocument->id) }}" target="_blank"
-                                       class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 dark:text-slate-200">
-                                        <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $docTypes[$c->latestDocument->type]['label'] ?? $c->latestDocument->type }}</span>
-                                        <span class="font-mono text-xs">{{ $c->latestDocument->doc_no }}</span>
-                                    </a>
-                                @else
-                                    <span class="text-slate-300 dark:text-slate-600">—</span>
-                                @endif
-                            </td>
-                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
-                                <div class="flex justify-end gap-3">
-                                    <a href="{{ route('customers.edit', $c->id) }}" class="inline-flex min-h-11 items-center text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
-                                    <button wire:click="delete({{ $c->id }})" wire:confirm="确定删除该客户？"
-                                            class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
-                                </div>
-                            </td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
+                            <td class="order-2 shrink-0 px-0 py-0 text-xs text-slate-600 md:order-none md:table-cell md:px-4 md:py-3 md:text-sm dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $c->category ?? '—' }}">{{ $c->category ?? '—' }}</span></td>
+                            <td class="hidden px-0 py-0 md:table-cell md:px-4 md:py-3">@if($c->level)<span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $c->level }}</span>@else — @endif</td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
+                            <td class="hidden px-0 py-0 md:table-cell md:px-4 md:py-3"><a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a></td>
+                            <td class="hidden px-0 py-0 md:table-cell md:px-4 md:py-3">@if($c->latestDocument)<a href="{{ route('documents.print', $c->latestDocument->id) }}" target="_blank" class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 dark:text-slate-200"><span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $docTypes[$c->latestDocument->type]['label'] ?? $c->latestDocument->type }}</span><span class="font-mono text-xs">{{ $c->latestDocument->doc_no }}</span></a>@else<span class="text-slate-300">—</span>@endif</td>
+                            <td class="order-3 w-full px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-4 md:py-3 md:text-sm dark:text-slate-400"><span class="md:hidden">{{ $c->code ?? '—' }}@if($c->contact_name) · {{ $c->contact_name }}@endif@if($c->category) · {{ $c->category }}@endif</span><span class="hidden md:inline">编辑 / 删除</span></td>
+                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3"><div class="flex justify-end gap-1"><a href="{{ route('customers.edit', $c->id) }}" aria-label="编辑客户" class="inline-flex h-8 w-8 items-center justify-center text-slate-500 hover:text-slate-700 md:h-auto md:w-auto dark:text-slate-400"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5 13.5 4l2.5 2.5L6.5 16H4v-2.5Z"/></svg></a><button wire:click="delete({{ $c->id }})" wire:confirm="确定删除该客户？" aria-label="删除客户" class="inline-flex h-8 w-8 items-center justify-center text-rose-500 hover:text-rose-600 md:h-auto md:w-auto"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></div></td>
                         </tr>
                     @empty
                         <tr class="block md:table-row">

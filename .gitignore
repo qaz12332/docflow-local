@@ -56,3 +56,6 @@ Thumbs.db
 
 # 误操作产生的重定向垃圾文件（grep 命令引号写错导致）
 /purchase"
+
+# 设计与交付文档（本地协作产物，不进生产镜像）
+/deliverables/

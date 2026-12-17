@@ -9,10 +9,16 @@
                 @if($product->series)· {{ $product->series }} @endif
             </p>
         </div>
-        <a href="{{ route('products.edit', $product->id) }}"
-           class="magnetic inline-flex min-h-11 items-center rounded-xl border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
-            编辑产品
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('products.edit', $product->id) }}"
+               class="magnetic inline-flex min-h-11 items-center rounded-xl border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
+                编辑产品
+            </a>
+            <button type="button" wire:click="deleteProduct" wire:confirm="确定删除该产品？该操作不可恢复。"
+                    class="inline-flex min-h-11 items-center rounded-xl border border-rose-300 px-4 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-900/20">
+                删除产品
+            </button>
+        </div>
     </div>
 
     @if (session('notify_file'))

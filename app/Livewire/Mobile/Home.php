@@ -15,6 +15,15 @@ use Livewire\Attributes\Layout;
 #[Layout('layouts.mobile')]
 class Home extends Dashboard
 {
+    /** v5.2.0：手机首页「库存速览」折叠态；只控制展示，默认收起，不触碰任何查询口径。 */
+    public bool $stockCardOpen = false;
+
+    /** 翻转库存速览卡片展开态，无其他副作用。 */
+    public function toggleStockCard(): void
+    {
+        $this->stockCardOpen = !$this->stockCardOpen;
+    }
+
     /**
      * 复用桌面首页的数据计算，仅替换视图。
      *

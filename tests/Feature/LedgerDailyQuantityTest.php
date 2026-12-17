@@ -93,6 +93,33 @@ class LedgerDailyQuantityTest extends TestCase
         Livewire::test(Ledger::class)->assertSeeHtml(' — ');
     }
 
+    public function test_日常项目金额可记零元并在明细显示为零点零零(): void
+    {
+        $row = $this->submitDailyExpense('1', '个', '0');
+
+        $this->assertSame('0.00', (string) $row->total);
+        $this->assertSame('0.00', (string) $row->unit_price);
+        $this->assertSame(0, Inventory::count(), '零元日常项目仍不得联动库存');
+
+        Livewire::test(Ledger::class)
+            ->assertSeeHtml('日常采购')
+            ->assertSeeHtml('¥0.00');
+    }
+
+    public function test_日常项目金额为负数时被拦截且不写库(): void
+    {
+        foreach (['-1', '-0.01'] as $invalid) {
+            Livewire::test(Ledger::class)
+                ->call('selectQuickItem', 'rent')
+                ->set('exp_product', '负金额日常')
+                ->set('exp_amount', $invalid)
+                ->call('submitExpense')
+                ->assertHasErrors('exp_amount');
+        }
+
+        $this->assertSame(0, PurchaseRecord::count());
+    }
+
     public function test_原材料采购金额与库存口径不受影响(): void
     {
         Livewire::test(Ledger::class)

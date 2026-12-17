@@ -24,18 +24,21 @@
     @endphp
 
     {{-- 区块 1：记一笔支出（首屏最上方、最大最醒目） --}}
-    <section id="section-expense" class="mb-5 overflow-hidden rounded-2xl border-2 border-brand-200 bg-white shadow-sm dark:border-brand-800 dark:bg-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 bg-brand-50/60 px-5 py-4 dark:border-slate-700 dark:bg-brand-900/10">
+    <section id="section-expense" class="mb-5 overflow-hidden rounded-2xl border md:border-2 border-brand-200 bg-white shadow-sm dark:border-brand-800 dark:bg-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 bg-brand-50/60 px-3 py-3 md:px-5 md:py-4 dark:border-slate-700 dark:bg-brand-900/10">
             <div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white">记一笔支出</h3>
+                <h3 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">记一笔支出</h3>
                 <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">点一下常用项目 → 填金额 → 完成；化学品采购会自动入库</p>
             </div>
-            <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
-                <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" wire:click="$set('expenseFormOpen', true)" class="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 md:hidden dark:hover:bg-brand-500">+ 记一笔支出</button>
+                <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                    <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
+                </button>
+            </div>
         </div>
 
-        <div class="p-5">
+        <div class="p-3 md:p-5">
             {{-- 常用项目快捷按钮：v1.6.0 按「化学品 / 日常项目」分组；v3.0.0 删除分组内新建入口，只留下方统一「＋新建项目」 --}}
             @php
                 $chemicalItems = [];
@@ -89,6 +92,8 @@
                 </div>
             </div>
 
+            {{-- v5.2.0：表单与支出明细同一折叠区；快捷项组保持在折叠区外，手机首屏可见 --}}
+            @if($expenseFormOpen)
             <form wire:submit.prevent="submitExpense" class="space-y-3">
                 {{-- v1.6.0：单位「下拉建议 + 手动输入」共用一个原生 datalist，普通项与化学品均可手填 --}}
                 <datalist id="ledger-unit-suggestions">
@@ -148,6 +153,7 @@
                 <div class="flex flex-wrap items-center gap-3">
                     <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">记一笔支出</button>
                     <span class="text-xs text-slate-400">日期默认今天可改；普通项目数量默认 1、单位按项目建议（房租「月」/ 日常「个」）且可手填，金额必填且不按数量计价；无单价输入。</span>
+                    <button type="button" wire:click="$set('expenseFormOpen', false)" class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-medium text-slate-600 md:hidden dark:border-slate-600 dark:text-slate-300">收起</button>
                 </div>
             </form>
         </div>
@@ -158,13 +164,16 @@
                 <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
                 <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($expenses as $e)
-                        <tr class="block rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                            <td class="block px-1 py-1 text-slate-500 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">日期</span>{{ $e->record_date }}</td>
-                            <td class="block px-1 py-1 text-slate-600 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">类别</span>{{ $e->categoryLabel() }}</td>
-                            <td class="block px-1 py-1 text-slate-700 md:table-cell md:px-5 md:py-3 dark:text-slate-200"><span class="mobile-field-label md:hidden">项目</span><span class="long-name-cell" title="{{ $e->product_name }}">{{ $e->product_name }}</span>@if($e->supplier) <span class="text-slate-400" title="{{ $e->supplier }}">· {{ $e->supplier }}</span>@endif</td>
-                            <td class="block px-1 py-1 text-slate-600 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">数量</span>@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@elseif((float) $e->qty > 0){{ $e->qty }}@if($e->unit) {{ $e->unit }}@endif@else — @endif</td>
-                            <td class="block px-1 py-1 font-medium text-slate-800 md:table-cell md:px-5 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">金额</span>¥{{ number_format($e->total,2) }}</td>
-                            <td class="block px-1 py-1 text-right md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">操作</span><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button></td>
+                        <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="hidden px-0 py-0 text-slate-500 md:table-cell md:px-5 md:py-3">{{ $e->record_date }}</td>
+                            <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-5 md:py-3">{{ $e->categoryLabel() }}</td>
+                            <td class="order-1 min-w-0 flex-1 px-0 py-0 text-slate-700 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-200"><span class="block truncate" title="{{ $e->product_name }}">{{ $e->product_name }}</span></td>
+                            <td class="order-3 w-full px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-5 md:py-3 md:text-sm dark:text-slate-400">
+                                <span class="md:hidden">{{ $e->record_date }} · {{ $e->categoryLabel() }}@if((float) $e->qty > 0) · {{ $e->qty }}@if($e->unit){{ $e->unit }}@endif@endif</span>
+                                <span class="hidden md:inline">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@elseif((float) $e->qty > 0){{ $e->qty }}@if($e->unit) {{ $e->unit }}@endif@else — @endif</span>
+                            </td>
+                            <td class="order-2 shrink-0 px-0 py-0 font-medium text-slate-800 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
+                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="inline-flex h-8 w-8 items-center justify-center text-rose-500 hover:text-rose-600"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></td>
                         </tr>
                     @empty
                         <tr class="block md:table-row"><td colspan="6" class="block px-5 py-6 text-center text-sm text-slate-400 md:table-cell">暂无支出记录</td></tr>
@@ -172,22 +181,29 @@
                 </tbody>
             </table>
         </div>
+        @endif
     </section>
 
     {{-- 区块 2：进 / 出 / 存合并表（R4）：库存余量横条 + 领料折叠区合为一张表 --}}
-    <section id="section-stock" class="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    <section id="section-stock" class="mb-5 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3 dark:border-slate-700">
             <div>
                 <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">进 / 出 / 存（化学品）</h3>
                 <p class="mt-0.5 text-xs text-slate-400">当前剩余为实时库存，不受日期范围影响；历史品名仅按归一 key 汇总展示，不改写原记录。</p>
+                <span class="mt-1 inline-block text-xs font-semibold tabular-nums text-brand-600 md:hidden dark:text-brand-400">当前剩余 {{ count($stockRows) }} 项</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 {{ $stockSectionOpen ? '' : 'hidden md:flex' }}">
                 <span>日期</span>
                 <input type="date" wire:model.live="stockFrom" class="field-input w-auto py-1.5">
                 <span>至</span>
                 <input type="date" wire:model.live="stockTo" class="field-input w-auto py-1.5">
             </div>
+            <button type="button" wire:click="$toggle('stockSectionOpen')" aria-expanded="{{ $stockSectionOpen ? 'true' : 'false' }}" aria-label="展开或收起进出存表" class="inline-flex min-h-11 items-center md:hidden">
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+                     class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 {{ $stockSectionOpen ? 'rotate-180' : '' }}"><path d="m5 7.5 5 5 5-5"/></svg>
+            </button>
         </div>
+        @if($stockSectionOpen)
         <div class="overflow-x-auto">
             <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
                 <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
@@ -267,6 +283,7 @@
                 </tbody>
             </table>
         </div>
+        @endif
     </section>
 
     {{-- R4：每行「领料」弹层，只填数量与可选备注；提交走原封不动的 addConsumption() --}}
