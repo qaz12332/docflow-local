@@ -585,7 +585,8 @@ class Ledger extends Component
      * v1.6.0：按选中项目给出单位建议（房租→月、化学品采购/原材料→公斤，其余→个）。
      *
      * 纯录入辅助：返回值只用于预填 exp_unit，用户可在「下拉 + 手填」框里任意覆盖。
-     * 不参与 addExpense() 的任何校验与计算，普通项单位仍不落库。
+     * 不参与 addExpense() 的任何校验与计算；v5.1.0 R1 起该建议值会随日常项目数量一并落库，
+     * 仅供明细展示，绝不参与金额计算。
      */
     public function suggestedUnit(string $key, string $category): string
     {
@@ -648,7 +649,7 @@ class Ledger extends Component
 
         // v1.6.0：单位按项目给建议（房租→月、化学品→公斤、日常→个），用户可手填覆盖。
         // R2：普通项目默认数量 1；原材料数量仍留空由用户填写。
-        // 这两个属性只是录入辅助，addExpense() 非原材料分支仍写死 qty=0 / unit=null。
+        // v5.1.0 R1：这两个预填值会随日常项目保存并展示，金额仍按用户填写的 exp_amount 计算。
         $this->exp_unit = $this->suggestedUnit($key, $category);
         if ($category !== PurchaseRecord::CATEGORY_RAW_MATERIAL) {
             $this->exp_qty = '1';
@@ -726,7 +727,8 @@ class Ledger extends Component
     /**
      * 登记支出：
      * - 原材料采购：需填数量/单价，自动算总额，并联动库存入库；
-     * - 房租/水电/日常用品/其他：直接填金额，仅记一笔花费，不动库存。
+     * - 房租/水电/日常用品/其他：直接填金额（v5.1.0 R1 起数量/单位也入库供明细展示），
+     *   金额始终等于用户填写的 exp_amount，不动库存、不按数量计价。
      */
     public function addExpense(): void
     {
@@ -742,6 +744,13 @@ class Ledger extends Component
             $rules['exp_unit'] = 'nullable|string|max:20';
             $rules['exp_price'] = 'required|numeric|min:0';
         } else {
+            // v5.1.0 R1：日常项目数量可填但不必填；留空按 1 兼容历史录入习惯。
+            // 金额口径不变：非原材料 total 仍只取用户填的 exp_amount，不做数量 × 单价。
+            if ($this->exp_qty === null || trim((string) $this->exp_qty) === '') {
+                $this->exp_qty = '1';
+            }
+            $rules['exp_qty'] = 'nullable|numeric|min:0';
+            $rules['exp_unit'] = 'nullable|string|max:20';
             $rules['exp_amount'] = 'required|numeric|min:0.0001';
         }
 
@@ -773,13 +782,16 @@ class Ledger extends Component
 
             $msg = '已登记原材料采购（库存已更新）';
         } else {
+            // v5.1.0 R1：只把表单里已填的数量 / 单位落到支出记录，供明细展示；
+            // unit_price 仍为 0、total 仍等于用户填的金额，库存与财务逻辑完全不动。
+            $unit = isset($data['exp_unit']) ? trim((string) $data['exp_unit']) : '';
             PurchaseRecord::create([
                 'record_date' => $data['exp_date'],
                 'category' => $this->exp_category,
                 'supplier' => $data['exp_party'],
                 'product_name' => $data['exp_product'],
-                'qty' => 0,
-                'unit' => null,
+                'qty' => $data['exp_qty'],
+                'unit' => $unit !== '' ? $unit : null,
                 'unit_price' => 0,
                 'total' => number_format((float) $data['exp_amount'], 2, '.', ''),
                 'remark' => $data['exp_remark'],

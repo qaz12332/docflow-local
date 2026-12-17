@@ -56,7 +56,7 @@ class LedgerTest extends TestCase
             'category' => 'rent',
             'product_name' => '8月房租',
             'total' => '3000.00',
-            'qty' => '0.00',
+            'qty' => '1.00', // v5.1.0 R1：数量留空默认 1，金额仍为 3000
         ]);
         // 库存未被房租影响
         $this->assertEquals('10.00', Inventory::where('product_name', '硫酸')->first()->qty);
@@ -429,7 +429,7 @@ class LedgerTest extends TestCase
         $this->assertSame('', $instance->filterTo);
     }
 
-    public function test_R2_普通项数量单位默认且不落库库内仍为零与空(): void
+    public function test_R2_普通项数量单位可填可存且金额口径不变(): void
     {
         Livewire::test(Ledger::class)
             ->call('selectQuickItem', 'rent')
@@ -442,10 +442,11 @@ class LedgerTest extends TestCase
             ->call('submitExpense')
             ->assertHasNoErrors();
 
+        // v5.1.0 R1：数量/单位落库供明细展示；金额仍为用户填的 30，不按 2×单价计算。
         $this->assertDatabaseHas('purchase_records', [
             'product_name' => '两桶水',
-            'qty' => '0.00',
-            'unit' => null,
+            'qty' => '2.00',
+            'unit' => '桶',
             'unit_price' => '0.00',
             'total' => '30.00',
         ]);

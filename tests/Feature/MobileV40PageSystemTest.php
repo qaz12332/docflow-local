@@ -34,8 +34,8 @@ class MobileV40PageSystemTest extends TestCase
             'mobile.home' => ['记一笔支出', '新建单据', '查产品', '查客户', '今日待办'],
             'mobile.ledger' => ['section-expense', 'mobile-page'],
             'mobile.documents' => ['/m/documents/create/quotation', 'mobile-documents'],
-            'mobile.products' => ['min-w-[1080px]'],
-            'mobile.customers' => ['min-w-[720px]'],
+            'mobile.products' => ['block w-full min-w-0 text-left text-sm md:table', 'md:min-w-[1080px]'],
+            'mobile.customers' => ['block w-full min-w-0 text-left text-sm md:table', 'md:min-w-[720px]'],
         ];
 
         foreach ($cases as $routeName => $needles) {
@@ -63,7 +63,7 @@ class MobileV40PageSystemTest extends TestCase
         $this->get('/m/documents/create/unknown')->assertNotFound();
     }
 
-    public function test_手机布局结构包含四Tab安全区与触控字号(): void
+    public function test_手机布局结构包含五Tab安全区与触控字号(): void
     {
         $layout = $this->viewSource('layouts/mobile.blade.php');
 
@@ -80,19 +80,20 @@ class MobileV40PageSystemTest extends TestCase
             $this->assertStringContainsString('env(safe-area-inset-' . $side . ')', $layout);
         }
 
-        // 4 个底部 Tab：记账 / 开单 / 产品 / 客户
-        $this->assertSame(4, substr_count($layout, 'class="mobile-tab '));
-        foreach (['mobile.ledger', 'mobile.documents', 'mobile.products', 'mobile.customers'] as $routeName) {
+        // v5.1.0 R2：5 个底部 Tab：首页 / 记账 / 开单 / 产品 / 客户
+        $this->assertSame(5, substr_count($layout, 'class="mobile-tab '));
+        foreach (['mobile.home', 'mobile.ledger', 'mobile.documents', 'mobile.products', 'mobile.customers'] as $routeName) {
             $this->assertStringContainsString('route(\'' . $routeName . '\')', $layout);
         }
-        foreach (['>记账<', '>开单<', '>产品<', '>客户<'] as $label) {
+        foreach (['>首页<', '>记账<', '>开单<', '>产品<', '>客户<'] as $label) {
             $this->assertStringContainsString($label, $layout);
         }
+        $this->assertStringContainsString("request()->routeIs('mobile.home')", $layout);
 
         // 44px 触控 / 16px 字号 / 固定底栏层级
         $this->assertStringContainsString('min-h-11', $layout);
         $this->assertStringContainsString('text-base', $layout);
-        $this->assertStringContainsString('grid-cols-4', $layout);
+        $this->assertStringContainsString('grid-cols-5', $layout);
         $this->assertStringContainsString('fixed inset-x-0 bottom-0 z-50', $layout);
         $this->assertStringNotContainsString('user-scalable=no', $layout);
     }
@@ -199,7 +200,7 @@ class MobileV40PageSystemTest extends TestCase
 
     public function test_版本号已升级且手机首页可见(): void
     {
-        $this->assertSame('5.0.0', config('version.app'));
-        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.0.0');
+        $this->assertSame('5.1.0', config('version.app'));
+        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.1.0');
     }
 }

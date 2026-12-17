@@ -9,7 +9,8 @@ use Tests\TestCase;
  * v3.2.0 手机网页适配回归测试。
  *
  * 断言集中在视图层类名与 CSS 规则：安全区、44px 触控区、16px 输入字号、
- * 表格横向滚动、viewport 不禁用缩放。不触碰任何业务逻辑与数据契约。
+ * 桌面表格最小宽度与滚动容器、手机卡片式上下滑、viewport 不禁用缩放。
+ * 不触碰任何业务逻辑与数据契约。
  */
 class MobileAdaptationTest extends TestCase
 {
@@ -49,7 +50,7 @@ class MobileAdaptationTest extends TestCase
         }
     }
 
-    public function test_所有业务表格都可横向滚动且有最小宽度(): void
+    public function test_桌面业务表格都有最小宽度与滚动容器(): void
     {
         $views = glob(resource_path('views/livewire/*.blade.php'));
         $views = array_merge($views, glob(resource_path('views/livewire/*/*.blade.php')));
@@ -90,26 +91,30 @@ class MobileAdaptationTest extends TestCase
             ->assertSee('min-h-11', false)
             ->assertSee('v' . config('version.app'));
 
-        $this->get(route('products.index'))
-            ->assertOk()
-            ->assertSee('overflow-x-auto', false)
-            ->assertSee('min-w-[1080px]', false)
-            ->assertSee('min-h-11', false);
+        $cases = [
+            'products.index' => 'md:min-w-[1080px]',
+            'customers.index' => 'md:min-w-[720px]',
+            'ledger.index' => 'md:min-w-[720px]',
+            'documents.index' => 'md:min-w-[720px]',
+        ];
+        foreach ($cases as $routeName => $desktopWidth) {
+            $html = $this->get(route($routeName))
+                ->assertOk()
+                ->assertSee('overflow-x-auto', false)
+                ->assertSee('block w-full min-w-0 text-left text-sm md:table', false)
+                ->assertSee($desktopWidth, false)
+                ->getContent();
 
-        $this->get(route('customers.index'))
-            ->assertOk()
-            ->assertSee('overflow-x-auto', false)
-            ->assertSee('min-w-[720px]', false);
+            // v5.1.0 R3：手机视图不得出现无 md: 前缀的强制最小宽度（会横向滚动）。
+            $this->assertDoesNotMatchRegularExpression(
+                '/(?<!md:)min-w-\[\d+px\]/',
+                (string) $html,
+                $routeName . ' 仍有无条件 min-w-[...px] 横滑表格'
+            );
+        }
 
-        $this->get(route('ledger.index'))
-            ->assertOk()
-            ->assertSee('overflow-x-auto', false)
-            ->assertSee('min-w-[720px]', false)
-            ->assertSee('min-h-11', false);
-
-        $this->get(route('documents.index'))
-            ->assertOk()
-            ->assertSee('overflow-x-auto', false);
+        $this->get(route('products.index'))->assertOk()->assertSee('min-h-11', false);
+        $this->get(route('ledger.index'))->assertOk()->assertSee('min-h-11', false);
     }
 
     public function test_登录页输入框使用十六像素与大触控区(): void

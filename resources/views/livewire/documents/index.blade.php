@@ -42,9 +42,10 @@
             </select>
         </div>
 
+        {{-- v5.1.0 R3：手机端卡片式（上下滑），桌面 ≥768px 完整恢复表格；wire 绑定与文案零改 --}}
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
+                <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">文件编号</th>
                         <th class="px-4 py-3">类型</th>
@@ -54,30 +55,31 @@
                         <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse ($documents as $doc)
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $doc->doc_no ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
-                            <td class="max-w-[280px] px-4 py-3 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
-                            <td class="max-w-[200px] px-4 py-3 text-slate-600 dark:text-slate-300">
+                        <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">文件编号</span>{{ $doc->doc_no ?? '—' }}</td>
+                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">类型</span>{{ $allTypes[$doc->type]['label'] ?? $doc->type }}</td>
+                            <td class="col-span-2 block min-w-0 max-w-[280px] px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">标题</span><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
+                            <td class="block min-w-0 max-w-[200px] px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">
+                                <span class="mobile-field-label md:hidden">客户</span>
                                 <span class="block truncate" title="{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}">{{ $doc->data['customer_name'] ?? ($doc->data['party_a_name'] ?? '—') }}</span>
                             </td>
-                            <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
-                            <td class="px-4 py-3 text-right">
+                            <td class="block min-w-0 px-1 py-1 text-slate-500 md:table-cell md:px-4 md:py-3 dark:text-slate-400"><span class="mobile-field-label md:hidden">日期</span>{{ $doc->issued_date ?? '—' }}</td>
+                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
                                 <div class="flex justify-end gap-3">
                                     <a href="{{ route('documents.print', $doc->id) }}" target="_blank"
-                                       class="text-brand-600 hover:text-brand-700 dark:text-brand-400">打印</a>
+                                       class="inline-flex min-h-11 items-center text-brand-600 hover:text-brand-700 md:min-h-0 dark:text-brand-400">打印</a>
                                     <a href="{{ route('documents.edit', $doc->id) }}"
-                                       class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                       class="inline-flex min-h-11 items-center text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
                                     <button wire:click="delete({{ $doc->id }})" wire:confirm="确定删除该文件？"
-                                            class="text-rose-500 hover:text-rose-600">删除</button>
+                                            class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-400">还没有生成任何文件，点击上方卡片开始。</td>
+                        <tr class="block md:table-row">
+                            <td colspan="6" class="block px-4 py-10 text-center text-sm text-slate-400 md:table-cell">还没有生成任何文件，点击上方卡片开始。</td>
                         </tr>
                     @endforelse
                 </tbody>

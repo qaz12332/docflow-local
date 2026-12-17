@@ -35,10 +35,11 @@
         </select>
     </div>
 
+    {{-- v5.1.0 R3：手机端卡片式（上下滑），桌面 ≥768px 完整恢复表格；wire 绑定与文案零改 --}}
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
+                <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">编号</th>
                         <th class="px-4 py-3">客户名称</th>
@@ -52,26 +53,29 @@
                         <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse ($customers as $c)
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $c->code ?? '—' }}</td>
-                            <td class="min-w-0 max-w-[200px] px-4 py-3 text-slate-800 dark:text-slate-100">
+                        <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">编号</span>{{ $c->code ?? '—' }}</td>
+                            <td class="col-span-2 block min-w-0 max-w-[200px] px-1 py-1 text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100">
+                                <span class="mobile-field-label md:hidden">名称</span>
                                 <a href="{{ route('customers.show', $c->id) }}" class="block truncate font-semibold text-brand-700 hover:underline dark:text-brand-300" title="{{ $c->name }}">{{ $c->name }}</a>
                             </td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $c->category ?? '—' }}">{{ $c->category ?? '—' }}</span></td>
-                            <td class="px-4 py-3">
+                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">联系人</span>{{ $c->contact_name ?? '—' }}</td>
+                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">电话</span>{{ $c->phone ?? '—' }}</td>
+                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">分类</span><span class="long-name-cell" title="{{ $c->category ?? '—' }}">{{ $c->category ?? '—' }}</span></td>
+                            <td class="block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
+                                <span class="mobile-field-label md:hidden">分级</span>
                                 @if($c->level)
                                     <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $c->level }}</span>
                                 @else — @endif
                             </td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">信用额度</span>{{ $c->credit_limit !== null ? '¥'.number_format($c->credit_limit,2) : '—' }}</td>
+                            <td class="block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">文档数</span>
                                 <a href="{{ route('customers.show', $c->id) }}" class="text-slate-500 hover:text-brand-600 dark:text-slate-400">{{ $c->documents_count ?? 0 }}</a>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
+                                <span class="mobile-field-label md:hidden">最近单据</span>
                                 @if($c->latestDocument)
                                     <a href="{{ route('documents.print', $c->latestDocument->id) }}" target="_blank"
                                        class="inline-flex items-center gap-1.5 text-slate-700 hover:text-brand-600 dark:text-slate-200">
@@ -82,17 +86,17 @@
                                     <span class="text-slate-300 dark:text-slate-600">—</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right">
+                            <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
                                 <div class="flex justify-end gap-3">
-                                    <a href="{{ route('customers.edit', $c->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                    <a href="{{ route('customers.edit', $c->id) }}" class="inline-flex min-h-11 items-center text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
                                     <button wire:click="delete({{ $c->id }})" wire:confirm="确定删除该客户？"
-                                            class="text-rose-500 hover:text-rose-600">删除</button>
+                                            class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="10">
+                        <tr class="block md:table-row">
+                            <td colspan="10" class="block md:table-cell">
                                 <x-empty-state icon="user-group" :cta="['url' => route('customers.create'), 'label' => '+ 新增客户']">
                                     还没有客户档案。添加客户后，生成文件时可直接带出抬头与联系方式。
                                 </x-empty-state>

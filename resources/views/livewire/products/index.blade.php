@@ -41,10 +41,11 @@
         </select>
     </div>
 
+    {{-- v5.1.0 R3：手机端卡片式（上下滑），桌面 ≥768px 完整恢复表格；wire 绑定与文案零改 --}}
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1080px] text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[1080px]">
+                <thead class="hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">编号</th>
                         <th class="px-4 py-3">产品名称</th>
@@ -60,29 +61,31 @@
                         <th class="px-4 py-3 text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse ($groupedProducts as $seriesName => $group)
-                        {{-- 分组标题行：系列名 + 本组条数；未分组由组件排到末尾 --}}
-                        <tr class="bg-slate-100/70 dark:bg-slate-700/60">
-                            <th colspan="11" class="px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-brand-700 dark:text-brand-300">
+                        {{-- 分组标题行：手机显示为分组标题条（不进横向滚动），桌面恢复整行表头 --}}
+                        <tr class="block rounded-lg bg-slate-100/70 p-2 md:table-row md:rounded-none md:p-0 dark:bg-slate-700/60">
+                            <th colspan="11" class="block px-2 py-1.5 text-left text-xs font-semibold tracking-wide text-brand-700 md:table-cell md:px-4 md:py-2.5 dark:text-brand-300">
                                 <span class="inline-block max-w-[240px] truncate align-bottom" title="{{ $seriesName }}">{{ $seriesName }}（{{ $group->count() }}）</span>
                             </th>
                         </tr>
                         @foreach ($group as $p)
-                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                                <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $p->code ?? '—' }}</td>
-                                <td class="min-w-0 max-w-[240px] px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                            <tr class="grid grid-cols-2 gap-x-3 gap-y-1 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                                <td class="block min-w-0 px-1 py-1 font-medium text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">编号</span>{{ $p->code ?? '—' }}</td>
+                                <td class="col-span-2 block min-w-0 max-w-[240px] px-1 py-1 font-semibold text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100">
+                                    <span class="mobile-field-label md:hidden">名称</span>
                                     <a href="{{ route('products.show', $p->id) }}" class="block truncate hover:text-brand-600 dark:hover:text-brand-400" title="{{ $p->name }}">{{ $p->name }}</a>
                                 </td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->series ?? '—' }}">{{ $p->series ?? '—' }}</span></td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->spec ?? '—' }}">{{ $p->spec ?? '—' }}</span></td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
-                                <td class="px-4 py-3 text-right text-slate-800 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
-                                <td class="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">分类</span>{{ $p->category ?? '—' }}</td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">系列</span><span class="long-name-cell" title="{{ $p->series ?? '—' }}">{{ $p->series ?? '—' }}</span></td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">规格</span><span class="long-name-cell" title="{{ $p->spec ?? '—' }}">{{ $p->spec ?? '—' }}</span></td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">单位</span>{{ $p->unit ?? '—' }}</td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-800 md:table-cell md:px-4 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">售价</span>{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">成本</span>{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
+                                <td class="block min-w-0 px-1 py-1 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="mobile-field-label md:hidden">供应商</span><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
                                 {{-- v2.3.0：资料列改为纯类型小标签——文件名只进 title 不占视觉空间；点击标签预览（可预览时），旁挂极小下载图标 --}}
-                                <td class="px-4 py-3">
+                                <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3">
+                                    <span class="mobile-field-label md:hidden">资料</span>
                                     <div class="flex flex-wrap items-center gap-1">
                                         @forelse ($p->files as $file)
                                             <span class="inline-flex shrink-0 items-center gap-0.5">
@@ -108,18 +111,18 @@
                                         @endforelse
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="col-span-2 block min-w-0 px-1 py-1 md:table-cell md:px-4 md:py-3"><span class="mobile-field-label md:hidden">操作</span>
                                     <div class="flex justify-end gap-3">
-                                        <a href="{{ route('products.edit', $p->id) }}" class="inline-flex min-h-11 items-center px-1 text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                        <a href="{{ route('products.edit', $p->id) }}" class="inline-flex min-h-11 items-center px-1 text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
                                         <button wire:click="delete({{ $p->id }})" wire:confirm="确定删除该产品？"
-                                                class="inline-flex min-h-11 items-center px-1 text-rose-500 hover:text-rose-600">删除</button>
+                                                class="inline-flex min-h-11 items-center px-1 text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
                                     </div>
                                 </td>
                             </tr>
                         @endforeach
                     @empty
-                        <tr>
-                            <td colspan="11">
+                        <tr class="block md:table-row">
+                            <td colspan="11" class="block md:table-cell">
                                 <x-empty-state icon="tag" :cta="['url' => route('products.create'), 'label' => '+ 新增产品']">
                                     还没有产品档案。添加产品后，生成报价单 / 送货单 / 合同时可直接选择，自动带出规格与单价。
                                 </x-empty-state>

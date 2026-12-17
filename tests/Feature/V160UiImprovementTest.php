@@ -75,7 +75,7 @@ class V160UiImprovementTest extends TestCase
             ->assertSet('exp_unit', '桶');
     }
 
-    public function test_化学品单位手填值仍随表单落库而普通项单位不落库(): void
+    public function test_化学品单位手填值仍落库且普通项数量单位现在也可落库(): void
     {
         Livewire::test(Ledger::class)
             ->call('selectQuickItem', 'chemical')
@@ -99,10 +99,12 @@ class V160UiImprovementTest extends TestCase
             ->call('submitExpense')
             ->assertHasNoErrors();
 
+        // v5.1.0 R1：日常项目单位按用户覆盖值落库，数量留空默认 1；金额口径仍为填写值。
         $this->assertDatabaseHas('purchase_records', [
             'product_name' => '房租',
             'category' => PurchaseRecord::CATEGORY_RENT,
-            'unit' => null,
+            'qty' => '1.00',
+            'unit' => '年',
             'total' => '1200.00',
         ]);
     }

@@ -12,9 +12,9 @@ class VersionNumberTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_版本号为5_0_0(): void
+    public function test_版本号为5_1_0(): void
     {
-        $this->assertSame('5.0.0', (string) config('version.app'));
+        $this->assertSame('5.1.0', (string) config('version.app'));
         $this->assertSame('2026-12-17', (string) config('version.released_at'));
     }
 
@@ -24,7 +24,7 @@ class VersionNumberTest extends TestCase
         $releasedAt = (string) config('version.released_at');
 
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
-        $this->assertSame('5.0.0', $version);
+        $this->assertSame('5.1.0', $version);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $releasedAt);
         $this->assertSame('2026-12-17', $releasedAt);
 

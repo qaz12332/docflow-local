@@ -47,10 +47,15 @@
             @yield('content')
         </main>
 
-        {{-- 底部 Tab：4 个高频入口，触控区 ≥44px，字号 ≥16px --}}
+        {{-- 底部 Tab：5 个高频入口（v5.1.0 R2 加首页），触控区 ≥44px，字号 ≥16px --}}
         <nav aria-label="手机底部导航"
              class="mobile-tabbar fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-            <div class="grid grid-cols-4">
+            <div class="grid grid-cols-5">
+                <a href="{{ route('mobile.home') }}"
+                   class="mobile-tab inline-flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-base font-medium {{ request()->routeIs('mobile.home') ? 'mobile-tab-active text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400' }}">
+                    <flux:icon name="home" class="h-6 w-6" />
+                    <span>首页</span>
+                </a>
                 <a href="{{ route('mobile.ledger') }}"
                    class="mobile-tab inline-flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-base font-medium {{ request()->routeIs('mobile.ledger') ? 'mobile-tab-active text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400' }}">
                     <flux:icon name="chart-pie" class="h-6 w-6" />

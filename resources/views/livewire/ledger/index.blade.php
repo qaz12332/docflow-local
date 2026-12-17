@@ -152,22 +152,22 @@
             </form>
         </div>
 
-        {{-- 支出明细（数据不变） --}}
+        {{-- 支出明细（数据不变；v5.1.0 R3 手机卡片式 / 桌面表格） --}}
         <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-700">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+            <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
+                <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
+                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($expenses as $e)
-                        <tr>
-                            <td class="px-5 py-3 text-slate-500">{{ $e->record_date }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ $e->categoryLabel() }}</td>
-                            <td class="px-5 py-3 text-slate-700 dark:text-slate-200"><span class="long-name-cell" title="{{ $e->product_name }}">{{ $e->product_name }}</span>@if($e->supplier) <span class="text-slate-400" title="{{ $e->supplier }}">· {{ $e->supplier }}</span>@endif</td>
-                            <td class="px-5 py-3 text-slate-600">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@else — @endif</td>
-                            <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
-                            <td class="px-5 py-3 text-right"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td>
+                        <tr class="block rounded-xl border border-slate-200 p-3 hover:bg-slate-50 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="block px-1 py-1 text-slate-500 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">日期</span>{{ $e->record_date }}</td>
+                            <td class="block px-1 py-1 text-slate-600 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">类别</span>{{ $e->categoryLabel() }}</td>
+                            <td class="block px-1 py-1 text-slate-700 md:table-cell md:px-5 md:py-3 dark:text-slate-200"><span class="mobile-field-label md:hidden">项目</span><span class="long-name-cell" title="{{ $e->product_name }}">{{ $e->product_name }}</span>@if($e->supplier) <span class="text-slate-400" title="{{ $e->supplier }}">· {{ $e->supplier }}</span>@endif</td>
+                            <td class="block px-1 py-1 text-slate-600 md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">数量</span>@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@elseif((float) $e->qty > 0){{ $e->qty }}@if($e->unit) {{ $e->unit }}@endif@else — @endif</td>
+                            <td class="block px-1 py-1 font-medium text-slate-800 md:table-cell md:px-5 md:py-3 dark:text-slate-100"><span class="mobile-field-label md:hidden">金额</span>¥{{ number_format($e->total,2) }}</td>
+                            <td class="block px-1 py-1 text-right md:table-cell md:px-5 md:py-3"><span class="mobile-field-label md:hidden">操作</span><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" class="inline-flex min-h-11 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button></td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-6 text-center text-sm text-slate-400">暂无支出记录</td></tr>
+                        <tr class="block md:table-row"><td colspan="6" class="block px-5 py-6 text-center text-sm text-slate-400 md:table-cell">暂无支出记录</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -189,8 +189,8 @@
             </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[720px] text-left text-sm">
-                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
+                <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-5 py-3">品名</th>
                         <th class="px-5 py-3 text-right">本期进货量</th>
@@ -199,29 +199,31 @@
                         <th class="px-5 py-3 text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($stockRows as $row)
-                        <tr>
-                            <td class="px-5 py-3 text-slate-700 dark:text-slate-200">
-                                <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:text-slate-200 dark:hover:text-brand-400">
+                        <tr class="block rounded-xl border border-slate-200 p-3 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700">
+                            <td class="block px-1 py-1 text-slate-700 md:table-cell md:px-5 md:py-3 dark:text-slate-200">
+                                <span class="mobile-field-label md:hidden">品名</span>
+                                <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="inline-flex min-h-11 items-center font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 md:min-h-0 dark:text-slate-200 dark:hover:text-brand-400">
                                     <span class="inline-block max-w-[160px] truncate align-bottom" title="{{ $row['name'] }}">{{ $row['name'] }}</span> <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
                                     <span class="ml-1 text-xs text-brand-500">{{ $expandedName === $row['key'] ? '▾' : '▸' }}</span>
                                 </button>
                             </td>
-                            <td class="px-5 py-3 text-right text-emerald-600 dark:text-emerald-400">{{ number_format($row['in_qty'], 2) }}</td>
-                            <td class="px-5 py-3 text-right text-amber-600 dark:text-amber-400">{{ number_format($row['out_qty'], 2) }}</td>
-                            <td class="px-5 py-3 text-right font-semibold text-slate-900 dark:text-white">{{ number_format($row['remaining'], 2) }}</td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="block px-1 py-1 text-right text-emerald-600 md:table-cell md:px-5 md:py-3 dark:text-emerald-400"><span class="mobile-field-label md:hidden">本期进货量</span>{{ number_format($row['in_qty'], 2) }}</td>
+                            <td class="block px-1 py-1 text-right text-amber-600 md:table-cell md:px-5 md:py-3 dark:text-amber-400"><span class="mobile-field-label md:hidden">本期领走量</span>{{ number_format($row['out_qty'], 2) }}</td>
+                            <td class="block px-1 py-1 text-right font-semibold text-slate-900 md:table-cell md:px-5 md:py-3 dark:text-white"><span class="mobile-field-label md:hidden">当前剩余</span>{{ number_format($row['remaining'], 2) }}</td>
+                            <td class="block px-1 py-1 text-right md:table-cell md:px-5 md:py-3">
+                                <span class="mobile-field-label md:hidden">操作</span>
                                 @if($row['inventory_id'])
-                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">领料</button>
+                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="inline-flex min-h-11 items-center text-brand-600 hover:text-brand-700 md:min-h-0 dark:text-brand-400">领料</button>
                                 @else
                                     —
                                 @endif
                             </td>
                         </tr>
                         @if($expandedName === $row['key'])
-                            <tr class="bg-slate-50/70 dark:bg-slate-700/20">
-                                <td colspan="5" class="px-5 py-3">
+                            <tr class="block bg-slate-50/70 md:table-row dark:bg-slate-700/20">
+                                <td colspan="5" class="block px-1 py-2 md:table-cell md:px-5 md:py-3">
                                     <div class="grid gap-3 md:grid-cols-2">
                                         <div class="rounded-lg border border-slate-200 p-3 dark:border-slate-600">
                                             <div class="mb-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">进货明细（{{ count($stockDetailRows['purchase']) }} 笔 · 删除后库存自动减回）</div>
@@ -233,7 +235,7 @@
                                                         <span class="ml-2 text-slate-400">{{ $d['remark'] }}</span>
                                                         <span class="ml-2 rounded bg-emerald-50 px-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">{{ $d['source'] }}</span>
                                                     </div>
-                                                    <button type="button" wire:click="deletePurchaseFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔进货：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动减回。" class="shrink-0 text-rose-500 hover:text-rose-600">删除</button>
+                                                    <button type="button" wire:click="deletePurchaseFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔进货：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动减回。" class="inline-flex min-h-11 shrink-0 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
                                                 </div>
                                             @empty
                                                 <p class="pt-1 text-xs text-slate-400">该品名在本区间暂无进货明细</p>
@@ -249,7 +251,7 @@
                                                         <span class="ml-2 text-slate-400">{{ $d['remark'] }}</span>
                                                         <span class="ml-2 rounded bg-amber-50 px-1 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ $d['source'] }}</span>
                                                     </div>
-                                                    <button type="button" wire:click="deleteConsumptionFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔领料：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动加回。" class="shrink-0 text-rose-500 hover:text-rose-600">删除</button>
+                                                    <button type="button" wire:click="deleteConsumptionFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔领料：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动加回。" class="inline-flex min-h-11 shrink-0 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
                                                 </div>
                                             @empty
                                                 <p class="pt-1 text-xs text-slate-400">该品名在本区间暂无领料明细</p>
@@ -260,7 +262,7 @@
                             </tr>
                         @endif
                     @empty
-                        <tr><td colspan="5" class="px-5 py-6 text-center text-sm text-slate-400">暂无库存与进出记录</td></tr>
+                        <tr class="block md:table-row"><td colspan="5" class="block px-5 py-6 text-center text-sm text-slate-400 md:table-cell">暂无库存与进出记录</td></tr>
                     @endforelse
                 </tbody>
             </table>

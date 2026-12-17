@@ -154,15 +154,17 @@ class ProductListFilesTest extends TestCase
 
     public function test_表头分组与空态colspan为11(): void
     {
-        // 空库：表头正好 11 列（含资料列），空态 colspan=11。
+        // 空库：桌面表头仍是 11 列（含资料列），空态 colspan=11（v5.1.0 卡片式后 td 追加响应式 class）。
         $emptyHtml = Livewire::test(Products::class)->html();
         $this->assertSame(11, substr_count($emptyHtml, '<th class="px-4 py-3'), '表头列数 10 → 11');
-        $this->assertStringContainsString('<td colspan="11">', $emptyHtml, '空态 colspan 10 → 11');
+        $this->assertStringContainsString('<td colspan="11"', $emptyHtml, '空态 colspan 10 → 11');
+        $this->assertStringContainsString('block w-full min-w-0 text-left text-sm md:table', $emptyHtml, '手机卡片 / 桌面表格双形态保留');
 
-        // 有数据：分组标题行 colspan=11，原有 10 列业务字段仍在。
+        // 有数据：分组标题行 colspan=11，桌面样式 md:px-4 md:py-2.5 恢复，原有 11 列业务字段仍在。
         Product::create(['name' => '列数校验产品', 'series' => 'Plater P1', 'price' => 1]);
         $html = Livewire::test(Products::class)->html();
-        $this->assertStringContainsString('<th colspan="11" class="px-4 py-2.5', $html);
+        $this->assertStringContainsString('<th colspan="11" class="block px-2 py-1.5', $html);
+        $this->assertStringContainsString('md:table-cell md:px-4 md:py-2.5', $html);
         foreach (['编号', '产品名称', '分类', '系列', '规格', '单位', '标准售价', '成本价', '默认供应商', '资料', '操作'] as $header) {
             $this->assertStringContainsString('>' . $header . '</th>', $html, '表头字段：' . $header);
         }
