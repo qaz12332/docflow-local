@@ -31,7 +31,7 @@
 
     @if ($currentStep === 1)
         {{-- 第 1 步：基本信息（原字段与校验逐字保留） --}}
-        <form wire:submit.prevent="saveAndContinue" class="space-y-6">
+        <form wire:submit.prevent="saveAndContinue" class="space-y-6 pb-24 md:pb-0">
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">基本信息</h3>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,7 +84,7 @@
                 <textarea rows="3" class="field-input" wire:model="remark">{{ $remark }}</textarea>
             </section>
 
-            <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+            <div class="mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent">
                 <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                     下一步：上传资料
                 </button>
@@ -100,14 +100,14 @@
             <div class="mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ session('notify_file') }}</div>
         @endif
 
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 pb-24 shadow-sm dark:border-slate-700 dark:bg-slate-800 md:pb-5">
             <h3 class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">上传资料</h3>
             <p class="mb-4 text-xs text-slate-400 dark:text-slate-500">可直接点「完成」跳过，稍后再到产品档案页补资料。</p>
 
             <form wire:submit.prevent="uploadWizardFile" class="grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-900/50">
                 <div>
                     <label class="field-label">附件类型</label>
-                    <select class="field-input" wire:model="uploadFileType">
+                    <select class="field-input max-w-full truncate" wire:model="uploadFileType">
                         @foreach ($fileTypeOptions as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
@@ -163,7 +163,7 @@
             </div>
         </section>
 
-        <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+        <div class="mt-6 mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent md:mt-6">
             <button type="button" wire:click="previousStep"
                     class="magnetic rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">
                 ← 上一步

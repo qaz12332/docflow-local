@@ -9,7 +9,14 @@ return [
     |
     | 本地保留份数：storage/backups/ 下最多保留的 .sqlite.gz 数量。
     | 远端保留份数：GitHub 备份仓库 backups/{path_prefix}/ 下最多保留的数量。
-    | daily_at：Scheduler 每日自动备份时间（routes/console.php 读取）。
+    | daily_at：Scheduler 每日「完整备份」（数据库 + 全量包）时间（routes/console.php 读取）。
+    | db_interval_hours：v3.4.0 起轻量「仅数据库备份」间隔小时数（默认 6，即 00/06/12/18 点）。
+    |   只跳过全量包生成/推送；数据库快照的 VACUUM INTO、gzip、保留策略、云端推送均照常执行。
+    |   手动点「立即备份」与默认 app:backup 仍是完整备份，不受本项影响。
+    |   取值范围 1~24（非法值收敛到该区间）；24 = 每天 00:00。
+    |   注意：间隔小时数请避免与 BACKUP_DAILY_AT 的整点重合（默认间隔 6h = 00/06/12/18，
+    |   每日备份 03:00，不冲突），否则两条调度同秒启动可能因快照文件名秒级时间戳碰撞
+    |   导致一次备份失败。
     |
     */
 
@@ -20,6 +27,8 @@ return [
     'path_prefix' => env('BACKUP_PATH_PREFIX', 'uplating'),
 
     'daily_at' => env('BACKUP_DAILY_AT', '03:00'),
+
+    'db_interval_hours' => (int) env('BACKUP_DB_INTERVAL_HOURS', 6),
 
     'enabled' => (bool) env('BACKUP_ENABLED', true),
 

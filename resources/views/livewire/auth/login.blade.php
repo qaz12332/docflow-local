@@ -1,4 +1,4 @@
-<div class="glass rounded-2xl p-8 shadow-xl">
+<div class="glass rounded-2xl p-6 shadow-xl sm:p-8">
     <div class="mb-8 text-center">
         <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
             <span class="text-2xl font-black text-white">U</span>
@@ -10,14 +10,14 @@
     <form wire:submit="submit" class="space-y-4">
         <div>
             <label for="email" class="field-label">邮箱</label>
-            <input id="email" type="email" class="field-input" wire:model="email" value="{{ $email }}"
+            <input id="email" type="email" class="field-input text-base min-h-11" wire:model="email" value="{{ $email }}"
                    placeholder="name@example.com" autocomplete="username" required>
             @error('email') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
         </div>
 
         <div>
             <label for="password" class="field-label">密码</label>
-            <input id="password" type="password" class="field-input" wire:model="password"
+            <input id="password" type="password" class="field-input text-base min-h-11" wire:model="password"
                    autocomplete="current-password" required>
             @error('password') <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
         </div>
@@ -31,7 +31,7 @@
         </div>
 
         <button type="submit"
-                class="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand-600/30 transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50">
+                class="w-full min-h-11 rounded-lg bg-brand-600 px-4 py-2.5 text-base font-semibold text-white shadow-md shadow-brand-600/30 transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/50">
             登录
         </button>
     </form>

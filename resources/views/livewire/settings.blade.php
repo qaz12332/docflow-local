@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-6xl space-y-6 pb-10">
+<div class="mx-auto max-w-6xl space-y-6 pb-24 md:pb-10">
 
     {{-- 页头：标题与保存入口 --}}
     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -9,10 +9,12 @@
                     此处信息将作为所有生成商务文件的统一抬头（公司名、税号、开户行、联系方式等）。修改后点击右上角保存即可生效。
                 </p>
             </div>
-            <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">
-                <flux:icon name="check" class="h-4 w-4" />
-                保存更改
-            </flux:button>
+            <div class="mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent md:border-0 md:pt-0">
+                <flux:button wire:click="save" variant="primary" class="bg-brand-600 hover:bg-brand-700">
+                    <flux:icon name="check" class="h-4 w-4" />
+                    保存更改
+                </flux:button>
+            </div>
         </div>
     </div>
 
@@ -108,7 +110,7 @@
             </div>
             <div class="mt-4 flex flex-col gap-2">
                 <input type="file" wire:model="logoUpload" accept=".jpg,.jpeg,.png,.webp"
-                       class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-slate-300 dark:file:bg-brand-900/40 dark:file:text-brand-200">
+                       class="block w-full text-base text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700 hover:file:bg-brand-100 dark:text-slate-300 dark:file:bg-brand-900/40 dark:file:text-brand-200">
                 <flux:button wire:click="uploadLogo" variant="primary" size="sm" class="bg-brand-600 hover:bg-brand-700"
                              wire:loading.attr="disabled">上传 / 替换 Logo</flux:button>
                 @error('assetUpload') <p class="text-xs font-medium text-rose-700 dark:text-rose-300">{{ $message }}</p> @enderror
@@ -151,7 +153,7 @@
                     <div class="sm:col-span-2">
                         <label class="field-label">选择文件</label>
                         <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                               class="block w-full text-base text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
                     </div>
                 </div>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
@@ -175,7 +177,7 @@
                     <div class="space-y-2">
                         @forelse ($assetsByKind[$licenseKind] as $asset)
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
-                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="font-medium text-brand-700 hover:underline dark:text-brand-300">{{ $asset->label ?: $asset->file_name }}</a>
+                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="inline-block max-w-[240px] truncate align-bottom font-medium text-brand-700 hover:underline dark:text-brand-300" title="{{ $asset->file_name }}">{{ $asset->label ?: $asset->file_name }}</a>
                                 <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">预览</a>
                                 <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">下载</a>
                                 <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该证照？历史单据不受影响。"
@@ -187,7 +189,7 @@
                     </div>
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp,.pdf"
-                               class="block min-w-0 flex-1 text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                               class="block min-w-0 flex-1 text-base text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
                         <flux:button wire:click="uploadAssetFor('{{ $licenseKind }}')" size="sm" class="shrink-0"
                                      wire:loading.attr="disabled">快捷上传{{ $licenseTitle }}</flux:button>
                     </div>
@@ -250,7 +252,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">系统默认章</span>
-                                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $builtInSeal['file_name'] }}</span>
+                                        <span class="inline-block max-w-[240px] truncate rounded-md bg-slate-100 px-2 py-0.5 align-bottom text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300" title="{{ $builtInSeal['file_name'] }}">{{ $builtInSeal['file_name'] }}</span>
                                     </div>
                                     <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">未设置上传默认章时，新单据沿用此章。</p>
                                 </div>
@@ -271,7 +273,7 @@
                                         <div class="min-w-0 flex-1">
                                             <input type="text" wire:model.defer="editAssetLabel.{{ $asset->id }}"
                                                    placeholder="{{ $asset->label ?: $asset->file_name }}"
-                                                   class="field-input dark:bg-slate-900 dark:text-white !py-1.5 text-xs">
+                                                   class="field-input dark:bg-slate-900 dark:text-white !py-1.5 text-base">
                                             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                                 @if ($asset->is_default)
                                                     <span class="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">默认</span>
@@ -291,7 +293,7 @@
                         </div>
                         <div class="mt-3 flex flex-col gap-2">
                             <input type="file" wire:model="assetUpload" accept=".jpg,.jpeg,.png,.webp"
-                                   class="block w-full text-sm text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                                   class="block w-full text-base text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:font-medium file:text-slate-700 hover:file:bg-slate-100 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
                             <input type="text" wire:model.defer="assetLabel" placeholder="备注名（如：带编号版）"
                                    class="field-input dark:bg-slate-900 dark:text-white">
                             <flux:button wire:click="uploadAssetFor('{{ $sealKind }}')" variant="primary" size="sm" class="w-full bg-brand-600 hover:bg-brand-700"

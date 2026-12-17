@@ -35,7 +35,7 @@
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">账号</th>
@@ -50,7 +50,7 @@
                     @forelse ($users as $u)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3">
-                                <div class="font-medium text-slate-800 dark:text-slate-100">{{ $u->name }}</div>
+                                <div class="long-name-cell font-medium text-slate-800 dark:text-slate-100" title="{{ $u->name }}">{{ $u->name }}</div>
                                 <div class="text-xs text-slate-400 dark:text-slate-500">{{ $u->email }}</div>
                             </td>
                             <td class="px-4 py-3">

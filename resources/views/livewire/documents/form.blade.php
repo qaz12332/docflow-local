@@ -8,7 +8,7 @@
         </div>
     </div>
 
-    <form wire:submit.prevent="save" class="space-y-6">
+    <form wire:submit.prevent="save" class="space-y-6 pb-24 md:pb-0">
         {{-- 历史/已下线的单据类型在配置表里可能查不到（config() 返回 null → @include(null) 会 500）。
              这里降级为提示，保证旧数据的编辑页仍可打开，公共字段与打印设置照常可改。 --}}
         {{-- 注意：本文件必须保持「零 php 指令」。Blade 的 storePhpBlocks 正则是非贪婪配对的，
@@ -31,7 +31,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label class="field-label">盖章选择</label>
-                        <select class="field-input" wire:model="sealChoice">
+                        <select class="field-input max-w-full truncate" wire:model="sealChoice">
                             <option value="auto">系统默认（自动盖章）</option>
                             @foreach ($sealOptions as $sealId => $sealLabel)
                                 <option value="id:{{ $sealId }}">{{ $sealLabel }}</option>
@@ -55,7 +55,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label class="field-label">纸张尺寸</label>
-                    <select class="field-input" wire:model="printSettings.paper_size">
+                    <select class="field-input max-w-full truncate" wire:model="printSettings.paper_size">
                         <option value="A4" @selected(($printSettings['paper_size'] ?? 'A4') === 'A4')>A4（210×297mm）</option>
                         <option value="A5" @selected(($printSettings['paper_size'] ?? 'A4') === 'A5')>A5（148×210mm）</option>
                         <option value="LETTER" @selected(($printSettings['paper_size'] ?? 'A4') === 'LETTER')>Letter（216×279mm）</option>
@@ -63,7 +63,7 @@
                 </div>
                 <div>
                     <label class="field-label">页边距</label>
-                    <select class="field-input" wire:model="printSettings.margin">
+                    <select class="field-input max-w-full truncate" wire:model="printSettings.margin">
                         <option value="standard" @selected(($printSettings['margin'] ?? 'standard') === 'standard')>标准（14mm）</option>
                         <option value="narrow" @selected(($printSettings['margin'] ?? 'standard') === 'narrow')>窄（10mm）</option>
                         <option value="wide" @selected(($printSettings['margin'] ?? 'standard') === 'wide')>宽（18mm）</option>
@@ -71,7 +71,7 @@
                 </div>
                 <div>
                     <label class="field-label">页眉样式</label>
-                    <select class="field-input" wire:model="printSettings.header_style">
+                    <select class="field-input max-w-full truncate" wire:model="printSettings.header_style">
                         <option value="standard" @selected(($printSettings['header_style'] ?? 'standard') === 'standard')>标准（显示公司信头）</option>
                         <option value="none" @selected(($printSettings['header_style'] ?? 'standard') === 'none')>无页眉（隐藏信头）</option>
                     </select>
@@ -93,7 +93,7 @@
         </section>
 
         {{-- 操作区 --}}
-        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+        <div class="mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent">
             <button type="submit"
                     class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 保存

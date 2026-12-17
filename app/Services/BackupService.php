@@ -152,20 +152,26 @@ class BackupService
     }
 
     /**
-     * 执行一次完整备份（旧链路 + 新全量链路并联）。
+     * 执行一次备份（v3.4.0：默认仍是数据库 + 全量包双链路）。
+     *
+     * $withFull=false 为定时轻量模式：只跳过「生成 / 推送全量包」两步，
+     * 数据库链路（VACUUM INTO → gzip → 本地清理 → 云端推送 → 云端清理）
+     * 与全量模式逐字一致，绝不降级任何一致性 / 保留策略 / 校验语义。
      *
      * @param  bool  $manual  是否手动触发（仅用于结果标记）
-     * @return array{manual: bool, local: string|null, full: string|null, remote: string, full_remote: string, pruned_local: int, pruned_full: int, pruned_remote: int, pruned_full_remote: int, warnings: list<string>}
+     * @param  bool  $withFull  是否生成自包含全量包（默认 true，保持旧调用方行为）
+     * @return array{manual: bool, with_full: bool, local: string|null, full: string|null, full_checksum: string|null, remote: string, full_remote: string, pruned_local: int, pruned_full: int, pruned_remote: int, pruned_full_remote: int, warnings: list<string>}
      */
-    public function run(bool $manual = false): array
+    public function run(bool $manual = false, bool $withFull = true): array
     {
         // 每次 run() 独立收集清理警告，绝不把上一次的告警带入新结果。
         $this->pruneWarnings = [];
 
         $result = [
             'manual' => $manual,
+            'with_full' => $withFull,
             'local' => null,
-            'full' => null,
+            'full' => $withFull ? null : 'skipped',
             'full_checksum' => null,
             'remote' => 'skipped',
             'full_remote' => 'skipped',
@@ -186,16 +192,19 @@ class BackupService
             $this->lastResult = $result;
 
             // ── 新链路：用同一份一致性快照组装自包含全量包 ──
-            $fullSource = $this->restoreSnapshotFromGz($gz);
-            try {
-                $full = $this->buildFullPackage($fullSource);
-            } finally {
-                @unlink($fullSource);
+            // v3.4.0 轻量模式只跳过本段（不生成全量包）；上方数据库链路逐字不变。
+            if ($withFull) {
+                $fullSource = $this->restoreSnapshotFromGz($gz);
+                try {
+                    $full = $this->buildFullPackage($fullSource);
+                } finally {
+                    @unlink($fullSource);
+                }
+                $result['full'] = $full['full'];
+                $result['full_checksum'] = $full['checksum'];
+                $result['pruned_full'] = $this->pruneLocalArtifacts((int) config('backup.keep_full_local', 20));
+                $this->lastResult = $result;
             }
-            $result['full'] = $full['full'];
-            $result['full_checksum'] = $full['checksum'];
-            $result['pruned_full'] = $this->pruneLocalArtifacts((int) config('backup.keep_full_local', 20));
-            $this->lastResult = $result;
 
             $token = $this->resolveToken();
             if (! $token) {
@@ -210,13 +219,16 @@ class BackupService
                 $this->lastResult = $result;
 
                 // 全量包（含 .sha256）推独立子目录 backups/uplating/full/
-                $fullTar = $this->fullDir() . '/' . $full['full'];
-                $this->pushArtifact($fullTar, 'full');
-                $this->pushArtifact($fullTar . '.sha256', 'full');
-                $result['full_remote'] = 'ok';
-                $result['pruned_full_remote'] = $this->pruneArtifacts((int) config('backup.keep_full_remote', 30), 'full');
-                $result['warnings'] = $this->pruneWarnings;
-                $this->lastResult = $result;
+                // 轻量模式跳过整段：数据库云端推送 / 清理已在上方照常执行。
+                if ($withFull) {
+                    $fullTar = $this->fullDir() . '/' . $full['full'];
+                    $this->pushArtifact($fullTar, 'full');
+                    $this->pushArtifact($fullTar . '.sha256', 'full');
+                    $result['full_remote'] = 'ok';
+                    $result['pruned_full_remote'] = $this->pruneArtifacts((int) config('backup.keep_full_remote', 30), 'full');
+                    $result['warnings'] = $this->pruneWarnings;
+                    $this->lastResult = $result;
+                }
             }
 
             $result['warnings'] = $this->pruneWarnings;
@@ -577,13 +589,19 @@ class BackupService
             return;
         }
 
+        // v3.4.0：轻量模式只改日志文案，默认（完整备份）文案与旧版逐字一致。
+        $lightweight = ($result['with_full'] ?? true) === false;
         $description = '本地已存；GitHub：'
             . ($result['remote'] === 'skipped' ? 'skipped（未配置 Token）' : (string) $result['remote']);
-        if (! empty($result['full'])) {
+        if ($lightweight) {
+            $description .= '；全量包：skipped（轻量模式）';
+        } elseif (! empty($result['full'])) {
             $description .= '；全量包：' . $result['full'];
         }
         $description .= '；全量包云端：'
-            . ($result['full_remote'] === 'skipped' ? 'skipped（未配置 Token）' : (string) $result['full_remote']);
+            . ($lightweight
+                ? 'skipped（轻量模式）'
+                : ($result['full_remote'] === 'skipped' ? 'skipped（未配置 Token）' : (string) $result['full_remote']));
 
         // 清理旧云端备份失败属于警告：备份本身成功，但必须留下可追溯记录。
         $warnings = array_values(array_filter(

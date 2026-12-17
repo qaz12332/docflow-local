@@ -3,7 +3,7 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
             <a href="{{ route('customers.index') }}" class="text-sm text-slate-400 hover:text-brand-500">← 客户管理</a>
-            <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $customer->name }}</h2>
+            <h2 class="mt-1 max-w-full truncate text-2xl font-bold text-slate-900 dark:text-white" title="{{ $customer->name }}">{{ $customer->name }}</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {{ $customer->code ? '编号 '.$customer->code.' · ' : '' }}{{ $customer->category ?? '未分类' }}
                 @if($customer->level)· {{ $customer->level }} @endif
@@ -120,7 +120,7 @@
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">关联文档（{{ $documents->total() }}）</h3>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-5 py-2">类型</th>
@@ -138,7 +138,7 @@
                                 <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $meta['label'] ?? $doc->type }}</span>
                             </td>
                             <td class="px-5 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $doc->doc_no }}</td>
-                            <td class="px-5 py-2.5 text-slate-600 dark:text-slate-300">{{ $doc->title }}</td>
+                            <td class="max-w-[240px] px-5 py-2.5 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
                             <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
                             <td class="px-5 py-2.5 text-right">
                                 <div class="flex justify-end gap-3">
@@ -164,7 +164,7 @@
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">关联订单（{{ $orders->count() }}）</h3>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-5 py-2">订单号</th>
@@ -203,7 +203,7 @@
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">销售记录（{{ $sales->count() }}）</h3>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-5 py-2">日期</th>
@@ -218,7 +218,7 @@
                             <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $s->record_date ?? '—' }}</td>
                             <td class="px-5 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $s->amount !== null ? '¥'.number_format($s->amount,2) : '—' }}</td>
                             <td class="px-5 py-2.5 text-slate-600 dark:text-slate-300">{{ $s->order_id ? '已关联' : '—' }}</td>
-                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $s->remark ?? '' }}</td>
+                            <td class="max-w-[200px] px-5 py-2.5 text-slate-500 dark:text-slate-400"><span class="block truncate" title="{{ $s->remark ?? '' }}">{{ $s->remark ?? '' }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="px-5 py-8 text-center text-sm text-slate-400">暂无销售记录。</td></tr>

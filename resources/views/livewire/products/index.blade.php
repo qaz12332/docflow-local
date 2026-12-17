@@ -26,14 +26,14 @@
     {{-- 筛选 --}}
     <div class="mb-4 flex flex-wrap items-center gap-3">
         <input type="text" wire:model.live="search" placeholder="搜索名称 / 编号 / 规格 / 供应商"
-               class="field-input w-72" wire:loading.class="opacity-60">
-        <select wire:model.live="filterCategory" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
+               class="field-input w-full sm:w-72" wire:loading.class="opacity-60">
+        <select wire:model.live="filterCategory" class="field-input w-full py-1.5 sm:w-auto" wire:loading.class="opacity-60">
             <option value="">全部分类</option>
             @foreach ($categories as $cat)
                 <option value="{{ $cat }}">{{ $cat }}</option>
             @endforeach
         </select>
-        <select wire:model.live="filterSeries" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
+        <select wire:model.live="filterSeries" class="field-input w-full py-1.5 sm:w-auto" wire:loading.class="opacity-60">
             <option value="">全部系列</option>
             @foreach ($seriesOptions as $seriesOption)
                 <option value="{{ $seriesOption }}">{{ $seriesOption }}</option>
@@ -43,7 +43,7 @@
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[1080px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">编号</th>
@@ -65,22 +65,22 @@
                         {{-- 分组标题行：系列名 + 本组条数；未分组由组件排到末尾 --}}
                         <tr class="bg-slate-100/70 dark:bg-slate-700/60">
                             <th colspan="11" class="px-4 py-2.5 text-left text-xs font-semibold tracking-wide text-brand-700 dark:text-brand-300">
-                                {{ $seriesName }}（{{ $group->count() }}）
+                                <span class="inline-block max-w-[240px] truncate align-bottom" title="{{ $seriesName }}">{{ $seriesName }}（{{ $group->count() }}）</span>
                             </th>
                         </tr>
                         @foreach ($group as $p)
                             <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                                 <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $p->code ?? '—' }}</td>
-                                <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
-                                    <a href="{{ route('products.show', $p->id) }}" class="hover:text-brand-600 dark:hover:text-brand-400">{{ $p->name }}</a>
+                                <td class="min-w-0 max-w-[240px] px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                                    <a href="{{ route('products.show', $p->id) }}" class="block truncate hover:text-brand-600 dark:hover:text-brand-400" title="{{ $p->name }}">{{ $p->name }}</a>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->category ?? '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->series ?? '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->spec ?? '—' }}</td>
+                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->series ?? '—' }}">{{ $p->series ?? '—' }}</span></td>
+                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->spec ?? '—' }}">{{ $p->spec ?? '—' }}</span></td>
                                 <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->unit ?? '—' }}</td>
                                 <td class="px-4 py-3 text-right text-slate-800 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
                                 <td class="px-4 py-3 text-right text-slate-600 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
-                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $p->supplier ?? '—' }}</td>
+                                <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
                                 {{-- v2.3.0：资料列改为纯类型小标签——文件名只进 title 不占视觉空间；点击标签预览（可预览时），旁挂极小下载图标 --}}
                                 <td class="px-4 py-3">
                                     <div class="flex flex-wrap items-center gap-1">
@@ -96,7 +96,7 @@
                                                 @endif
                                                 <a href="{{ $file->url() }}" download="{{ $file->file_name }}"
                                                    title="下载 {{ $file->file_name }}" aria-label="下载 {{ $file->file_name }}"
-                                                   class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-700 dark:hover:text-brand-400">
+                                                   class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-slate-700 dark:hover:text-brand-400 min-h-11 min-w-11 md:min-h-0 md:min-w-0">
                                                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" class="h-3 w-3"
                                                          stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                                         <path d="M8 2v7m0 0 2.5-2.5M8 9 5.5 6.5M2.5 12.5h11"/>
@@ -110,9 +110,9 @@
                                 </td>
                                 <td class="px-4 py-3 text-right">
                                     <div class="flex justify-end gap-3">
-                                        <a href="{{ route('products.edit', $p->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                        <a href="{{ route('products.edit', $p->id) }}" class="inline-flex min-h-11 items-center px-1 text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
                                         <button wire:click="delete({{ $p->id }})" wire:confirm="确定删除该产品？"
-                                                class="text-rose-500 hover:text-rose-600">删除</button>
+                                                class="inline-flex min-h-11 items-center px-1 text-rose-500 hover:text-rose-600">删除</button>
                                     </div>
                                 </td>
                             </tr>

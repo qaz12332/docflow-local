@@ -6,7 +6,7 @@
         </div>
     </div>
 
-    <form wire:submit.prevent="save" class="space-y-6">
+    <form wire:submit.prevent="save" class="space-y-6 pb-24 md:pb-0">
 
         {{-- ── 第一段：基本信息 ── --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
@@ -45,7 +45,7 @@
                 </div>
                 <div>
                     <label class="field-label">分级</label>
-                    <select class="field-input" wire:model="level">
+                    <select class="field-input max-w-full truncate" wire:model="level">
                         <option value="" {{ $level == '' ? 'selected' : '' }}>未分级</option>
                         @foreach ($levels as $lv)
                             <option value="{{ $lv }}" {{ $level == $lv ? 'selected' : '' }}>{{ $lv }}</option>
@@ -110,7 +110,7 @@
                         <span class="inline-flex shrink-0 items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
                             {{ $file->typeLabel() }}
                         </span>
-                        <span class="truncate text-sm text-slate-700 dark:text-slate-200">{{ $file->file_name }}</span>
+                        <span class="truncate text-sm text-slate-700 dark:text-slate-200" title="{{ $file->file_name }}">{{ $file->file_name }}</span>
                         <span class="shrink-0 text-xs text-slate-400">{{ round($file->file_size / 1024, 1) }} KB</span>
                     </div>
                     <div class="flex items-center gap-3 shrink-0">
@@ -129,12 +129,12 @@
                     <label class="field-label">选择文件</label>
                     <input type="file" wire:model="uploadFile"
                            accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp,.doc,.docx"
-                           class="field-input text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
+                           class="field-input text-base file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
                     @error('uploadFile')<p class="field-help text-rose-500">{{ $message }}@enderror
                 </div>
                 <div>
                     <label class="field-label">文件类型</label>
-                    <select class="field-input w-auto py-1.5" wire:model="uploadFileType">
+                    <select class="field-input w-auto max-w-full truncate py-1.5" wire:model="uploadFileType">
                         @foreach ($fileTypeOptions as $val => $label)
                             <option value="{{ $val }}" {{ $uploadFileType == $val ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
@@ -151,7 +151,7 @@
             @endif
         </section>
 
-        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+        <div class="mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent">
             <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 保存
             </button>

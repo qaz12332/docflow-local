@@ -25,7 +25,7 @@
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">统计方式</label>
                 <select wire:model.live="rangeMode"
-                        class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                        class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-11 text-base text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                     <option value="month">按月</option>
                     <option value="custom">自定义区间</option>
                 </select>
@@ -35,18 +35,18 @@
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">年份月份</label>
                     <input type="month" wire:model.live="yearMonth" wire:change="applyMonth"
-                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-11 text-base text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                 </div>
             @else
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">开始日期</label>
                     <input type="date" wire:model.live="from" wire:change="applyCustom"
-                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-11 text-base text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                 </div>
                 <div>
                     <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">结束日期</label>
                     <input type="date" wire:model.live="to" wire:change="applyCustom"
-                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                           class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 min-h-11 text-base text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                 </div>
             @endif
 
@@ -93,7 +93,7 @@
     <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">销售收入明细</h3>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[640px] text-sm">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
                         <th class="px-3 py-2">日期</th>
@@ -107,10 +107,10 @@
                     @forelse ($sales as $s)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->record_date }}</td>
-                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $s->customer?->name ?? '—' }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $s->customer?->name ?? '—' }}">{{ $s->customer?->name ?? '—' }}</span></td>
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->order?->order_no ?? '—' }}</td>
                             <td class="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">¥{{ number_format((float) $s->amount, 2) }}</td>
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->remark ?? '' }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-500 dark:text-slate-400"><span class="block truncate" title="{{ $s->remark ?? '' }}">{{ $s->remark ?? '' }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="px-3 py-6 text-center text-sm text-slate-400">该区间暂无销售收入</td></tr>
@@ -130,7 +130,7 @@
             <span class="text-sm font-semibold text-amber-600 dark:text-amber-400">合计 ¥{{ number_format($receivableTotal, 2) }}</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[640px] text-sm">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
                         <th class="px-3 py-2">客户</th>
@@ -144,7 +144,7 @@
                 <tbody>
                     @forelse ($receivableOrders as $r)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
-                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $r['customer_name'] }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $r['customer_name'] }}">{{ $r['customer_name'] }}</span></td>
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $r['order_no'] }}</td>
                             <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ $r['status_label'] }}</td>
                             <td class="px-3 py-2 text-right font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($r['amount'], 2) }}</td>
@@ -163,7 +163,7 @@
     <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">支出明细</h3>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[640px] text-sm">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
                         <th class="px-3 py-2">日期</th>
@@ -179,10 +179,10 @@
                         <tr class="border-b border-slate-100 dark:border-slate-800">
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $e->record_date }}</td>
                             <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $e->categoryLabel() }}</td>
-                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $e->supplier ?? '—' }}</td>
-                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $e->product_name }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $e->supplier ?? '—' }}">{{ $e->supplier ?? '—' }}</span></td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $e->product_name }}">{{ $e->product_name }}</span></td>
                             <td class="px-3 py-2 text-right font-medium text-rose-600 dark:text-rose-400">¥{{ number_format((float) $e->total, 2) }}</td>
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $e->remark ?? '' }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-500 dark:text-slate-400"><span class="block truncate" title="{{ $e->remark ?? '' }}">{{ $e->remark ?? '' }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="px-3 py-6 text-center text-sm text-slate-400">该区间暂无支出记录</td></tr>
@@ -199,7 +199,7 @@
             <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-600 dark:bg-amber-900/30 dark:text-amber-300">仅扣库存，不计入利润</span>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[640px] text-sm">
                 <thead>
                     <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
                         <th class="px-3 py-2">日期</th>
@@ -213,10 +213,10 @@
                     @forelse ($consumptions as $c)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->record_date }}</td>
-                            <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $c->product_name }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $c->product_name }}">{{ $c->product_name }}</span></td>
                             <td class="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">{{ $c->qty }}</td>
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->unit ?? '—' }}</td>
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->remark ?? '' }}</td>
+                            <td class="max-w-[200px] px-3 py-2 text-slate-500 dark:text-slate-400"><span class="block truncate" title="{{ $c->remark ?? '' }}">{{ $c->remark ?? '' }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="px-3 py-6 text-center text-sm text-slate-400">该区间暂无生产消耗记录</td></tr>

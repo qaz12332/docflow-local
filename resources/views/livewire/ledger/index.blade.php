@@ -6,6 +6,13 @@
         </div>
     </div>
 
+    {{-- v3.3.0：手机上三个高频区块单独成段，提供锚点直达，避免一屏塞满 --}}
+    <nav class="mb-4 flex flex-wrap gap-2.5 md:hidden" aria-label="记账分区导航">
+        <a href="#section-expense" class="inline-flex min-h-11 items-center rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-900/30 dark:text-brand-300">记一笔支出</a>
+        <a href="#section-quick-items" class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">常用项目</a>
+        <a href="#section-stock" class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">进出存</a>
+    </nav>
+
     @if (session('notify'))
         <div class="mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
             {{ session('notify') }}
@@ -23,7 +30,7 @@
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">记一笔支出</h3>
                 <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">点一下常用项目 → 填金额 → 完成；化学品采购会自动入库</p>
             </div>
-            <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+            <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
                 <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
             </button>
         </div>
@@ -52,15 +59,15 @@
                         'items' => $dailyItems,
                     ],
                 ];
-                $newItemButtonClass = 'magnetic inline-flex shrink-0 items-center gap-1 rounded-xl border border-brand-600 bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:border-brand-500 dark:bg-brand-600 dark:hover:bg-brand-500';
+                $newItemButtonClass = 'magnetic inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-brand-600 bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:border-brand-500 dark:bg-brand-600 dark:hover:bg-brand-500';
             @endphp
-            <div class="mb-4 space-y-2.5" role="group" aria-label="常用支出项目">
+            <div id="section-quick-items" class="mb-4 space-y-2.5 scroll-mt-4" role="group" aria-label="常用支出项目">
                 @foreach($quickGroups as $group)
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
                         <span class="shrink-0 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300" title="{{ $group['hint'] }}">{{ $group['title'] }}</span>
                         @foreach($group['items'] as $key => $item)
                             <button type="button" wire:click="selectQuickItem('{{ $key }}')"
-                                    class="magnetic rounded-xl border px-3 py-2 text-left text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-brand-500 {{ $selectedQuickItem === $key ? 'border-brand-600 bg-brand-600 text-white shadow-sm dark:border-brand-500' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200 dark:hover:border-brand-600' }}">
+                                    class="magnetic inline-flex min-h-11 items-center rounded-xl border px-3 py-2 text-left text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-brand-500 {{ $selectedQuickItem === $key ? 'border-brand-600 bg-brand-600 text-white shadow-sm dark:border-brand-500' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200 dark:hover:border-brand-600' }}">
                                 <span>{{ $item['label'] ?? $key }}</span>
                                 @if(!empty($item['category_label']))
                                     <span class="ml-1 text-xs opacity-75">{{ $item['category_label'] }}</span>
@@ -72,7 +79,7 @@
                         @endforeach
                     </div>
                 @endforeach
-                <div class="flex flex-wrap items-center gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
                     <button type="button" wire:click="openNewQuickItem" class="{{ $newItemButtonClass }}">
                         <span class="text-base leading-none">＋</span>新建项目
                     </button>
@@ -147,14 +154,14 @@
 
         {{-- 支出明细（数据不变） --}}
         <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-700">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
+            <table class="w-full min-w-[720px] text-left text-sm">
+                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse($expenses as $e)
                         <tr>
                             <td class="px-5 py-3 text-slate-500">{{ $e->record_date }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $e->categoryLabel() }}</td>
-                            <td class="px-5 py-3 text-slate-700 dark:text-slate-200">{{ $e->product_name }}@if($e->supplier) <span class="text-slate-400">· {{ $e->supplier }}</span>@endif</td>
+                            <td class="px-5 py-3 text-slate-700 dark:text-slate-200"><span class="long-name-cell" title="{{ $e->product_name }}">{{ $e->product_name }}</span>@if($e->supplier) <span class="text-slate-400" title="{{ $e->supplier }}">· {{ $e->supplier }}</span>@endif</td>
                             <td class="px-5 py-3 text-slate-600">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@else — @endif</td>
                             <td class="px-5 py-3 font-medium text-slate-800 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
                             <td class="px-5 py-3 text-right"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" class="text-rose-500 hover:text-rose-600">删除</button></td>
@@ -182,8 +189,8 @@
             </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="w-full min-w-[720px] text-left text-sm">
+                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-5 py-3">品名</th>
                         <th class="px-5 py-3 text-right">本期进货量</th>
@@ -197,7 +204,7 @@
                         <tr>
                             <td class="px-5 py-3 text-slate-700 dark:text-slate-200">
                                 <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 dark:text-slate-200 dark:hover:text-brand-400">
-                                    {{ $row['name'] }} <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
+                                    <span class="inline-block max-w-[160px] truncate align-bottom" title="{{ $row['name'] }}">{{ $row['name'] }}</span> <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
                                     <span class="ml-1 text-xs text-brand-500">{{ $expandedName === $row['key'] ? '▾' : '▸' }}</span>
                                 </button>
                             </td>
@@ -262,7 +269,7 @@
 
     {{-- R4：每行「领料」弹层，只填数量与可选备注；提交走原封不动的 addConsumption() --}}
     @if($showQuickConsumeModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4" wire:click="closeQuickConsumeModal">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" wire:click="closeQuickConsumeModal">
             <form wire:submit.prevent="submitQuickConsumption" wire:click.stop class="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-800">
                 <div class="flex items-start justify-between gap-3">
                     <div>
@@ -297,7 +304,7 @@
                 <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-xs dark:bg-slate-700/50" role="group" aria-label="支出合计区间">
                     @foreach(['month' => '月度', 'quarter' => '季度', 'year' => '年度'] as $periodKey => $periodLabel)
                         <button type="button" wire:click="setExpensePeriod('{{ $periodKey }}')" wire:loading.attr="disabled"
-                                class="rounded-md px-2 py-1 font-medium transition {{ $expensePeriod === $periodKey ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">{{ $periodLabel }}</button>
+                                class="min-h-11 min-w-11 rounded-md px-2 py-1 font-medium transition {{ $expensePeriod === $periodKey ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">{{ $periodLabel }}</button>
                     @endforeach
                 </div>
             </div>
@@ -334,7 +341,7 @@
     {{-- R1：常用项目管理抽屉（不新增页面 / 菜单 / 路由；只写 quick_expense_items 新表） --}}
     @if($showQuickItemManager)
         <div class="fixed inset-0 z-50 flex justify-end bg-slate-900/40" wire:click="closeQuickItemManager">
-            <aside class="h-full max-h-[85vh] w-full max-w-md overflow-y-auto bg-white p-5 shadow-xl dark:bg-slate-800" wire:click.stop>
+            <aside class="h-full max-h-[85vh] w-full max-w-md overflow-y-auto bg-white p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl dark:bg-slate-800" wire:click.stop>
                 <div class="mb-4 flex items-start justify-between gap-3">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">管理常用项目</h3>
@@ -352,7 +359,7 @@
                     </div>
                     <div>
                         <label class="field-label">类别</label>
-                        <select class="field-input" wire:model="qiCategory">
+                        <select class="field-input max-w-full truncate" wire:model="qiCategory">
                             @foreach(\App\Models\PurchaseRecord::$creatableCategories as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach

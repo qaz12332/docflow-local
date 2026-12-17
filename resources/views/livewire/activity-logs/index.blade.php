@@ -34,7 +34,7 @@
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">时间</th>
@@ -51,7 +51,7 @@
                             <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">
                                 {{ $log->created_at?->format('Y-m-d H:i:s') ?? '—' }}
                             </td>
-                            <td class="px-4 py-3 text-slate-800 dark:text-slate-100">{{ $log->user_name ?? '—' }}</td>
+                            <td class="max-w-[160px] px-4 py-3 text-slate-800 dark:text-slate-100"><span class="block truncate" title="{{ $log->user_name ?? '—' }}">{{ $log->user_name ?? '—' }}</span></td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ $log->action_label }}</span>
                             </td>
@@ -63,7 +63,7 @@
                                     <span class="text-slate-300 dark:text-slate-600">—</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $log->description ?? '—' }}</td>
+                            <td class="max-w-[240px] px-4 py-3 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $log->description ?? '—' }}">{{ $log->description ?? '—' }}</span></td>
                             <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-400 dark:text-slate-500">{{ $log->ip_address ?? '—' }}</td>
                         </tr>
                     @empty

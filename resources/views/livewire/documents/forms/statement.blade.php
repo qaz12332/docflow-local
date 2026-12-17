@@ -4,7 +4,7 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="sm:col-span-2 lg:col-span-4">
             <label class="field-label">选择客户（从客户库带出信息，留空可手填）</label>
-            <select class="field-input" wire:model="selectedCustomerId">
+            <select class="field-input max-w-full truncate" wire:model="selectedCustomerId">
                 <option value="">— 手动输入 / 不在客户库 —</option>
                 @foreach ($customerOptions as $opt)
                     <option value="{{ $opt->id }}" @selected($selectedCustomerId == $opt->id)>{{ $opt->name }}@if($opt->code)（{{ $opt->code }}）@endif</option>
@@ -73,8 +73,8 @@
     </div>
 
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="text-xs uppercase tracking-wide text-slate-400">
+        <table class="block w-full min-w-0 md:table md:min-w-[640px] text-sm">
+            <thead class="hidden md:table-header-group text-xs uppercase tracking-wide text-slate-400">
                 <tr>
                     <th class="px-2 py-2 text-left">选产品</th>
                     <th class="px-2 py-2 text-left">订单日期</th>
@@ -90,28 +90,28 @@
                     <th class="px-2 py-2"></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody class="block md:table-row-group">
                 @foreach (($data['items'] ?? []) as $i => $it)
-                    <tr class="border-t border-slate-100 dark:border-slate-700">
-                        <td class="p-1">
-                            <select class="field-input w-full text-xs" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
+                    <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                        <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">选产品</span>
+                            <select class="field-input w-full max-w-full truncate text-base" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
                                 <option value="">— 手填 —</option>
                                 @foreach ($productOptions as $po)
                                     <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>
                                 @endforeach
                             </select>
                         </td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.order_date" value="{{ $it['order_date'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.order_no" value="{{ $it['order_no'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.ship_date" value="{{ $it['ship_date'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.due_date" value="{{ $it['due_date'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
-                        <td class="p-1 text-right">
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">订单日期</span><input class="field-input" wire:model="data.items.{{ $i }}.order_date" value="{{ $it['order_date'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">品名</span><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">订单号</span><input class="field-input" wire:model="data.items.{{ $i }}.order_no" value="{{ $it['order_no'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">出货日期</span><input class="field-input" wire:model="data.items.{{ $i }}.ship_date" value="{{ $it['ship_date'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">数量</span><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}" inputmode="decimal"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单位</span><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单价(含税)</span><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}" inputmode="decimal"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">总金额</span><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly inputmode="decimal"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">到期日</span><input class="field-input" wire:model="data.items.{{ $i }}.due_date" value="{{ $it['due_date'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">备注</span><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                        <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right">
                             <button type="button" wire:click="removeItem('items', {{ $i }})"
                                     class="text-rose-400 hover:text-rose-600" title="删除此行">✕</button>
                         </td>

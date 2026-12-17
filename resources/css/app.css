@@ -36,6 +36,9 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+        /* iPhone Safari 自动放大文本会让窄屏布局错乱，锁定缩放比例（不禁用用户缩放） */
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
     }
 
     body {
@@ -55,6 +58,40 @@
         transition-property: background-color, border-color, color, fill, stroke;
         transition-duration: 200ms;
         transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ===== v3.2.0 手机适配（iPhone 16 Pro 优先 / 安卓兼顾）=====
+       触控目标下限 44px（Apple HIG）；输入框字号 16px 防止 iPhone Safari 聚焦时自动放大页面。
+       这里只加尺寸与排版约束，不改按钮文案、不改 DOM 结构、不影响 md 以上桌面布局。 */
+    @media (max-width: 767px) {
+        a,
+        button,
+        summary,
+        [role='button'] {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        input:not([type='hidden']):not([type='checkbox']):not([type='radio']),
+        select,
+        textarea {
+            min-height: 44px;
+            font-size: 16px;
+        }
+
+        input[type='checkbox'],
+        input[type='radio'] {
+            width: 22px;
+            height: 22px;
+        }
+
+        label:has(input[type='checkbox']),
+        label:has(input[type='radio']) {
+            min-height: 44px;
+        }
     }
 }
 
@@ -85,13 +122,63 @@
     }
 
     .field-input {
-        @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm transition
+        /* text-base(16px)：iPhone Safari 小于 16px 会在聚焦时自动放大整页 */
+        @apply w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-800 shadow-sm transition
                focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30
                dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500;
     }
 
+    /* 横向滚动容器：表格在手机上左右滑，不再压成一团；iPhone 上滚动条可见 */
+    .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .overflow-x-auto::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .overflow-x-auto::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .overflow-x-auto::-webkit-scrollbar-thumb {
+        border-radius: 9999px;
+        background-color: #cbd5e1;
+    }
+
+    .dark .overflow-x-auto {
+        scrollbar-color: #475569 transparent;
+    }
+
+    .dark .overflow-x-auto::-webkit-scrollbar-thumb {
+        background-color: #475569;
+    }
+
     .field-help {
         @apply mt-1 text-xs text-slate-400 dark:text-slate-500;
+    }
+
+    /* ===== v3.3.0 手机高频场景优化 ===== */
+
+    /* 卡片式明细的字段名：手机上显示，桌面恢复表格表头 */
+    .mobile-field-label {
+        @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400 md:hidden;
+    }
+
+    /* 长名称防护：truncate 必须配合 min-w-0 才能收缩，完整值放 title 供悬停/长按查看 */
+    .long-name {
+        @apply block min-w-0 max-w-full truncate;
+    }
+
+    .long-name-cell {
+        @apply block min-w-0 max-w-[200px] truncate;
+    }
+
+    /* 手机固定底部操作栏：桌面由同元素上的 md:static 等工具类恢复原位 */
+    .mobile-action-bar {
+        @apply fixed bottom-0 inset-x-0 z-40 md:static;
     }
 
     /* 磁吸按钮微交互 */

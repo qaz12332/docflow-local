@@ -5,7 +5,7 @@
     // （客户自动带出、付款方式反馈、产品选择都挂掉）。这里改用与原 statement 明细同款的
     // 原生 <select> + wire:change 调用 applyProduct，稳定可靠。
 @endphp
-<select class="field-input w-full text-xs" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
+<select class="field-input w-full max-w-full truncate text-base" wire:model="data.items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
     <option value="">— 手填 —</option>
     @foreach ($productOptions as $po)
         <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>

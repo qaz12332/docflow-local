@@ -37,7 +37,7 @@
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">编号</th>
@@ -56,12 +56,12 @@
                     @forelse ($customers as $c)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $c->code ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-800 dark:text-slate-100">
-                                <a href="{{ route('customers.show', $c->id) }}" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ $c->name }}</a>
+                            <td class="min-w-0 max-w-[200px] px-4 py-3 text-slate-800 dark:text-slate-100">
+                                <a href="{{ route('customers.show', $c->id) }}" class="block truncate font-semibold text-brand-700 hover:underline dark:text-brand-300" title="{{ $c->name }}">{{ $c->name }}</a>
                             </td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->contact_name ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->phone ?? '—' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $c->category ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300"><span class="long-name-cell" title="{{ $c->category ?? '—' }}">{{ $c->category ?? '—' }}</span></td>
                             <td class="px-4 py-3">
                                 @if($c->level)
                                     <span class="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{{ $c->level }}</span>

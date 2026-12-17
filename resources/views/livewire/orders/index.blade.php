@@ -66,7 +66,7 @@
 
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">订单号</th>
@@ -91,7 +91,7 @@
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->type === 'purchase' ? '采购' : '销售' }}</td>
-                            <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->customer?->name ?? '—' }}</td>
+                            <td class="min-w-0 max-w-[200px] px-4 py-3 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $o->customer?->name ?? '—' }}">{{ $o->customer?->name ?? '—' }}</span></td>
                             <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $o->order_date ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount, 2) }}</td>
                             <td class="px-4 py-3">

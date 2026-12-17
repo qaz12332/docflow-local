@@ -11,7 +11,7 @@
                     <flux:icon name="sparkles" class="h-4 w-4" />
                     <span>自动化业务管理系统</span>
                 </div>
-                <h1 class="mt-2 text-xl font-bold tracking-tight sm:text-2xl">欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}</h1>
+                <h1 class="mt-2 max-w-full truncate text-xl font-bold tracking-tight sm:text-2xl" title="欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}">欢迎使用 {{ $company?->company_name ?? '优镀文件管理系统' }}</h1>
                 <p class="mt-1 text-xs text-brand-100/90">{{ now()->format('Y-m-d') }} · v{{ config('version.app') }} · 一站式管理单据、客户、订单与经营记账</p>
             </div>
 
@@ -33,9 +33,9 @@
             @if($arTodoCount > 1)
                 <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-xs dark:bg-slate-700/50" role="group" aria-label="应收排序">
                     <button type="button" wire:click="setArSort('aging')"
-                            class="rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'aging' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">账龄</button>
+                            class="min-h-11 min-w-11 rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'aging' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">账龄</button>
                     <button type="button" wire:click="setArSort('amount')"
-                            class="rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'amount' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">金额</button>
+                            class="min-h-11 min-w-11 rounded-md px-2.5 py-1 font-medium transition {{ $arSort === 'amount' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-600 dark:text-brand-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' }}">金额</button>
                 </div>
             @endif
         </div>
@@ -47,7 +47,7 @@
                         <a href="{{ $row['url'] }}" class="group flex flex-wrap items-center justify-between gap-3 px-5 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="font-semibold {{ $row['days'] > 90 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100' }}">{{ $row['name'] }}</span>
+                                    <span class="block max-w-[200px] truncate font-semibold {{ $row['days'] > 90 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100' }}" title="{{ $row['name'] }}">{{ $row['name'] }}</span>
                                     <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {{ $row['days'] > 90 ? 'bg-rose-50 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400' : 'bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400' }}">{{ $row['bucket'] }}</span>
                                 </div>
                                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -92,11 +92,11 @@
     <section id="quick-links" class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
         <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">常用入口</h2>
         <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <a href="{{ route('ledger.index') }}" class="inline-flex items-center justify-center rounded-xl border border-brand-200 bg-brand-50 px-3 py-3 text-sm font-semibold text-brand-700 transition hover:border-brand-400 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">＋记一笔支出</a>
-            <a href="{{ route('documents.create', 'quotation') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建报价</a>
-            <a href="{{ route('customers.create') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建客户</a>
-            <a href="{{ route('files.index') }}" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋传资料</a>
-            <a href="{{ route('ledger.index') }}#section-stock" class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋查库存</a>
+            <a href="{{ route('ledger.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-200 bg-brand-50 px-3 py-3 text-sm font-semibold text-brand-700 transition hover:border-brand-400 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">＋记一笔支出</a>
+            <a href="{{ route('documents.create', 'quotation') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建报价</a>
+            <a href="{{ route('customers.create') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋新建客户</a>
+            <a href="{{ route('files.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋传资料</a>
+            <a href="{{ route('ledger.index') }}#section-stock" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 dark:border-slate-600 dark:bg-slate-700/40 dark:text-slate-200">＋查库存</a>
         </div>
     </section>
 
@@ -113,14 +113,14 @@
                     <span class="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-900/20 dark:text-rose-400">{{ $stockWarnings->count() }}</span>
                 @endif
             </h2>
-            <a href="{{ route('ledger.index') }}#section-stock" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">查看库存 →</a>
+            <a href="{{ route('ledger.index') }}#section-stock" class="inline-flex min-h-11 items-center text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">查看库存 →</a>
         </div>
 
         @if($stockWarnings->isNotEmpty())
             <ul class="mt-3 flex flex-wrap gap-2">
                 @foreach($stockWarnings as $inv)
                     <li class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs {{ $inv['level'] === 'out' ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-800/40 dark:bg-rose-900/20 dark:text-rose-400' : 'border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-400' }}">
-                        <span class="max-w-32 truncate font-medium">{{ $inv['name'] }}</span>
+                        <span class="max-w-32 truncate font-medium" title="{{ $inv['name'] }}">{{ $inv['name'] }}</span>
                         <span class="font-semibold">{{ number_format($inv['qty'], 1) }}{{ $inv['unit'] ? ' ' . $inv['unit'] : '' }}</span>
                         <span class="rounded-full {{ $inv['level'] === 'out' ? 'bg-rose-500' : 'bg-amber-500' }} px-2 py-0.5 text-[11px] font-semibold text-white">{{ $inv['level'] === 'out' ? '缺货' : '偏低' }}</span>
                     </li>
@@ -172,7 +172,7 @@
                             @foreach ($analytics['topCustomers'] as $c)
                                 <div>
                                     <div class="flex items-center justify-between text-sm">
-                                        <span class="truncate font-medium text-slate-800 dark:text-slate-100">{{ $c['name'] }}</span>
+                                        <span class="truncate font-medium text-slate-800 dark:text-slate-100" title="{{ $c['name'] }}">{{ $c['name'] }}</span>
                                         <span class="ml-2 shrink-0 text-slate-500 dark:text-slate-400">¥{{ number_format($c['total'], 0) }} · {{ $c['pct'] }}%</span>
                                     </div>
                                     <div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
@@ -201,7 +201,7 @@
                                 @endphp
                                 <div class="flex items-center justify-between gap-3">
                                     <div class="min-w-0">
-                                        <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $p['name'] }}</div>
+                                        <div class="truncate text-sm font-medium text-slate-800 dark:text-slate-100" title="{{ $p['name'] }}">{{ $p['name'] }}</div>
                                         <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
                                             <div class="h-full rounded-full bg-brand-500" style="width: {{ $pct }}%"></div>
                                         </div>

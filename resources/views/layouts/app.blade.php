@@ -2,7 +2,8 @@
 <html lang="zh-CN" class="">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- viewport-fit=cover 让 env(safe-area-inset-*) 在 iOS 生效，配合各处安全区 padding 避开灵动岛/Home Indicator --}}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="优镀文件管理系统 — 自动化文件生成与业务管理">
     <title>@yield('title', '优镀文件管理系统')</title>
 
@@ -30,7 +31,8 @@
         <aside class="fixed inset-y-0 left-0 z-50 w-72 transform border-r border-slate-200 bg-white/80 backdrop-blur-xl transition-transform duration-300 dark:border-slate-800 dark:bg-slate-900/80
                     md:static md:translate-x-0"
                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
-            <div class="flex h-full flex-col">
+            {{-- v3.2.0：侧边抽屉避开灵动岛 / 底部 Home Indicator 安全区 --}}
+            <div class="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
                 {{-- 品牌区 --}}
                 <div class="flex items-center gap-3 px-6 py-5">
                     <div class="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-600/30">
@@ -87,7 +89,7 @@
                         @foreach ($items as $item)
                             @php $active = request()->routeIs($item['active'] ?? $item['route']); @endphp
                             <a href="{{ route($item['route']) }}"
-                               class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
+                               class="group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
                                       {{ $active
                                           ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
                                           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
@@ -102,7 +104,7 @@
                 <div class="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
                     @php $settingsActive = request()->routeIs('settings.*'); @endphp
                     <a href="{{ route('settings.index') }}"
-                       class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
+                       class="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200
                               {{ $settingsActive ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white' }}">
                         <flux:icon name="cog-6-tooth" class="h-5 w-5" />
                         <span>系统设置</span>
@@ -125,13 +127,14 @@
 
         {{-- 主区域 --}}
         <div class="flex min-w-0 flex-1 flex-col">
-            {{-- 顶栏 --}}
-            <header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-slate-200 bg-white/70 px-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 sm:px-6">
-                <button @click="sidebarOpen = true" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden">
+            {{-- 顶栏：v3.2.0 手机端允许换行，并避开灵动岛 / 刘海安全区 --}}
+            <header class="sticky top-0 z-30 flex h-auto min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 bg-white/70 py-1 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:pl-[calc(1.5rem+env(safe-area-inset-left))] sm:pr-[calc(1.5rem+env(safe-area-inset-right))] md:h-16 md:flex-nowrap md:gap-4 md:py-0 dark:border-slate-800 dark:bg-slate-900/70">
+                {{-- 汉堡按钮：手机保持 44×44 触控区 --}}
+                <button @click="sidebarOpen = true" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 md:hidden">
                     <flux:icon name="bars-3" class="h-6 w-6" />
                 </button>
 
-                <h1 class="text-base font-semibold text-slate-900 dark:text-white">@yield('header', '概览')</h1>
+                <h1 class="min-w-0 truncate text-base font-semibold text-slate-900 dark:text-white">@yield('header', '概览')</h1>
 
                 <div class="ml-auto flex items-center gap-2">
                     {{-- 主题切换 --}}
@@ -143,19 +146,19 @@
                                 applyTheme(v);
                             }
                         }"
-                         class="flex items-center rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                         class="flex items-center rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800 md:p-1">
                         <button @click="set('light')" title="浅色"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                class="flex h-11 w-11 items-center justify-center rounded-lg transition-all duration-200 md:h-8 md:w-8"
                                 :class="theme === 'light' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
                             <flux:icon name="sun" class="h-4 w-4" />
                         </button>
                         <button @click="set('dark')" title="深色"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                class="flex h-11 w-11 items-center justify-center rounded-lg transition-all duration-200 md:h-8 md:w-8"
                                 :class="theme === 'dark' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
                             <flux:icon name="moon" class="h-4 w-4" />
                         </button>
                         <button @click="set('system')" title="跟随系统"
-                                class="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200"
+                                class="flex h-11 w-11 items-center justify-center rounded-lg transition-all duration-200 md:h-8 md:w-8"
                                 :class="theme === 'system' ? 'bg-white text-brand-600 shadow-sm dark:bg-slate-700 dark:text-brand-400' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'">
                             <flux:icon name="computer-desktop" class="h-4 w-4" />
                         </button>
@@ -163,17 +166,17 @@
 
                     <div class="ml-1 flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-1.5 dark:bg-slate-800">
                         <flux:icon name="user-circle" class="h-6 w-6 text-slate-400" />
-                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ auth()->user()?->name }}</span>
+                        <span class="hidden max-w-28 truncate text-sm font-medium text-slate-700 sm:inline dark:text-slate-300">{{ auth()->user()?->name }}</span>
                         <form method="POST" action="{{ route('logout') }}" class="ml-1">
                             @csrf
-                            <button type="submit" class="text-xs font-medium text-slate-400 transition hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400">退出</button>
+                            <button type="submit" class="inline-flex min-h-11 items-center px-1 text-xs font-medium text-slate-400 transition hover:text-red-500 md:min-h-0 dark:text-slate-500 dark:hover:text-red-400">退出</button>
                         </form>
                     </div>
                 </div>
             </header>
 
-            {{-- 内容 --}}
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            {{-- 内容：底部避开 iPhone Home Indicator，左右避开横屏安全区 --}}
+            <main class="flex-1 py-6 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pl-[calc(1.5rem+env(safe-area-inset-left))] sm:pr-[calc(1.5rem+env(safe-area-inset-right))] lg:pl-[calc(2rem+env(safe-area-inset-left))] lg:pr-[calc(2rem+env(safe-area-inset-right))]">
                 {{ $slot }}
             </main>
         </div>

@@ -47,8 +47,8 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+            <table class="block w-full min-w-0 md:table md:min-w-[640px] text-left text-sm">
+                <thead class="hidden md:table-header-group bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-2 py-2">选产品</th>
                         <th class="px-2 py-2">品名</th>
@@ -61,20 +61,20 @@
                         <th class="px-2 py-2"></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="block md:table-row-group">
                     @foreach ($data['items'] ?? [] as $i => $it)
-                        <tr class="align-top border-t border-slate-100 dark:border-slate-700">
-                            <td class="p-1">
+                        <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                            <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">选产品</span>
                                 @include('livewire.documents.partials.product-picker', ['i' => $i, 'it' => $it])
                             </td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}"></td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}"></td>
-                            <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly></td>
-                            <td class="p-1"><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
-                            <td class="p-1 text-right">
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">品名</span><input class="field-input" wire:model="data.items.{{ $i }}.name" value="{{ $it['name'] ?? '' }}"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">规格</span><input class="field-input" wire:model="data.items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">数量</span><input class="field-input" wire:model="data.items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}" inputmode="decimal"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单位</span><input class="field-input" wire:model="data.items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单价</span><input class="field-input" wire:model="data.items.{{ $i }}.price" value="{{ $it['price'] ?? '' }}" inputmode="decimal"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">金额</span><input class="field-input bg-slate-50 dark:bg-slate-900" wire:model="data.items.{{ $i }}.amount" value="{{ $it['amount'] ?? '' }}" readonly inputmode="decimal"></td>
+                            <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">备注</span><input class="field-input" wire:model="data.items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                            <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right">
                                 <button type="button" wire:click="removeItem('items', {{ $i }})"
                                         class="text-rose-500 hover:text-rose-600">删除</button>
                             </td>

@@ -16,21 +16,21 @@
         @endif
     </div>
 
-    <form wire:submit.prevent="save" class="space-y-6">
+    <form wire:submit.prevent="save" class="space-y-6 pb-24 md:pb-0">
         {{-- 基本信息 --}}
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">订单信息</h3>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                     <label class="field-label">订单类型</label>
-                    <select class="field-input" wire:model="type">
+                    <select class="field-input max-w-full truncate" wire:model="type">
                         <option value="sale" {{ $type == 'sale' ? 'selected' : '' }}>销售订单</option>
                         <option value="purchase" {{ $type == 'purchase' ? 'selected' : '' }}>采购订单</option>
                     </select>
                 </div>
                 <div>
                     <label class="field-label">订单状态</label>
-                    <select class="field-input" wire:model="status">
+                    <select class="field-input max-w-full truncate" wire:model="status">
                         <option value="draft" {{ $status == 'draft' ? 'selected' : '' }}>草稿</option>
                         <option value="shipped" {{ $status == 'shipped' ? 'selected' : '' }}>已发货</option>
                         <option value="reconciled" {{ $status == 'reconciled' ? 'selected' : '' }}>已对账</option>
@@ -39,7 +39,7 @@
                 </div>
                 <div>
                     <label class="field-label">客户</label>
-                    <select class="field-input" wire:model="customer_id">
+                    <select class="field-input max-w-full truncate" wire:model="customer_id">
                         <option value="">（无 / 供应商）</option>
                         @foreach ($customers as $c)
                             <option value="{{ $c->id }}" {{ $customer_id == $c->id ? 'selected' : '' }}>{{ $c->name }}</option>
@@ -86,8 +86,8 @@
                 </button>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
+                <table class="block w-full min-w-0 md:table md:min-w-[640px] text-left text-sm">
+                    <thead class="hidden md:table-header-group bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                         <tr>
                             <th class="px-2 py-2">选产品</th>
                             <th class="px-2 py-2">产品名称</th>
@@ -100,25 +100,25 @@
                             <th class="px-2 py-2"></th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody class="block md:table-row-group">
                         @foreach ($items as $i => $it)
-                            <tr class="align-top border-t border-slate-100 dark:border-slate-700">
-                                <td class="p-1">
-                                    <select class="field-input w-full text-xs" wire:model="items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
+                            <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                                <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">选产品</span>
+                                    <select class="field-input w-full max-w-full truncate text-base" wire:model="items.{{ $i }}.product_id" wire:change="applyProduct({{ $i }}, $event.target.value)">
                                         <option value="">— 手填 —</option>
                                         @foreach ($productOptions as $po)
                                             <option value="{{ $po->id }}" @selected(($it['product_id'] ?? '') == $po->id)>{{ $po->name }}@if($po->code)（{{ $po->code }}）@endif</option>
                                         @endforeach
                                     </select>
                                 </td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.product_name" value="{{ $it['product_name'] ?? '' }}"></td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}" inputmode="decimal"></td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.unit_price" value="{{ $it['unit_price'] ?? '' }}" inputmode="decimal"></td>
-                                <td class="p-1"><input class="field-input bg-slate-50 dark:bg-slate-900" value="{{ $it['subtotal'] ?? '0.00' }}" readonly></td>
-                                <td class="p-1"><input class="field-input" wire:model="items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
-                                <td class="p-1 text-right">
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">产品名称</span><input class="field-input" wire:model="items.{{ $i }}.product_name" value="{{ $it['product_name'] ?? '' }}"></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">规格</span><input class="field-input" wire:model="items.{{ $i }}.spec" value="{{ $it['spec'] ?? '' }}"></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">数量</span><input class="field-input" wire:model="items.{{ $i }}.qty" value="{{ $it['qty'] ?? '' }}" inputmode="decimal"></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单位</span><input class="field-input" wire:model="items.{{ $i }}.unit" value="{{ $it['unit'] ?? '' }}"></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">单价</span><input class="field-input" wire:model="items.{{ $i }}.unit_price" value="{{ $it['unit_price'] ?? '' }}" inputmode="decimal"></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">小计</span><input class="field-input bg-slate-50 dark:bg-slate-900" value="{{ $it['subtotal'] ?? '0.00' }}" readonly></td>
+                                <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">备注</span><input class="field-input" wire:model="items.{{ $i }}.remark" value="{{ $it['remark'] ?? '' }}"></td>
+                                <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right">
                                     <button type="button" wire:click="removeItem({{ $i }})" class="text-rose-500 hover:text-rose-600">删除</button>
                                 </td>
                             </tr>
@@ -151,7 +151,7 @@
             </section>
         @endif
 
-        <div class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+        <div class="mobile-action-bar fixed bottom-0 inset-x-0 z-40 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white/95 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur md:static md:bg-transparent md:px-0 md:pb-0 md:pt-5 md:shadow-none md:backdrop-blur-none dark:border-slate-700 dark:bg-slate-900/95 md:dark:bg-transparent">
             <button type="submit" class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 保存
             </button>

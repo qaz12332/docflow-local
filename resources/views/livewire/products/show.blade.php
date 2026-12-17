@@ -3,14 +3,14 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
             <a href="{{ route('products.index') }}" class="text-sm text-slate-400 hover:text-brand-500">← 产品库</a>
-            <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $product->name }}</h2>
+            <h2 class="mt-1 max-w-full truncate text-2xl font-bold text-slate-900 dark:text-white" title="{{ $product->name }}">{{ $product->name }}</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {{ $product->code ? '编号 '.$product->code.' · ' : '' }}{{ $product->category ?? '未分类' }}
                 @if($product->series)· {{ $product->series }} @endif
             </p>
         </div>
         <a href="{{ route('products.edit', $product->id) }}"
-           class="magnetic rounded-xl border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
+           class="magnetic inline-flex min-h-11 items-center rounded-xl border border-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
             编辑产品
         </a>
     </div>
@@ -31,11 +31,11 @@
             </div>
             <div>
                 <div class="field-label">药水系列</div>
-                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ $product->series ?: '—' }}</div>
+                <div class="long-name mt-1 text-sm text-slate-700 dark:text-slate-200" title="{{ $product->series ?: '—' }}">{{ $product->series ?: '—' }}</div>
             </div>
             <div>
                 <div class="field-label">规格 / 单位</div>
-                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ trim(($product->spec ?? '') . ' ' . ($product->unit ?? '')) ?: '—' }}</div>
+                <div class="long-name mt-1 text-sm text-slate-700 dark:text-slate-200" title="{{ trim(($product->spec ?? '') . ' ' . ($product->unit ?? '')) ?: '—' }}">{{ trim(($product->spec ?? '') . ' ' . ($product->unit ?? '')) ?: '—' }}</div>
             </div>
             <div>
                 <div class="field-label">标准售价</div>
@@ -47,12 +47,12 @@
             </div>
             <div class="sm:col-span-2">
                 <div class="field-label">默认供应商</div>
-                <div class="mt-1 text-sm text-slate-700 dark:text-slate-200">{{ $product->supplier ?: '—' }}</div>
+                <div class="long-name mt-1 text-sm text-slate-700 dark:text-slate-200" title="{{ $product->supplier ?: '—' }}">{{ $product->supplier ?: '—' }}</div>
             </div>
             @if($product->remark)
                 <div class="sm:col-span-2 lg:col-span-4">
                     <div class="field-label">备注</div>
-                    <div class="mt-1 whitespace-pre-line text-sm text-slate-700 dark:text-slate-200">{{ $product->remark }}</div>
+                    <div class="mt-1 whitespace-pre-line break-words text-sm text-slate-700 dark:text-slate-200" title="{{ $product->remark }}">{{ $product->remark }}</div>
                 </div>
             @endif
         </div>
@@ -65,7 +65,7 @@
         <form wire:submit.prevent="uploadAttachment" class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-900/50">
             <div>
                 <label class="field-label">附件类型</label>
-                <select class="field-input" wire:model="uploadFileType">
+                <select class="field-input max-w-full truncate" wire:model="uploadFileType">
                     @foreach ($fileTypeOptions as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                     @endforeach
@@ -94,7 +94,7 @@
             </div>
             <div class="sm:col-span-3">
                 <button type="submit" wire:loading.attr="disabled"
-                        class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60">
+                        class="magnetic inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60">
                     <span wire:loading.remove>＋ 上传附件</span>
                     <span wire:loading>上传中…</span>
                 </button>
@@ -120,7 +120,7 @@
                 <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>适用产品：</span>
                     @foreach ($file->products as $linkedProduct)
-                        <span class="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $linkedProduct->name }}</span>
+                        <span class="inline-block max-w-[180px] truncate rounded-md bg-slate-100 px-2 py-0.5 align-bottom text-slate-600 dark:bg-slate-700 dark:text-slate-300" title="{{ $linkedProduct->name }}">{{ $linkedProduct->name }}</span>
                     @endforeach
                     @if ($editingFileId !== $file->id)
                         <button type="button" wire:click="editFileProducts({{ $file->id }})"
@@ -143,9 +143,9 @@
                         @error('editProductIds.*')<p class="field-help text-rose-500">{{ $message }}</p>@enderror
                         <div class="mt-3 flex items-center gap-2">
                             <button type="button" wire:click="updateFileProducts({{ $file->id }})"
-                                    class="magnetic rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">保存</button>
+                                    class="magnetic inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">保存</button>
                             <button type="button" wire:click="cancelFileProductsEdit"
-                                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">取消</button>
+                                    class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700">取消</button>
                         </div>
                     </div>
                 @endif

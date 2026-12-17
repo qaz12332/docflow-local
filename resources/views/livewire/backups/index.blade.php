@@ -46,7 +46,7 @@
             <div class="min-w-[260px] flex-1">
                 <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">新的 GitHub 令牌</label>
                 <input wire:model="github_token" type="password" autocomplete="new-password" placeholder="github_pat_..."
-                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+                       class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 min-h-11 text-base text-slate-900 shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                 @error('github_token') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
             </div>
             <flux:button wire:click="saveBackupToken" variant="primary" class="bg-brand-600 hover:bg-brand-700">
@@ -85,7 +85,7 @@
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-3">
             <input type="file" wire:model="restoreUpload" accept=".tar.gz,.sqlite,.sqlite.gz"
-                   class="block w-full max-w-md text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
+                   class="block w-full max-w-md text-base text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-slate-200 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-100">
             <button wire:click="uploadAndRestore"
                     wire:confirm="确定上传并还原？系统会先校验备份文件内容，随后自动备份当前数据并生成回滚点，再覆盖现有数据库（全量包还会覆盖印章、客户资料与 APP_KEY）。误操作可从回滚点恢复。"
                     wire:loading.attr="disabled"
@@ -135,7 +135,7 @@
             本地备份（数据库保留最近 {{ config('backup.keep_local', 20) }} 份 · 全量包保留最近 {{ config('backup.keep_full_local', 20) }} 份）
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table class="w-full min-w-[720px] text-left text-sm">
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">文件名</th>
@@ -148,7 +148,7 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse ($local as $b)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-4 py-3 font-mono text-xs text-slate-700 dark:text-slate-200">{{ $b['file'] }}</td>
+                            <td class="max-w-[240px] px-4 py-3 font-mono text-xs text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $b['file'] }}">{{ $b['file'] }}</span></td>
                             <td class="px-4 py-3">
                                 @if (($b['type'] ?? 'database') === 'full')
                                     <span class="rounded-md bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">全量包</span>

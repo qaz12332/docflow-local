@@ -4,7 +4,7 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="sm:col-span-2 lg:col-span-4">
             <label class="field-label">选择产品（自动带出编号与名称，留空可手填）</label>
-            <select class="field-input" wire:model="selectedProductId">
+            <select class="field-input max-w-full truncate" wire:model="selectedProductId">
                 <option value="">— 手动输入 / 不在产品库 —</option>
                 @foreach ($productOptions as $p)
                     <option value="{{ $p->id }}" @selected($selectedProductId == $p->id)>{{ $p->name }}@if($p->code)（{{ $p->code }}）@endif</option>
@@ -41,14 +41,14 @@
         <button type="button" wire:click="addItem('msds_items')" class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20">+ 添加</button>
     </div>
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">项目</th><th class="px-2 py-1 text-left">内容</th><th></th></tr></thead>
-            <tbody>
+        <table class="block w-full min-w-0 md:table md:min-w-[640px] text-sm">
+            <thead class="hidden md:table-header-group text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">项目</th><th class="px-2 py-1 text-left">内容</th><th></th></tr></thead>
+            <tbody class="block md:table-row-group">
                 @foreach (($data['msds_items'] ?? []) as $i => $r)
-                    <tr class="border-t border-slate-100 dark:border-slate-700">
-                        <td class="p-1"><input class="field-input" wire:model="data.msds_items.{{ $i }}.item" value="{{ $r['item'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.msds_items.{{ $i }}.content" value="{{ $r['content'] ?? '' }}"></td>
-                        <td class="p-1 text-right"><button type="button" wire:click="removeItem('msds_items', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
+                    <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                        <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">项目</span><input class="field-input" wire:model="data.msds_items.{{ $i }}.item" value="{{ $r['item'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">内容</span><input class="field-input" wire:model="data.msds_items.{{ $i }}.content" value="{{ $r['content'] ?? '' }}"></td>
+                        <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right"><button type="button" wire:click="removeItem('msds_items', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
                     </tr>
                 @endforeach
             </tbody>
@@ -92,16 +92,16 @@
         <button type="button" wire:click="addItem('components')" class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20">+ 添加</button>
     </div>
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">成分名称</th><th class="px-2 py-1 text-left">同义名称</th><th class="px-2 py-1 text-left">浓度范围（%）</th><th class="px-2 py-1 text-left">CAS No.</th><th></th></tr></thead>
-            <tbody>
+        <table class="block w-full min-w-0 md:table md:min-w-[640px] text-sm">
+            <thead class="hidden md:table-header-group text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">成分名称</th><th class="px-2 py-1 text-left">同义名称</th><th class="px-2 py-1 text-left">浓度范围（%）</th><th class="px-2 py-1 text-left">CAS No.</th><th></th></tr></thead>
+            <tbody class="block md:table-row-group">
                 @foreach (($data['components'] ?? []) as $i => $r)
-                    <tr class="border-t border-slate-100 dark:border-slate-700">
-                        <td class="p-1"><input class="field-input" wire:model="data.components.{{ $i }}.name" value="{{ $r['name'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.components.{{ $i }}.syn" value="{{ $r['syn'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.components.{{ $i }}.conc" value="{{ $r['conc'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.components.{{ $i }}.cas" value="{{ $r['cas'] ?? '' }}"></td>
-                        <td class="p-1 text-right"><button type="button" wire:click="removeItem('components', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
+                    <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                        <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">成分名称</span><input class="field-input" wire:model="data.components.{{ $i }}.name" value="{{ $r['name'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">同义名称</span><input class="field-input" wire:model="data.components.{{ $i }}.syn" value="{{ $r['syn'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">浓度范围（%）</span><input class="field-input" wire:model="data.components.{{ $i }}.conc" value="{{ $r['conc'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">CAS No.</span><input class="field-input" wire:model="data.components.{{ $i }}.cas" value="{{ $r['cas'] ?? '' }}"></td>
+                        <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right"><button type="button" wire:click="removeItem('components', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
                     </tr>
                 @endforeach
             </tbody>
@@ -142,14 +142,14 @@
         <button type="button" wire:click="addItem('physchem')" class="rounded-lg bg-brand-600/10 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-600/20">+ 添加</button>
     </div>
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-            <thead class="text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">项目</th><th class="px-2 py-1 text-left">数值</th><th></th></tr></thead>
-            <tbody>
+        <table class="block w-full min-w-0 md:table md:min-w-[640px] text-sm">
+            <thead class="hidden md:table-header-group text-xs uppercase tracking-wide text-slate-400"><tr><th class="px-2 py-1 text-left">项目</th><th class="px-2 py-1 text-left">数值</th><th></th></tr></thead>
+            <tbody class="block md:table-row-group">
                 @foreach (($data['physchem'] ?? []) as $i => $r)
-                    <tr class="border-t border-slate-100 dark:border-slate-700">
-                        <td class="p-1"><input class="field-input" wire:model="data.physchem.{{ $i }}.item" value="{{ $r['item'] ?? '' }}"></td>
-                        <td class="p-1"><input class="field-input" wire:model="data.physchem.{{ $i }}.value" value="{{ $r['value'] ?? '' }}"></td>
-                        <td class="p-1 text-right"><button type="button" wire:click="removeItem('physchem', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
+                    <tr class="relative mb-3 block rounded-xl border border-slate-200 bg-slate-50/60 p-3 shadow-sm dark:border-slate-700 md:static md:mb-0 md:table-row md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none md:dark:border-slate-700">
+                        <td class="block py-1 md:table-cell md:p-1 pr-12 md:pr-1"><span class="mobile-field-label md:hidden">项目</span><input class="field-input" wire:model="data.physchem.{{ $i }}.item" value="{{ $r['item'] ?? '' }}"></td>
+                        <td class="block py-1 md:table-cell md:p-1"><span class="mobile-field-label md:hidden">数值</span><input class="field-input" wire:model="data.physchem.{{ $i }}.value" value="{{ $r['value'] ?? '' }}"></td>
+                        <td class="absolute right-2 top-2 block p-1 text-right md:static md:table-cell md:p-1 md:text-right"><button type="button" wire:click="removeItem('physchem', {{ $i }})" class="text-rose-400 hover:text-rose-600">✕</button></td>
                     </tr>
                 @endforeach
             </tbody>
