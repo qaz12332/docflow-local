@@ -68,12 +68,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       # 打包离线镜像文件（NAS 访问 ghcr.io / docker.io 被墙或超时时的替代通道）：
-      # 把系统镜像 + cloudflared 都 save 成 .tar.gz，发布到 Releases，NAS 下载后「镜像导入」即可。
+      # 把系统镜像 save 成 .tar.gz，发布到 Releases，NAS 下载后「镜像导入」即可。
       - name: 打包离线镜像文件
         run: |
           docker save ghcr.io/${{ github.repository }}:latest | gzip > docflow-image.tar.gz
-          docker pull cloudflare/cloudflared:latest
-          docker save cloudflare/cloudflared:latest | gzip > cloudflared-image.tar.gz
           ls -lh *.tar.gz
 
       # 发布到 GitHub Releases（固定 tag image-latest，每次构建覆盖同名资产，始终指向最新镜像）
@@ -86,11 +84,9 @@ jobs:
             本 Release 提供镜像文件，供 NAS 离线导入（绕过 NAS 无法访问 ghcr.io / docker.io 的网络限制）。
 
             - 系统镜像 `docflow-image.tar.gz`：平台 linux/amd64（绿联 DX4600 等 x86_64 NAS）
-            - 隧道镜像 `cloudflared-image.tar.gz`：cloudflare/cloudflared:latest
             - 构建来源：${{ github.sha }}
 
-            用法：下载两个文件 → 上传到 NAS → Docker「镜像 → 导入」逐个导入 → 部署项目（本地已有镜像，不会触发联网拉取）。
+            用法：下载镜像文件 → 上传到 NAS → Docker「镜像 → 导入」→ 部署项目（本地已有镜像，不会触发联网拉取）。
           files: |
             docflow-image.tar.gz
-            cloudflared-image.tar.gz
           update_release_body: true
