@@ -217,7 +217,7 @@ class MobileV52UiTest extends TestCase
         $this->assertStringNotContainsString('wire:click="download', $source, '资料列不得新增 wire 动作');
 
         $documents = $this->viewSource('livewire/documents/index.blade.php');
-        foreach (['order-4 shrink-0', 'h-8 w-8', 'md:h-auto md:w-auto', 'class="h-4 w-4"', 'gap-1'] as $needle) {
+        foreach (['order-3 shrink-0', 'h-8 w-8', 'md:h-auto md:w-auto', 'class="h-4 w-4"', 'gap-1'] as $needle) {
             $this->assertStringContainsString($needle, $documents, '开单页标杆被改动：' . $needle);
         }
 

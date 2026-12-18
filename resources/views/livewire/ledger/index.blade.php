@@ -156,23 +156,25 @@
                     <button type="button" wire:click="$set('expenseFormOpen', false)" class="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-4 text-sm font-medium text-slate-600 md:hidden dark:border-slate-600 dark:text-slate-300">收起</button>
                 </div>
             </form>
+            @endif
         </div>
 
-        {{-- 支出明细（数据不变；v5.1.0 R3 手机卡片式 / 桌面表格） --}}
+        {{-- 支出明细：v5.3.0 起始终显示（手机紧凑单行：品名 / 数量 / 日期（仅年月日）/ 删除） --}}
         <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-700">
             <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
                 <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400"><tr><th class="px-5 py-3">日期</th><th class="px-5 py-3">类别</th><th class="px-5 py-3">项目</th><th class="px-5 py-3">数量</th><th class="px-5 py-3">金额</th><th class="px-5 py-3"></th></tr></thead>
                 <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($expenses as $e)
-                        <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                            <td class="hidden px-0 py-0 text-slate-500 md:table-cell md:px-5 md:py-3">{{ $e->record_date }}</td>
+                        <tr class="flex flex-wrap items-center gap-x-2 border-b border-slate-100 px-3 py-1.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                            <td class="hidden px-0 py-0 text-slate-500 md:table-cell md:px-5 md:py-3">{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-5 md:py-3">{{ $e->categoryLabel() }}</td>
                             <td class="order-1 min-w-0 flex-1 px-0 py-0 text-slate-700 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-200"><span class="block truncate" title="{{ $e->product_name }}">{{ $e->product_name }}</span></td>
-                            <td class="order-3 w-full px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-5 md:py-3 md:text-sm dark:text-slate-400">
-                                <span class="md:hidden">{{ $e->record_date }} · {{ $e->categoryLabel() }}@if((float) $e->qty > 0) · {{ $e->qty }}@if($e->unit){{ $e->unit }}@endif@endif</span>
+                            <td class="order-2 shrink-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:px-5 md:py-3 md:text-sm dark:text-slate-400">
+                                <span class="md:hidden">@if((float) $e->qty > 0){{ $e->qty }}@if($e->unit) {{ $e->unit }}@endif@endif</span>
                                 <span class="hidden md:inline">@if($e->category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL){{ $e->qty }} {{ $e->unit }}@elseif((float) $e->qty > 0){{ $e->qty }}@if($e->unit) {{ $e->unit }}@endif@else — @endif</span>
                             </td>
-                            <td class="order-2 shrink-0 px-0 py-0 font-medium text-slate-800 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
+                            <td class="order-3 shrink-0 px-0 py-0 text-[11px] tabular-nums text-slate-400 md:hidden">{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td>
+                            <td class="hidden px-0 py-0 font-medium text-slate-800 md:table-cell md:px-5 md:py-3 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
                             <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="inline-flex h-8 w-8 items-center justify-center text-rose-500 hover:text-rose-600"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></td>
                         </tr>
                     @empty
@@ -181,7 +183,6 @@
                 </tbody>
             </table>
         </div>
-        @endif
     </section>
 
     {{-- 区块 2：进 / 出 / 存合并表（R4）：库存余量横条 + 领料折叠区合为一张表 --}}

@@ -105,10 +105,10 @@ class MobileV51AcceptanceTest extends TestCase
             $html = (string) $this->get(route($routeName))->assertOk()->getContent();
             $this->assertStringContainsString('mobile-shell', $html);
             if ($routeName === 'mobile.ledger') {
-                // v5.2.0：记账页支出明细与进出存表改为手机端默认收起，首屏不再渲染表格；
-                // 表格双形态本身仍由 test_手机列表源码为卡片式且无强制横滑宽度 的源码断言守住。
+                // v5.3.0：支出明细始终显示（手机紧凑单行）；进出存表默认收起仍不渲染。
                 $this->assertStringContainsString('id="section-stock"', $html);
-                $this->assertStringNotContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
+                $this->assertStringContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
+                $this->assertStringNotContainsString('toggleStockDetail', $html);
             } else {
                 $this->assertStringContainsString('block w-full min-w-0 text-left text-sm md:table', $html);
             }

@@ -404,9 +404,16 @@ class Ledger extends Component
                 'out_qty' => (float) ($outQty[$key] ?? 0),
                 'remaining' => $inv ? (float) $inv->qty : 0.0,
                 'inventory_id' => $inv?->id,
+                'sort_order' => $inv?->sort_order,
             ];
         }
-        usort($rows, fn (array $a, array $b) => strcmp($a['name'], $b['name']));
+        // v5.3.0：手动排序（手机首页库存速览拖动）优先，未排过的行仍按名称（原逻辑）。
+        usort($rows, static function (array $a, array $b): int {
+            $aRank = $a['sort_order'] ?? PHP_INT_MAX;
+            $bRank = $b['sort_order'] ?? PHP_INT_MAX;
+
+            return $aRank !== $bRank ? $aRank <=> $bRank : strcmp($a['name'], $b['name']);
+        });
 
         return $rows;
     }
@@ -447,7 +454,7 @@ class Ledger extends Component
             ->filter(fn ($r) => $this->normName($r->product_name) === $this->expandedName)
             ->map(fn ($r) => [
                 'id' => (int) $r->id,
-                'date' => (string) $r->record_date,
+                'date' => $r->record_date?->format('Y-m-d') ?? '',
                 'qty' => (float) $r->qty,
                 'unit' => (string) ($r->unit ?? ''),
                 'remark' => (string) ($r->remark ?? ''),
@@ -460,7 +467,7 @@ class Ledger extends Component
             ->filter(fn ($r) => $this->normName($r->product_name) === $this->expandedName)
             ->map(fn ($r) => [
                 'id' => (int) $r->id,
-                'date' => (string) $r->record_date,
+                'date' => $r->record_date?->format('Y-m-d') ?? '',
                 'qty' => (float) $r->qty,
                 'unit' => (string) ($r->unit ?? ''),
                 'remark' => (string) ($r->remark ?? ''),

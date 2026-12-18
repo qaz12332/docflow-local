@@ -20,9 +20,9 @@
         <span class="shrink-0 text-base text-slate-400">›</span>
     </a>
 
-    {{-- v5.2.0 库存速览：复用 Dashboard 已有的 analytics['inventory']（前 8 条样本），只在内存里 filter/count，零新查询 --}}
+    {{-- v5.3.0 库存速览：展示全部库存；拖动排序按 inventories.sort_order 落库，记账页「进出存」同步 --}}
     @php
-        $inv = $analytics['inventory'];
+        $inv = $stockList ?? collect();
         $outCount = $inv->filter(fn (array $i): bool => $i['level'] === 'out')->count();
         $lowCount = $inv->filter(fn (array $i): bool => $i['level'] === 'low')->count();
     @endphp
@@ -42,27 +42,36 @@
 
         @if($stockCardOpen)
             <div class="border-t border-slate-100 px-4 py-2 dark:border-slate-700">
-                @forelse($inv as $item)
-                    @php
-                        $levelClass = match ($item['level']) {
-                            'out' => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-800/40',
-                            'low' => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40',
-                            default => 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600',
-                        };
-                        $levelLabel = match ($item['level']) {
-                            'out' => '缺货',
-                            'low' => '偏低',
-                            default => '正常',
-                        };
-                    @endphp
-                    <div class="flex min-h-11 items-center gap-2 border-b border-slate-100 py-1.5 last:border-b-0 dark:border-slate-700">
-                        <span class="min-w-0 flex-1 truncate text-base text-slate-700 dark:text-slate-200" title="{{ $item['name'] }}">{{ $item['name'] }}</span>
-                        <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ number_format($item['qty'], 1) }}{{ $item['unit'] ? ' ' . $item['unit'] : '' }}</span>
-                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $levelClass }}">{{ $levelLabel }}</span>
-                    </div>
-                @empty
-                    <p class="py-3 text-sm text-slate-400">库存充足，暂无缺货或偏低项目。</p>
-                @endforelse
+                @if($inv->isNotEmpty())
+                    <p class="pt-1 pb-1 text-xs text-slate-400 dark:text-slate-500">长按 ≡ 上下拖动，可调整顺序（记账页「进出存」同步）</p>
+                @endif
+                <div data-stock-list>
+                    @forelse($inv as $item)
+                        @php
+                            $levelClass = match ($item['level']) {
+                                'out' => 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-800/40',
+                                'low' => 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100 dark:bg-amber-900/30 dark:text-amber-300 dark:ring-amber-800/40',
+                                default => 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:ring-slate-600',
+                            };
+                            $levelLabel = match ($item['level']) {
+                                'out' => '缺货',
+                                'low' => '偏低',
+                                default => '正常',
+                            };
+                        @endphp
+                        <div data-stock-row data-stock-id="{{ $item['id'] }}" class="flex min-h-11 items-center gap-2 border-b border-slate-100 py-1.5 last:border-b-0 dark:border-slate-700">
+                            <button type="button" data-stock-drag-handle aria-label="拖动调整 {{ $item['name'] }} 排序" title="按住拖动排序"
+                                    class="stock-drag-handle inline-flex h-11 w-7 shrink-0 cursor-grab items-center justify-center text-slate-400 active:cursor-grabbing dark:text-slate-500">
+                                <svg aria-hidden="true" viewBox="0 0 10 16" fill="currentColor" class="h-4 w-2.5"><circle cx="2.5" cy="3" r="1.2"/><circle cx="7.5" cy="3" r="1.2"/><circle cx="2.5" cy="8" r="1.2"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="2.5" cy="13" r="1.2"/><circle cx="7.5" cy="13" r="1.2"/></svg>
+                            </button>
+                            <span class="min-w-0 flex-1 truncate text-base text-slate-700 dark:text-slate-200" title="{{ $item['name'] }}">{{ $item['name'] }}</span>
+                            <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">{{ number_format($item['qty'], 1) }}{{ $item['unit'] ? ' ' . $item['unit'] : '' }}</span>
+                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $levelClass }}">{{ $levelLabel }}</span>
+                        </div>
+                    @empty
+                        <p class="py-3 text-sm text-slate-400">库存充足，暂无缺货或偏低项目。</p>
+                    @endforelse
+                </div>
                 <a href="{{ route('mobile.ledger') }}#section-stock" class="flex min-h-11 items-center justify-end text-sm font-medium text-brand-600 hover:underline dark:text-brand-400">查看全部 →</a>
             </div>
         @endif
