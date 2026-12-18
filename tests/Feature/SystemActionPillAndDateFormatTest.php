@@ -44,6 +44,17 @@ class SystemActionPillAndDateFormatTest extends TestCase
         foreach (['.act-pill', '.act-pill-icon', '.act-pill-brand', '.act-pill-neutral', '.act-pill-danger', '.act-pill-success'] as $needle) {
             $this->assertStringContainsString($needle, $css, 'app.css 缺少胶囊样式：' . $needle);
         }
+
+        // v5.5.1：短文字/图标时也保持椭圆形（最小宽度 > 高度），不退化成圆形
+        $this->assertStringContainsString('min-width: 4rem;', $css, '文本胶囊需最小宽度保持椭圆');
+        $this->assertStringContainsString('width: 3.25rem;', $css, '图标胶囊需横向加宽保持椭圆');
+        $this->assertStringContainsString('height: 2rem;', $css);
+
+        // 产品列表/详情不再有下载入口（只留查看预览）
+        $products = (string) file_get_contents(resource_path('views/livewire/products/index.blade.php'));
+        $this->assertStringNotContainsString('download="{{ $file->file_name }}"', $products);
+        $show = (string) file_get_contents(resource_path('views/livewire/products/show.blade.php'));
+        $this->assertStringContainsString(':show-download="false"', $show, '产品详情附件只留查看');
     }
 
     public function test_全系统日期输出不再带00时00分00秒(): void

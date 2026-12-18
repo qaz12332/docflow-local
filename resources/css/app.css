@@ -224,10 +224,13 @@
     /* v5.4.4 全系统操作按钮胶囊：浅底细边 + 功能分色，包裹整个图标或文字 */
     .act-pill {
         @apply inline-flex items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium leading-4 transition-colors;
+        min-width: 4rem;
     }
 
     .act-pill-icon {
-        @apply h-8 w-8 shrink-0 p-0;
+        @apply shrink-0 p-0;
+        width: 3.25rem;
+        height: 2rem;
     }
 
     .act-pill-brand {

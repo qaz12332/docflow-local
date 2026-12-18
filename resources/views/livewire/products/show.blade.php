@@ -78,6 +78,7 @@
                             :type-label="$file->typeLabel()"
                             :previewable="$file->isPreviewable()"
                             :size="$file->file_size"
+                            :show-download="false"
                         />
                     </div>
                     <button wire:click="deleteFile({{ $file->id }})" wire:confirm="确定删除该附件？"

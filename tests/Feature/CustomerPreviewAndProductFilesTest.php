@@ -142,9 +142,9 @@ class CustomerPreviewAndProductFilesTest extends TestCase
             ->assertSee('说明书.pdf')
             ->assertSee('说明书')
             ->assertSee('预览')
-            ->assertSee('下载')
             ->assertSee('target="_blank"', false)
-            ->assertSee('download=', false);
+            ->assertDontSee('download=', false)
+            ->assertDontSee('aria-label="下载', false);
 
         $this->assertDatabaseHas('product_files', [
             'file_name' => '说明书.pdf',

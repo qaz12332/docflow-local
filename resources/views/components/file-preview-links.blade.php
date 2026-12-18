@@ -4,6 +4,7 @@
     'typeLabel' => '',
     'previewable' => false,
     'size' => null,
+    'showDownload' => true,
 ])
 
 {{-- 通用「预览 + 下载」链接：客户证件与产品附件共用，预览走新窗口大图 / PDF 内嵌，无需先下载。 --}}
@@ -15,7 +16,7 @@
 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-900/50">
     <div class="flex min-w-0 items-center gap-3">
         @if ($typeLabel !== '')
-            <span class="inline-flex shrink-0 items-center text-xs font-bold text-brand-800 dark:text-brand-200 md:rounded-full md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 dark:md:bg-brand-900/30 dark:md:text-brand-300">
+            <span class="inline-flex min-w-[3rem] shrink-0 items-center justify-center text-xs font-bold text-brand-800 dark:text-brand-200 md:rounded-full md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 dark:md:bg-brand-900/30 dark:md:text-brand-300">
                 {{ $typeLabel }}
             </span>
         @endif
@@ -30,8 +31,10 @@
                class="act-pill act-pill-brand"
                aria-label="预览 {{ $displayName }}">预览</a>
         @endif
-        <a href="{{ $url }}" download="{{ $displayName }}"
-           class="act-pill act-pill-neutral"
-           aria-label="下载 {{ $displayName }}">下载</a>
+        @if ($showDownload)
+            <a href="{{ $url }}" download="{{ $displayName }}"
+               class="act-pill act-pill-neutral"
+               aria-label="下载 {{ $displayName }}">下载</a>
+        @endif
     </div>
 </div>

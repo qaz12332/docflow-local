@@ -154,6 +154,7 @@
                                 :type-label="$file->typeLabel()"
                                 :previewable="$file->isPreviewable()"
                                 :size="$file->file_size"
+                                :show-download="false"
                             />
                         </div>
                     </div>

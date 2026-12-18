@@ -239,8 +239,8 @@ class QaV52IndependentTest extends TestCase
         Product::create(['name' => 'QA无资料产品', 'code' => 'QA-002', 'price' => 1]);
 
         $html = (string) Livewire::test(Products::class)->html();
-        $this->assertStringContainsString('aria-label="下载 QA说明书.pdf"', $html);
-        $this->assertStringContainsString('download="QA说明书.pdf"', $html);
+        $this->assertStringContainsString('aria-label="预览 QA说明书.pdf"', $html);
+        $this->assertStringNotContainsString('aria-label="下载 QA说明书.pdf"', $html, '产品列表只留查看，不再有下载');
         $this->assertStringContainsString('order-4 shrink-0 justify-self-end px-0 py-0', $html);
         $this->assertStringContainsString('hidden md:inline text-slate-400', $html, '无资料行手机端不占位');
     }

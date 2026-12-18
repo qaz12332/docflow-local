@@ -205,15 +205,14 @@ class MobileV52UiTest extends TestCase
             'order-4 shrink-0 justify-self-end px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3',
             'flex flex-wrap items-center gap-1 justify-end',
             'hidden md:inline text-slate-400',
-            'act-pill act-pill-icon act-pill-brand',
-            'h-4 w-4 shrink-0 md:h-3 md:w-3',
+            'aria-label="预览 {{ $file->file_name }}"',
             'target="_blank"',
-            'download="{{ $file->file_name }}"',
             "wire:click=\"delete({{ \$p->id }})\"",
         ] as $needle) {
             $this->assertStringContainsString($needle, $source, '产品页资料列缺少：' . $needle);
         }
         $this->assertStringNotContainsString('wire:click="download', $source, '资料列不得新增 wire 动作');
+        $this->assertStringNotContainsString('download="{{ $file->file_name }}"', $source, '产品列表不再提供下载入口');
 
         $documents = $this->viewSource('livewire/documents/index.blade.php');
         foreach (['order-3 shrink-0', 'act-pill act-pill-icon act-pill-brand', 'act-pill act-pill-icon act-pill-neutral', 'act-pill act-pill-icon act-pill-danger', 'class="h-4 w-4"', 'gap-1'] as $needle) {
@@ -231,8 +230,9 @@ class MobileV52UiTest extends TestCase
         $html = (string) Livewire::test(Products::class)->html();
         $this->assertStringContainsString('带资料产品', $html);
         $this->assertStringContainsString('说明书', $html);
-        $this->assertStringContainsString('aria-label="下载 使用说明书.pdf"', $html);
-        $this->assertStringContainsString('download="使用说明书.pdf"', $html);
+        $this->assertStringContainsString('aria-label="预览 使用说明书.pdf"', $html);
+        $this->assertStringNotContainsString('aria-label="下载 使用说明书.pdf"', $html, '产品列表只留预览，不提供下载');
+        $this->assertStringNotContainsString('download="使用说明书.pdf"', $html);
         $this->assertStringContainsString('order-4 shrink-0 justify-self-end px-0 py-0', $html);
         $this->assertStringContainsString('hidden md:inline text-slate-400', $html, '无资料产品不占位');
 

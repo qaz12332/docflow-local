@@ -64,12 +64,12 @@ class MobileV54UiTest extends TestCase
     public function test_手机产品列表资料标签为品牌色实底椭圆胶囊且详情页无上传表单(): void
     {
         $products = $this->viewSource('livewire/products/index.blade.php');
-        $this->assertStringContainsString('rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white', $products, '手机端应为品牌色实底白字小椭圆');
+        $this->assertStringContainsString('inline-flex min-w-[3rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white', $products, '手机端应为品牌色实底白字小椭圆');
         $this->assertStringContainsString('md:bg-brand-50', $products, '桌面保留淡底胶囊');
         $this->assertStringContainsString('md:ring-1 md:ring-inset md:ring-brand-100', $products);
 
         $links = $this->viewSource('components/file-preview-links.blade.php');
-        $this->assertStringContainsString('inline-flex shrink-0 items-center text-xs font-bold text-brand-800', $links);
+        $this->assertStringContainsString('inline-flex min-w-[3rem] shrink-0 items-center justify-center text-xs font-bold text-brand-800', $links);
 
         // 产品详情页只保留已上传附件预览，不再有上传表单
         $show = $this->viewSource('livewire/products/show.blade.php');

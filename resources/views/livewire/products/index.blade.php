@@ -85,28 +85,18 @@
                                 <td class="order-2 shrink-0 px-0 py-0 text-right font-semibold text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100">{{ $p->price !== null ? '¥'.number_format($p->price,2) : '—' }}</td>
                                 <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
                                 <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
-                                {{-- v2.3.0：资料列改为纯类型小标签——文件名只进 title 不占视觉空间；点击标签预览（可预览时），旁挂极小下载图标 --}}
+                                {{-- 资料列：纯类型小标签，点击标签即可预览（可预览时）；不再提供下载入口 --}}
                                 <td class="order-4 shrink-0 justify-self-end px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3">
                                     <div class="flex flex-wrap items-center gap-1 justify-end">
                                         @forelse ($p->files as $file)
-                                            <span class="inline-flex shrink-0 items-center gap-0.5">
-                                                @if ($file->isPreviewable())
-                                                    <a href="{{ $file->url() }}" target="_blank" rel="noopener noreferrer"
-                                                       title="{{ $file->file_name }}" aria-label="预览 {{ $file->file_name }}"
-                                                       class="inline-flex items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white transition-colors md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 md:hover:bg-brand-100 md:hover:text-brand-800 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40 dark:md:hover:bg-brand-900/50">{{ $file->typeLabel() }}</a>
-                                                @else
-                                                    <span title="{{ $file->file_name }}"
-                                                          class="inline-flex items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40">{{ $file->typeLabel() }}</span>
-                                                @endif
-                                                <a href="{{ $file->url() }}" download="{{ $file->file_name }}"
-                                                   title="下载 {{ $file->file_name }}" aria-label="下载 {{ $file->file_name }}"
-                                                   class="act-pill act-pill-icon act-pill-brand">
-                                                    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 md:h-3 md:w-3"
-                                                         stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                                                        <path d="M8 2v7m0 0 2.5-2.5M8 9 5.5 6.5M2.5 12.5h11"/>
-                                                    </svg>
-                                                </a>
-                                            </span>
+                                            @if ($file->isPreviewable())
+                                                <a href="{{ $file->url() }}" target="_blank" rel="noopener noreferrer"
+                                                   title="{{ $file->file_name }}" aria-label="预览 {{ $file->file_name }}"
+                                                   class="inline-flex min-w-[3rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white transition-colors md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 md:hover:bg-brand-100 md:hover:text-brand-800 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40 dark:md:hover:bg-brand-900/50">{{ $file->typeLabel() }}</a>
+                                            @else
+                                                <span title="{{ $file->file_name }}"
+                                                      class="inline-flex min-w-[3rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40">{{ $file->typeLabel() }}</span>
+                                            @endif
                                         @empty
                                             <span class="hidden md:inline text-slate-400">—</span>
                                         @endforelse

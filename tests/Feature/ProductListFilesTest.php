@@ -66,8 +66,8 @@ class ProductListFilesTest extends TestCase
         // 完整文件名仍保留在 title / aria-label / download，悬停可见、功能不丢。
         $this->assertStringContainsString('title="使用说明书.pdf"', $html, '完整文件名进 title');
         $this->assertStringContainsString('aria-label="预览 使用说明书.pdf"', $html);
-        $this->assertStringContainsString('aria-label="下载 使用说明书.pdf"', $html);
-        $this->assertStringContainsString('download="使用说明书.pdf"', $html, '下载图标链接保留 download');
+        $this->assertStringNotContainsString('aria-label="下载 使用说明书.pdf"', $html, '产品列表不再提供下载按钮');
+        $this->assertStringNotContainsString('download="使用说明书.pdf"', $html, '下载链接已移除');
 
         // 点击标签本身即预览：a[target=_blank] 直接包住类型文字。
         $this->assertMatchesRegularExpression(
@@ -78,13 +78,8 @@ class ProductListFilesTest extends TestCase
         $this->assertStringContainsString('target="_blank"', $html, '预览走新窗口');
         $this->assertStringContainsString('rel="noopener noreferrer"', $html);
 
-        // 下载入口是图标链接（无文字），且标签横向排列可换行。
-        $this->assertMatchesRegularExpression(
-            '/<a\s+href="' . preg_quote($file->url(), '/') . '"\s+download="使用说明书\.pdf"/',
-            $html,
-            '下载图标链接存在'
-        );
-        $this->assertStringContainsString('<svg aria-hidden="true"', $html, '下载用内联 SVG 图标');
+        // 不再有下载入口（只保留点击标签预览）；标签横向排列可换行。
+        $this->assertDoesNotMatchRegularExpression('/download="使用说明书\.pdf"/', $html, '下载图标链接已移除');
         $this->assertStringContainsString('flex flex-wrap items-center gap-1', $html, '多标签横向排列可换行');
     }
 
@@ -99,7 +94,7 @@ class ProductListFilesTest extends TestCase
         $this->assertStringContainsString('text-slate-400">—</span>', $html, '无附件显示灰色 —');
     }
 
-    public function test_多附件标签都在且不可预览类型仅给下载(): void
+    public function test_多附件标签都在且产品列表不再提供下载(): void
     {
         $product = Product::create(['name' => '多资料产品', 'series' => 'Plater P1', 'price' => 1]);
         $this->attachFile($product, '说明书A.pdf', 'product-files/1/a.pdf', 'manual');
@@ -119,19 +114,19 @@ class ProductListFilesTest extends TestCase
             $this->assertStringNotContainsString($name, $visible, '文件名不作为可见文本：' . $name);
             $this->assertStringContainsString('title="' . $name . '"', $html, '完整文件名进 title：' . $name);
         }
-        $this->assertSame(3, substr_count($html, 'aria-label="下载 '), '每个附件各挂一个下载图标');
+        $this->assertSame(0, substr_count($html, 'aria-label="下载 '), '产品列表不再挂下载图标');
 
         $this->assertFalse($textFile->isPreviewable(), 'txt 不可预览');
         $this->assertSame('其他', $textFile->typeLabel());
 
-        // 不可预览的附件：标签是普通 span（不是预览 a 链接），下载图标仍在。
+        // 不可预览的附件：标签是普通 span（不是预览 a 链接），也不再提供下载。
         $this->assertMatchesRegularExpression(
             '/<span\s+title="其他说明\.txt"[^>]*>\s*其他\s*<\/span>/',
             $html,
             '不可预览的标签是普通 span'
         );
         $this->assertStringNotContainsString('>其他</a>', $html, '不可预览的标签不包预览链接');
-        $this->assertStringContainsString('download="其他说明.txt"', $html, '不可预览类型仍保留下载');
+        $this->assertStringNotContainsString('download="其他说明.txt"', $html, '不可预览类型也不再有下载');
     }
 
     public function test_资料标签统一品牌胶囊风格且深浅色适配(): void
@@ -145,13 +140,13 @@ class ProductListFilesTest extends TestCase
 
         // 可预览/不可预览的标签共用同一套品牌胶囊与暗色配色，风格不割裂。
         // v5.4.3：手机端改为品牌色实底白字小椭圆胶囊（比文字略大）；桌面 md 断点保持原淡底胶囊
-        $tag = 'rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white';
-        $this->assertSame(3, substr_count($html, $tag), '三个类型标签风格统一');
+        $tag = 'min-w-[3rem] items-center justify-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white';
+        $this->assertSame(3, substr_count($html, $tag), '三个类型标签风格统一且保持椭圆');
         $this->assertSame(3, substr_count($html, 'md:bg-brand-50'), '桌面保持原淡底胶囊');
         $this->assertSame(3, substr_count($html, 'dark:md:bg-brand-900/30 dark:md:text-brand-300'), '暗色配色统一');
         $this->assertStringContainsString('flex flex-wrap items-center gap-1', $html, '标签横向排列可换行');
         $this->assertStringContainsString('hover:bg-brand-100', $html, '可预览标签有悬停反馈');
-        $this->assertStringContainsString('h-4 w-4 shrink-0', $html, '下载图标极小且不挤压标签');
+        $this->assertStringNotContainsString('aria-label="下载 ', $html, '产品列表只留预览，不提供下载');
     }
 
     public function test_表头分组与空态colspan为11(): void
