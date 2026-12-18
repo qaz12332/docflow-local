@@ -61,16 +61,21 @@ class MobileV54UiTest extends TestCase
         $this->assertStringContainsString("wire:click=\"openQuickConsumption({{ \$row['inventory_id'] }})\"", $source);
     }
 
-    public function test_产品说明书标签手机端无背景加粗加深且桌面保持胶囊(): void
+    public function test_手机产品列表资料标签为品牌色实底椭圆胶囊且详情页无上传表单(): void
     {
         $products = $this->viewSource('livewire/products/index.blade.php');
-        $this->assertStringContainsString('inline-flex items-center text-[11px] font-bold leading-4 text-brand-800', $products);
-        $this->assertStringNotContainsString('rounded-full bg-brand-50 px-', $products, '手机端不应再有圆角浅底');
-        $this->assertStringContainsString('md:rounded-full md:bg-brand-50', $products, '桌面保留胶囊样式');
+        $this->assertStringContainsString('rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white', $products, '手机端应为品牌色实底白字小椭圆');
+        $this->assertStringContainsString('md:bg-brand-50', $products, '桌面保留淡底胶囊');
+        $this->assertStringContainsString('md:ring-1 md:ring-inset md:ring-brand-100', $products);
 
         $links = $this->viewSource('components/file-preview-links.blade.php');
         $this->assertStringContainsString('inline-flex shrink-0 items-center text-xs font-bold text-brand-800', $links);
-        $this->assertStringContainsString('md:rounded-full md:bg-brand-50', $links);
+
+        // 产品详情页只保留已上传附件预览，不再有上传表单
+        $show = $this->viewSource('livewire/products/show.blade.php');
+        $this->assertStringNotContainsString('wire:submit.prevent="uploadAttachment"', $show);
+        $this->assertStringNotContainsString('uploadFileType', $show);
+        $this->assertStringContainsString('file-preview-links', $show);
     }
 
     public function test_桌面进出存当前剩余放大且进领数量缩小(): void

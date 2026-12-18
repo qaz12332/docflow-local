@@ -52,7 +52,9 @@ class ProductSearchMultiSelectTest extends TestCase
         $byCode = $this->makeProduct('其他助剂', 'NI-CODE-003', '预处理');
         $this->makeProduct('无关产品', 'P-XX-004', '', 'PLATER-SERIES');
 
-        $component = Livewire::test(ProductShow::class, ['id' => $current->id]);
+        // v5.4.3：档案页上传区已移除，搜索式多选改在「编辑产品」第二步验证。
+        $component = Livewire::test(ProductForm::class, ['id' => $current->id])
+            ->call('goToStep', 2);
 
         // 无词时不铺全量，避免上千产品一进来就卡住页面。
         $this->assertSame([], $this->optionIds($component));
@@ -84,7 +86,9 @@ class ProductSearchMultiSelectTest extends TestCase
         $current = $this->makeProduct('默认产品', 'P-D-001', '镀液');
         $other = $this->makeProduct('另一产品', 'P-O-002', '添加剂');
 
-        $component = Livewire::test(ProductShow::class, ['id' => $current->id])
+        // v5.4.3：改用「编辑产品」向导第二步的上传区（原档案页上传区已移除）。
+        $component = Livewire::test(ProductForm::class, ['id' => $current->id])
+            ->call('goToStep', 2)
             ->assertSet('attachedProductIds', [$current->id])
             ->assertSeeHtml('wire:click="removeAttachedProduct(' . $current->id . ')"');
 
@@ -142,18 +146,17 @@ class ProductSearchMultiSelectTest extends TestCase
         $this->assertDatabaseCount('sales_records', 0);
     }
 
-    public function test_三处视图均渲染搜索框而非全量复选框(): void
+    public function test_剩余两处视图均渲染搜索框且档案页上传区已移除(): void
     {
         for ($i = 1; $i <= 30; $i++) {
             $this->makeProduct('批量产品' . str_pad((string) $i, 2, '0', STR_PAD_LEFT));
         }
         $current = $this->makeProduct('页面产品', 'P-P-001');
 
-        // ① 档案页上传区。
+        // ① 档案页上传区已移除（v5.4.3）：详情页只展示附件预览，不再出现上传表单/选择器。
         Livewire::test(ProductShow::class, ['id' => $current->id])
-            ->assertSeeHtml('wire:model.live.debounce.300ms="productSearch"')
-            ->assertDontSeeHtml('wire:model="attachedProductIds"')
-            ->assertDontSee('批量产品30');
+            ->assertDontSeeHtml('wire:model.live.debounce.300ms="productSearch"')
+            ->assertDontSee('上传附件');
 
         // ② 档案页行内编辑区。
         $file = ProductFile::create([

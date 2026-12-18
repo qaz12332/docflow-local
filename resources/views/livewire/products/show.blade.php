@@ -68,45 +68,6 @@
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">产品附件（{{ $files->count() }}）</h3>
 
-        <form wire:submit.prevent="uploadAttachment" class="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-900/50">
-            <div>
-                <label class="field-label">附件类型</label>
-                <select class="field-input max-w-full truncate" wire:model="uploadFileType">
-                    @foreach ($fileTypeOptions as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-                @error('uploadFileType')<p class="field-help text-rose-500">{{ $message }}</p>@enderror
-            </div>
-            <div class="sm:col-span-2">
-                <label class="field-label">选择文件（图片 / PDF，≤10MB）</label>
-                <input type="file" class="field-input" wire:model="uploadFile" accept=".jpg,.jpeg,.png,.webp,.pdf">
-                @error('uploadFile')<p class="field-help text-rose-500">{{ $message }}</p>@enderror
-            </div>
-            <div class="sm:col-span-3">
-                <label class="field-label">适用产品</label>
-                @include('livewire.products.partials.product-picker', [
-                    'searchModel' => 'productSearch',
-                    'searchTerm' => $productSearch,
-                    'options' => $productOptions,
-                    'chips' => $attachedProductChips,
-                    'selectedIds' => $attachedProductIds,
-                    'toggleMethod' => 'toggleAttachedProduct',
-                    'removeMethod' => 'removeAttachedProduct',
-                ])
-                <p class="field-help mt-1 text-slate-500 dark:text-slate-400">默认已选当前产品；输入关键词查找后可多选，资料对所有已选产品可见。</p>
-                @error('attachedProductIds')<p class="field-help text-rose-500">{{ $message }}</p>@enderror
-                @error('attachedProductIds.*')<p class="field-help text-rose-500">{{ $message }}</p>@enderror
-            </div>
-            <div class="sm:col-span-3">
-                <button type="submit" wire:loading.attr="disabled"
-                        class="magnetic inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60">
-                    <span wire:loading.remove>＋ 上传附件</span>
-                    <span wire:loading>上传中…</span>
-                </button>
-            </div>
-        </form>
-
         @forelse($files as $file)
             <div class="mb-3 rounded-xl border border-slate-100 p-3 dark:border-slate-700">
                 <div class="flex items-start gap-2">
@@ -157,7 +118,7 @@
                 @endif
             </div>
         @empty
-            <p class="text-sm text-slate-400">暂无附件，可上传说明书（manual）、SDS（msds）或其他资料。</p>
+            <p class="text-sm text-slate-400">暂无附件；可在「编辑产品」第二步上传说明书、SDS 或其他资料。</p>
         @endforelse
     </section>
 </div>

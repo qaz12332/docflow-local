@@ -93,10 +93,10 @@
                                                 @if ($file->isPreviewable())
                                                     <a href="{{ $file->url() }}" target="_blank" rel="noopener noreferrer"
                                                        title="{{ $file->file_name }}" aria-label="预览 {{ $file->file_name }}"
-                                                       class="inline-flex items-center text-[11px] font-bold leading-4 text-brand-800 transition-colors hover:text-brand-900 dark:text-brand-200 md:rounded-full md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 md:hover:bg-brand-100 md:hover:text-brand-800 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40 dark:md:hover:bg-brand-900/50">{{ $file->typeLabel() }}</a>
+                                                       class="inline-flex items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white transition-colors md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 md:hover:bg-brand-100 md:hover:text-brand-800 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40 dark:md:hover:bg-brand-900/50">{{ $file->typeLabel() }}</a>
                                                 @else
                                                     <span title="{{ $file->file_name }}"
-                                                          class="inline-flex items-center text-[11px] font-bold leading-4 text-brand-800 dark:text-brand-200 md:rounded-full md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40">{{ $file->typeLabel() }}</span>
+                                                          class="inline-flex items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-white md:bg-brand-50 md:px-2 md:py-0.5 md:font-semibold md:text-brand-700 md:ring-1 md:ring-inset md:ring-brand-100 dark:md:bg-brand-900/30 dark:md:text-brand-300 dark:md:ring-brand-800/40">{{ $file->typeLabel() }}</span>
                                                 @endif
                                                 <a href="{{ $file->url() }}" download="{{ $file->file_name }}"
                                                    title="下载 {{ $file->file_name }}" aria-label="下载 {{ $file->file_name }}"
