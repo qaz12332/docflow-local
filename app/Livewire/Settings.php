@@ -4,9 +4,12 @@ namespace App\Livewire;
 
 use App\Models\BrandAsset;
 use App\Models\CompanySetting;
+use App\Models\MailSetting;
 use App\Services\BrandAssetService;
+use App\Support\MailConfig;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -45,6 +48,19 @@ class Settings extends Component
 
     public bool $saved = false;
 
+    // —— 邮件设置（发件邮箱 / SMTP，v5.6.0）——
+    public string $mail_host = '';
+    public string $mail_port = '465';
+    public string $mail_encryption = 'ssl';
+    public string $mail_username = '';
+    public string $mail_password = '';
+    public string $mail_from_address = '';
+    public string $mail_from_name = '';
+    public bool $mail_configured = false;
+    public string $mail_test_to = '';
+    public ?string $mail_test_result = null;
+    public bool $mail_test_ok = false;
+
     protected function rules(): array
     {
         return [
@@ -72,6 +88,110 @@ class Settings extends Component
         $this->email        = $this->setting->email;
         $this->bank_name    = $this->setting->bank_name;
         $this->bank_account = $this->setting->bank_account;
+
+        // 邮件设置回填（密码/授权码不回显）
+        $mail = MailSetting::current();
+        $this->mail_configured = $mail !== null && trim((string) $mail->host) !== '';
+        if ($mail) {
+            $this->mail_host = (string) ($mail->host ?? '');
+            $this->mail_port = (string) ($mail->port ?: 465);
+            $this->mail_encryption = (string) ($mail->encryption ?: 'ssl');
+            $this->mail_username = (string) ($mail->username ?? '');
+            $this->mail_from_address = (string) ($mail->from_address ?? '');
+            $this->mail_from_name = (string) ($mail->from_name ?? '');
+        }
+    }
+
+    /**
+     * v5.6.0：保存发件邮箱（SMTP）设置。
+     *
+     * 密码/授权码留空 = 保持已保存的值不变；填写 = 替换。保存后立即生效（并加密入库）。
+     */
+    public function saveMailSettings(): void
+    {
+        $this->validate([
+            'mail_host' => 'required|string|max:190',
+            'mail_port' => 'required|integer|min:1|max:65535',
+            'mail_encryption' => 'required|in:ssl,tls,none',
+            'mail_username' => 'nullable|string|max:190',
+            'mail_password' => 'nullable|string|max:500',
+            'mail_from_address' => 'nullable|email|max:190',
+            'mail_from_name' => 'nullable|string|max:120',
+        ], [
+            'mail_host.required' => '请填写 SMTP 服务器',
+            'mail_port.required' => '请填写端口',
+            'mail_port.integer' => '端口必须是数字',
+        ]);
+
+        $existing = MailSetting::current();
+        $password = $this->mail_password !== ''
+            ? $this->mail_password
+            : (string) ($existing?->password ?? '');
+
+        MailSetting::updateOrCreate(
+            ['id' => 1],
+            [
+                'host' => trim($this->mail_host),
+                'port' => (int) $this->mail_port,
+                'encryption' => $this->mail_encryption,
+                'username' => trim($this->mail_username) !== '' ? trim($this->mail_username) : null,
+                'password' => $password !== '' ? $password : null,
+                'from_address' => trim($this->mail_from_address) !== '' ? trim($this->mail_from_address) : null,
+                'from_name' => trim($this->mail_from_name) !== '' ? trim($this->mail_from_name) : null,
+            ]
+        );
+
+        $this->mail_password = '';
+        $this->mail_configured = true;
+        $this->mail_test_result = null;
+        MailConfig::apply();
+        $this->dispatch('notify', message: '邮件设置已保存');
+    }
+
+    /** v5.6.0：用当前表单里的 SMTP 配置发一封测试邮件（不要求先保存）。 */
+    public function sendTestMail(): void
+    {
+        $this->validate([
+            'mail_host' => 'required|string|max:190',
+            'mail_port' => 'required|integer|min:1|max:65535',
+            'mail_encryption' => 'required|in:ssl,tls,none',
+            'mail_test_to' => 'required|email|max:190',
+            'mail_from_address' => 'nullable|email|max:190',
+        ], [
+            'mail_test_to.required' => '请填写测试收件人邮箱',
+            'mail_test_to.email' => '测试收件人邮箱格式不正确',
+            'mail_host.required' => '请填写 SMTP 服务器',
+        ]);
+
+        $existing = MailSetting::current();
+        $password = $this->mail_password !== ''
+            ? $this->mail_password
+            : (string) ($existing?->password ?? '');
+
+        MailConfig::applyValues([
+            'host' => trim($this->mail_host),
+            'port' => (int) $this->mail_port,
+            'encryption' => $this->mail_encryption,
+            'username' => trim($this->mail_username),
+            'password' => $password,
+            'from_address' => trim($this->mail_from_address),
+            'from_name' => trim($this->mail_from_name),
+        ]);
+
+        try {
+            Mail::raw(
+                "这是一封测试邮件，用于验证发件邮箱（SMTP）配置是否可用。\n\n发送时间：" . now()->format('Y-m-d H:i:s'),
+                function ($message): void {
+                    $message->to(trim($this->mail_test_to))
+                        ->subject('发件邮箱测试邮件');
+                }
+            );
+            $this->mail_test_ok = true;
+            $this->mail_test_result = '测试邮件已发送至 ' . trim($this->mail_test_to) . '，请到收件箱查收（可能在垃圾箱）。';
+        } catch (\Throwable $e) {
+            $this->mail_test_ok = false;
+            $this->mail_test_result = '发送失败：' . $e->getMessage();
+        }
     }
 
     public function save(): void

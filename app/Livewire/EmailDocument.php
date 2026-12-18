@@ -56,6 +56,15 @@ class EmailDocument extends Component
             'body'    => 'required|string',
         ]);
 
+        // 未配置发件邮箱且当前为 log 模式（.env 默认）时，不发送“假成功”
+        $mailRoot = Mail::getFacadeRoot();
+        if (config('mail.default') === 'log'
+            && ! $mailRoot instanceof \Illuminate\Support\Testing\Fakes\MailFake) {
+            $this->statusMessage = '尚未配置发件邮箱：请先到「系统设置 → 邮件设置」填写 SMTP 后再发送。';
+            $this->sent = false;
+            return;
+        }
+
         try {
             // 服务端渲染 PDF（含中文字体子集）
             $pdf = app(DocumentPdf::class)->render($this->document);

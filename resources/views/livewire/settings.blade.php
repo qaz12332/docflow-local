@@ -304,6 +304,88 @@
                 @endforeach
             </div>
         </section>
+
+        {{-- v5.6.0 邮件设置（发件邮箱 / SMTP）：可随时替换服务器 / 账号 / 授权码 --}}
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 xl:col-span-2">
+            <div class="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">邮件设置（发件邮箱 / SMTP）</h3>
+                <p class="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                    用于发送单据邮件。可随时替换服务器、账号、密码/授权码；密码加密保存，留空表示不修改。未配置时沿用 .env 的 MAIL_* 配置。
+                </p>
+                @if ($mail_configured)
+                    <p class="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">当前：已配置发件邮箱（{{ $mail_from_address !== '' ? $mail_from_address : $mail_username }}）</p>
+                @else
+                    <p class="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">当前：尚未配置发件邮箱（单据邮件不会真正发出）</p>
+                @endif
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                    <label class="field-label">SMTP 服务器 <span class="text-rose-600 dark:text-rose-400">*</span></label>
+                    <input wire:model="mail_host" type="text" class="field-input" placeholder="如 smtp.qq.com / smtp.163.com">
+                    @error('mail_host') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">端口 <span class="text-rose-600 dark:text-rose-400">*</span></label>
+                    <input wire:model="mail_port" type="number" min="1" max="65535" class="field-input" placeholder="465 或 587">
+                    @error('mail_port') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">加密方式</label>
+                    <select wire:model="mail_encryption" class="field-input max-w-full truncate">
+                        <option value="ssl">SSL（常用端口 465）</option>
+                        <option value="tls">STARTTLS（常用端口 587）</option>
+                        <option value="none">不加密（常用端口 25）</option>
+                    </select>
+                    @error('mail_encryption') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">账号</label>
+                    <input wire:model="mail_username" type="text" class="field-input" placeholder="完整邮箱地址，如 123456@qq.com">
+                </div>
+                <div>
+                    <label class="field-label">密码 / 授权码</label>
+                    <input wire:model="mail_password" type="password" class="field-input" autocomplete="new-password"
+                           placeholder="{{ $mail_configured ? '已保存（留空不修改），输入则替换' : '邮箱授权码（不是邮箱登录密码）' }}">
+                    @error('mail_password') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">发件人邮箱 <span class="text-xs font-normal text-slate-400">留空默认 = 账号</span></label>
+                    <input wire:model="mail_from_address" type="email" class="field-input" placeholder="如 noreply@你的公司.com">
+                    @error('mail_from_address') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">发件人名称 <span class="text-xs font-normal text-slate-400">留空默认 = 公司名</span></label>
+                    <input wire:model="mail_from_name" type="text" class="field-input" placeholder="如 销售部 / 客服">
+                </div>
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button type="button" wire:click="saveMailSettings" wire:loading.attr="disabled"
+                        class="magnetic inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+                    <span wire:loading.remove wire:target="saveMailSettings">保存邮件设置</span>
+                    <span wire:loading wire:target="saveMailSettings">保存中…</span>
+                </button>
+                <span class="text-xs text-slate-400">常见：QQ 邮箱 smtp.qq.com:465 SSL；163 邮箱 smtp.163.com:465 SSL；腾讯企业邮 smtp.exmail.qq.com:465 SSL；密码处填「授权码」。</span>
+            </div>
+
+            <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">测试发送</div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">用当前填写的 SMTP 配置发一封测试邮件（无需先保存），验证是否能正常发信。</p>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <input wire:model="mail_test_to" type="email" class="field-input max-w-xs" placeholder="测试收件人邮箱">
+                    <button type="button" wire:click="sendTestMail" wire:loading.attr="disabled"
+                            class="act-pill act-pill-brand min-h-11 px-4 text-sm">
+                        <span wire:loading.remove wire:target="sendTestMail">发送测试邮件</span>
+                        <span wire:loading wire:target="sendTestMail">发送中…</span>
+                    </button>
+                </div>
+                @error('mail_test_to') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                @if ($mail_test_result)
+                    <p class="mt-2 text-sm font-medium {{ $mail_test_ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $mail_test_result }}</p>
+                @endif
+            </div>
+        </section>
     </div>
 
 </div>
