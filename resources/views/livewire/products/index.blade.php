@@ -70,9 +70,9 @@
                             </th>
                         </tr>
                         @foreach ($group as $p)
-                            <tr class="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2.5 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
-                                <td class="order-3 w-full min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:w-auto md:px-4 md:py-3 md:text-sm dark:text-slate-400">
-                                    <span class="md:hidden"><span class="font-mono">{{ $p->code ?? '—' }}</span>@if(filled($p->spec)) · <span title="{{ $p->spec }}">{{ \Illuminate\Support\Str::limit($p->spec, 24) }}</span>@endif</span>
+                            <tr class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b border-slate-100 px-3 py-2 hover:bg-slate-50 md:table-row md:border-0 md:p-0 dark:border-slate-700 dark:hover:bg-slate-700/30">
+                                <td class="order-3 min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:px-4 md:py-3 md:text-sm dark:text-slate-400">
+                                    <span class="md:hidden block truncate"><span class="font-mono">{{ $p->code ?? '—' }}</span>@if(filled($p->spec)) · <span title="{{ $p->spec }}">{{ \Illuminate\Support\Str::limit($p->spec, 24) }}</span>@endif</span>
                                     <span class="hidden md:inline">{{ $p->code ?? '—' }}</span>
                                 </td>
                                 <td class="order-1 min-w-0 flex-1 px-0 py-0 font-medium text-slate-800 md:order-none md:table-cell md:px-4 md:py-3 dark:text-slate-100">
@@ -86,7 +86,7 @@
                                 <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300">{{ $p->cost !== null ? '¥'.number_format($p->cost,2) : '—' }}</td>
                                 <td class="hidden px-0 py-0 text-slate-600 md:table-cell md:px-4 md:py-3 dark:text-slate-300"><span class="long-name-cell" title="{{ $p->supplier ?? '—' }}">{{ $p->supplier ?? '—' }}</span></td>
                                 {{-- v2.3.0：资料列改为纯类型小标签——文件名只进 title 不占视觉空间；点击标签预览（可预览时），旁挂极小下载图标 --}}
-                                <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3">
+                                <td class="order-4 shrink-0 justify-self-end px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3">
                                     <div class="flex flex-wrap items-center gap-1 justify-end">
                                         @forelse ($p->files as $file)
                                             <span class="inline-flex shrink-0 items-center gap-0.5">

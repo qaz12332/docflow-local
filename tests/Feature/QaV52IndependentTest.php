@@ -240,7 +240,7 @@ class QaV52IndependentTest extends TestCase
         $html = (string) Livewire::test(Products::class)->html();
         $this->assertStringContainsString('aria-label="下载 QA说明书.pdf"', $html);
         $this->assertStringContainsString('download="QA说明书.pdf"', $html);
-        $this->assertStringContainsString('order-4 shrink-0 px-0 py-0', $html);
+        $this->assertStringContainsString('order-4 shrink-0 justify-self-end px-0 py-0', $html);
         $this->assertStringContainsString('hidden md:inline text-slate-400', $html, '无资料行手机端不占位');
     }
 }

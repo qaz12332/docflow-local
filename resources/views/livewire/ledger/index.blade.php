@@ -218,21 +218,22 @@
                 </thead>
                 <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($stockRows as $row)
-                        <tr class="block rounded-xl border border-slate-200 p-3 md:table-row md:rounded-none md:border-0 md:p-0 dark:border-slate-700">
-                            <td class="block px-1 py-1 text-slate-700 md:table-cell md:px-5 md:py-3 dark:text-slate-200">
-                                <span class="mobile-field-label md:hidden">品名</span>
-                                <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="inline-flex min-h-11 items-center font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 md:min-h-0 dark:text-slate-200 dark:hover:text-brand-400">
+                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 md:table-row md:p-0">
+                            <td class="order-1 min-w-0 px-0 py-0 text-slate-700 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-200">
+                                <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="inline-flex min-h-11 max-w-full items-center font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 md:min-h-0 dark:text-slate-200 dark:hover:text-brand-400">
                                     <span class="inline-block max-w-[160px] truncate align-bottom" title="{{ $row['name'] }}">{{ $row['name'] }}</span> <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
                                     <span class="ml-1 text-xs text-brand-500">{{ $expandedName === $row['key'] ? '▾' : '▸' }}</span>
                                 </button>
                             </td>
-                            <td class="block px-1 py-1 text-right text-emerald-600 md:table-cell md:px-5 md:py-3 dark:text-emerald-400"><span class="mobile-field-label md:hidden">本期进货量</span>{{ number_format($row['in_qty'], 2) }}</td>
-                            <td class="block px-1 py-1 text-right text-amber-600 md:table-cell md:px-5 md:py-3 dark:text-amber-400"><span class="mobile-field-label md:hidden">本期领走量</span>{{ number_format($row['out_qty'], 2) }}</td>
-                            <td class="block px-1 py-1 text-right font-semibold text-slate-900 md:table-cell md:px-5 md:py-3 dark:text-white"><span class="mobile-field-label md:hidden">当前剩余</span>{{ number_format($row['remaining'], 2) }}</td>
-                            <td class="block px-1 py-1 text-right md:table-cell md:px-5 md:py-3">
-                                <span class="mobile-field-label md:hidden">操作</span>
+                            <td class="order-3 min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:px-5 md:py-3 md:text-right md:text-sm">
+                                <span class="md:hidden">进 {{ number_format($row['in_qty'], 2) }} · 领 {{ number_format($row['out_qty'], 2) }}</span>
+                                <span class="hidden md:inline md:text-emerald-600 dark:text-emerald-400">{{ number_format($row['in_qty'], 2) }}</span>
+                            </td>
+                            <td class="hidden px-0 py-0 text-right text-amber-600 md:table-cell md:px-5 md:py-3 dark:text-amber-400">{{ number_format($row['out_qty'], 2) }}</td>
+                            <td class="order-2 shrink-0 justify-self-end px-0 py-0 text-right text-sm font-semibold tabular-nums text-slate-900 md:order-none md:table-cell md:px-5 md:py-3 dark:text-white"><span class="text-xs font-normal text-slate-400 md:hidden">剩 </span>{{ number_format($row['remaining'], 2) }}</td>
+                            <td class="order-4 shrink-0 justify-self-end px-0 py-0 text-right md:order-none md:table-cell md:px-5 md:py-3">
                                 @if($row['inventory_id'])
-                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="inline-flex min-h-11 items-center text-brand-600 hover:text-brand-700 md:min-h-0 dark:text-brand-400">领料</button>
+                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="inline-flex min-h-8 items-center rounded-lg border border-brand-200 px-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 md:min-h-0 md:rounded-none md:border-0 md:px-0 md:text-base md:font-normal md:hover:bg-transparent dark:border-brand-800 dark:text-brand-400">领料</button>
                                 @else
                                     —
                                 @endif

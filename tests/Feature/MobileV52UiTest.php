@@ -202,7 +202,7 @@ class MobileV52UiTest extends TestCase
     {
         $source = $this->viewSource('livewire/products/index.blade.php');
         foreach ([
-            'order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3',
+            'order-4 shrink-0 justify-self-end px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3',
             'flex flex-wrap items-center gap-1 justify-end',
             'hidden md:inline text-slate-400',
             'h-8 w-8',
@@ -234,7 +234,7 @@ class MobileV52UiTest extends TestCase
         $this->assertStringContainsString('说明书', $html);
         $this->assertStringContainsString('aria-label="下载 使用说明书.pdf"', $html);
         $this->assertStringContainsString('download="使用说明书.pdf"', $html);
-        $this->assertStringContainsString('order-4 shrink-0 px-0 py-0', $html);
+        $this->assertStringContainsString('order-4 shrink-0 justify-self-end px-0 py-0', $html);
         $this->assertStringContainsString('hidden md:inline text-slate-400', $html, '无资料产品不占位');
 
         $this->get(route('products.index'))
