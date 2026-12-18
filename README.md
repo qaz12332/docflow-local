@@ -64,7 +64,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 > 🆕 **v5.0.0 白牌化**：系统不预置任何具体公司的名称、LOGO 或证照信息。首次登录后按弹窗引导到「系统设置」填写公司名称并上传 LOGO，商务文件表头与邮件签名会自动使用客户自己的信息。已填公司名的现场部署不受影响。
 
-> 🆕 **v1.1.0 多用户 + 常驻部署**：首次启动自动建初始管理员（邮箱 `admin@docflow.local`，初始密码由 `ADMIN_PASSWORD` 自行设置，登录后强制改密），支持外网访问（Cloudflare Tunnel）与每日自动备份（GitHub 私有仓库）。
+> 🆕 **v1.1.0 多用户 + 常驻部署**：首次启动自动建初始管理员（邮箱 `admin@docflow.local`，初始密码由 `ADMIN_PASSWORD` 自行设置，登录后强制改密），支持每日自动备份（GitHub 私有仓库）；外网访问可经自建反向代理/组网服务。
 >
 > **NAS（绿联/群晖/威联通）GUI 点击式部署 → 看 [`NAS-DEPLOY-GUIDE.md`](NAS-DEPLOY-GUIDE.md)**
 > **常见故障排查 → 看 [`docs/排障手册.md`](docs/排障手册.md)**
@@ -72,10 +72,10 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 ### 快速开始（本机）
 
 ```bash
-# 1) 准备部署配置（含初始管理员、可选 Tunnel/GitHub 备份）
+# 1) 准备部署配置（含初始管理员、可选 GitHub 备份）
 cp deploy/.env.example deploy/.env
 
-# 2) 启动（app + scheduler 定时备份 + cloudflared 隧道）
+# 2) 启动（app + scheduler 定时备份）
 docker compose up -d --build
 
 # 3) 浏览器访问 http://localhost:8080，用默认管理员登录后强制改密
@@ -87,14 +87,13 @@ docker compose up -d --build
 
 `docker-compose.yml` 已用命名卷保存 `database/`（SQLite）与 `storage/`（上传文件、字体缓存、日志、备份），容器重建不丢数据。
 
-### 自定义配置（域名 / 隧道 / 备份）
+### 自定义配置（访问地址 / 反向代理 / 备份）
 
 所有可配置项集中在 `deploy/.env`（参考 `deploy/.env.example`），按前缀分组：
 
 - `ADMIN_*`：初始管理员账号
 - `BACKUP_*`：GitHub 备份（Token 留空 = 只做本地备份）
-- `CF_TUNNEL_TOKEN`：Cloudflare Tunnel Token（外网访问）
-- `APP_URL` / `TRUSTED_PROXIES`：Tunnel 场景必须 `https://域名` + `*`
+- `APP_URL` / `TRUSTED_PROXIES`：走 HTTPS 反向代理时填 https 地址 + `*`
 
 ### 手动构建 / 运行（可选进阶）
 

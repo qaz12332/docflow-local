@@ -50,8 +50,6 @@ return [
         'BACKUP_GITHUB_TOKEN',
         'MAIL_PASSWORD',
         'DB_PASSWORD',
-        'CF_TUNNEL_TOKEN',
-        'TUNNEL_TOKEN',
         'AWS_SECRET_ACCESS_KEY',
     ],
 

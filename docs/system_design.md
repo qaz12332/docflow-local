@@ -50,8 +50,8 @@
 | SQLite WAL 下热备份数据不全 | 用 `VACUUM INTO`（SQLite 3.27+ 官方一致性快照），**不用 `copy()`** |
 | Docker 里没有 cron，定时备份怎么跑 | **独立 `scheduler` 容器**跑 `php artisan schedule:work`，复用同一镜像。不装 cron/supervisor |
 | 两个容器同时读写一个 SQLite 文件 | 同一 Docker volume = 同一本地文件系统，POSIX 文件锁有效；WAL + `busy_timeout=5000` 足够。备份侧只读 |
-| 异地访问 + HTTPS + 无公网 IP | Cloudflare Tunnel **Token 模式**（无需 cert.pem / config.yml / CLI 登录），对小白最友好 |
-| Tunnel 后 Laravel 生成 http 链接导致混合内容 | `trustProxies(at: '*')` + `APP_URL` 设成 https 域名 |
+| 异地访问 + HTTPS + 无公网 IP | 由自建反向代理 / 组网服务转发到 NAS 的 8080 端口（系统不绑定具体实现） |
+| 反向代理后 Laravel 生成 http 链接导致混合内容 | `trustProxies(at: '*')` + `APP_URL` 设成 https 域名 |
 | 备份推 GitHub 又不想装二进制 | **GitHub Contents API + Laravel `Http` facade**，零新依赖，不装 `gh` CLI（省 ~50MB 镜像 + 免登录态） |
 
 #### 1.2 依赖选型与理由（**本次新增 composer 依赖：0 个**）
@@ -64,7 +64,6 @@
 | `spatie/laravel-backup` | ❌ **不引入** | 面向 mysqldump / 多 disk / 通知渠道，本项目只需"复制一个 sqlite 文件推 GitHub"。且它的 zip 依赖与 WAL 快照语义对不上 |
 | `gh` CLI（装进镜像） | ❌ **不引入** | 增大镜像、需维护登录态。GitHub Contents API 用 `Http::withToken()` 三行搞定 |
 | **Laravel 内置 `auth` guard（session）** | ✅ 采用 | `sessions` 表已存在，`config/auth.php` 默认配置**无需任何修改** |
-| **`cloudflare/cloudflared` 官方镜像** | ✅ 采用 | 官方维护、多架构（NAS 的 x86/ARM 都覆盖）、Token 模式零配置文件 |
 | **Laravel Scheduler + 独立容器** | ✅ 采用 | `restart: unless-stopped` 天然守护进程，比 `&` 后台进程可靠 |
 
 #### 1.3 架构模式
@@ -155,7 +154,7 @@ Console 命令 (app/Console/Commands/**) ← 被 entrypoint 与 Scheduler 复用
 | 文件 | 说明 |
 |---|---|
 | ✏️ `docker/entrypoint.sh` | 追加：确保 db 文件存在 → migrate → **`app:create-initial-admin`** → storage 权限 |
-| ✏️ `docker-compose.yml` | 追加 `scheduler` + `cloudflared` 服务；加 `env_file` |
+| ✏️ `docker-compose.yml` | 追加 `scheduler` 服务；加 `env_file` |
 | ✏️ `docker-compose.pull.yml` | 同上（GHCR 拉取版） |
 | 🆕 `deploy/docker-compose.nas.yml` | **可移植模板**，全部用 `${占位变量}`（D-04） |
 | 🆕 `deploy/.env.example` | 占位变量清单 + 中文注释 |
@@ -340,7 +339,7 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
 
 ```
 ->withMiddleware(function (Middleware $middleware): void {
-    $middleware->trustProxies(at: '*');                                  // Cloudflare Tunnel 必需
+    $middleware->trustProxies(at: '*');                                  // 反向代理/HTTPS 场景按需配置
     $middleware->alias(['account.usable' => EnsureAccountUsable::class]);
     $middleware->redirectGuestsTo(fn () => route('login'));
 })
@@ -530,55 +529,20 @@ $this->warn("========================================");
 
 **GitHub Token 配置**：Fine-grained PAT，仅授权目标私有仓库的 `Contents: Read and write` 一项权限。文档给 GUI 截图级步骤。
 
-#### 4.6 Cloudflare Tunnel 接入（D-03 / D-05）
+#### 4.6 外网访问（反向代理 / 组网服务）
 
-```
-【Cloudflare 侧（全 GUI，零命令行）】
- 1. dash.cloudflare.com → Zero Trust → Networks → Tunnels → Create a tunnel
- 2. 选 "Cloudflared" → 起名 docflow-nas → Save
- 3. 在 "Install and run a connector" 页面直接复制那串 Token（eyJhIjoi… 很长）
- 4. Public Hostname 标签页 → Add a public hostname
-       Subdomain: docflow      Domain: 你的域名
-       Type: HTTP              URL: app:80        ← 注意是容器服务名，不是 localhost
- 5. Save
-
-【NAS 侧】
- 把 Token 粘进 deploy/.env 的 CF_TUNNEL_TOKEN=，重启堆栈即可。
-```
-
-compose 追加服务：
-
-```yaml
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: u-plating-tunnel
-    command: tunnel --no-autoupdate run --token ${CF_TUNNEL_TOKEN}
-    restart: unless-stopped
-    depends_on:
-      - app
-```
-
-**Laravel 侧必须配合的两件事（否则登录后会重定向循环 / 混合内容）**：
-1. `APP_URL=https://docflow.你的域名`
-2. `bootstrap/app.php` → `$middleware->trustProxies(at: '*');`
-   （Tunnel 到 app 是明文 HTTP，靠 `X-Forwarded-Proto: https` 头告诉 Laravel 真实协议）
-
-**D-05 域名绑定**：文档说明「域名需先托管在 Cloudflare（改 NS）；若没有域名，可用 Tunnel 自带的 `*.trycloudflare.com` 临时地址做验证，但**重启会变**，不适合长期」。
+外网访问不在系统内绑定具体实现：通过自建反向代理或组网服务把请求转发到 NAS 的 `8080` 端口即可。
+若走 HTTPS 反向代理，需在 `.env` 配置 `APP_URL` 为实际 https 地址、`TRUSTED_PROXIES=*`、`SESSION_SECURE_COOKIE=true`。
 
 #### 4.7 完整 compose 拓扑（D-01 / D-04）
 
 ```
-┌────────────────────── docker compose stack ──────────────────────┐
-│                                                                  │
-│  cloudflared ──(http://app:80)──► app (php:8.4-apache-bookworm)  │
-│  (出站长连接，                    ├─ vol db-data     → /database │
-│   无需开放端口)                    └─ vol storage-data → /storage │
-│                                          ▲                       │
-│  scheduler (同一镜像)                     │ 共享同两个卷           │
-│  command: php artisan schedule:work ─────┘                       │
-│                                                                  │
-│  宿主端口 8080:80 保留（内网直连备用 / Tunnel 故障时的后路）        │
-└──────────────────────────────────────────────────────────────────┘
+docker compose stack:
+  app        (php:8.4-apache-bookworm)      ← 宿主 8080:80
+               ├─ vol db-data      → /database
+               └─ vol storage-data → /storage
+  scheduler  (同一镜像)  command: php artisan schedule:work
+               共享 db-data / storage-data 两个卷
 ```
 
 ---
@@ -748,7 +712,7 @@ classDiagram
 sequenceDiagram
     autonumber
     participant U as 浏览器(Windows)
-    participant CF as cloudflared
+    participant RP as 反向代理(可选)
     participant M as auth + EnsureAccountUsable
     participant L as Auth\Login
     participant A as Auth Guard
@@ -764,8 +728,8 @@ sequenceDiagram
     DB-->>S: admin@docflow.local / must_change_password=true
 
     Note over U,DB: ② 登录（U-01）
-    U->>CF: GET https://docflow.域名/
-    CF->>M: HTTP /  (X-Forwarded-Proto: https)
+    U->>RP: GET https://docflow.域名/
+    RP->>M: HTTP /  (X-Forwarded-Proto: https)
     M-->>U: 302 → /login（redirectGuestsTo）
     U->>L: GET /login → layouts.guest 渲染
     U->>L: submit(email, password, remember=true)
@@ -868,15 +832,8 @@ sequenceDiagram
 #   php ext-pdo_sqlite       → VACUUM INTO（Dockerfile 已装）
 ```
 
-**运行时新增的容器镜像（非 composer 依赖）**：
-
-```yaml
-cloudflare/cloudflared:latest   # 官方 Tunnel 连接器，多架构（amd64/arm64），仅出站连接
-```
-
 **唯一需要外部准备的东西**（非代码依赖，主理人操作）：
 1. GitHub 私有备份仓库 + Fine-grained PAT（`Contents: Read and write`）
-2. Cloudflare 账号 + 一个托管在 CF 的域名 + Tunnel Token
 
 ---
 
@@ -1009,7 +966,7 @@ cloudflare/cloudflared:latest   # 官方 Tunnel 连接器，多架构（amd64/ar
 
 **涉及文件**：
 - ✏️ `docker/entrypoint.sh`（确保 sqlite 文件 + `app:create-initial-admin` + 建 `storage/backups`）
-- ✏️ `docker-compose.yml`（追加 `scheduler` + `cloudflared`，加 `env_file: ./deploy/.env`）
+- ✏️ `docker-compose.yml`（追加 `scheduler`，加 `env_file: ./deploy/.env`）
 - ✏️ `docker-compose.pull.yml`（同上，GHCR 版）
 - 🆕 `deploy/docker-compose.nas.yml`（D-04 可移植模板，全 `${占位变量}`）
 - 🆕 `deploy/.env.example`（占位变量 + 每行中文注释）
@@ -1020,14 +977,13 @@ cloudflare/cloudflared:latest   # 官方 Tunnel 连接器，多架构（amd64/ar
 
 **关键实现点**：
 1. `scheduler` 服务与 `app` **共享同两个卷**，`command: php artisan schedule:work`，`restart: unless-stopped`。
-2. `app` 服务加 healthcheck：`curl -f http://localhost/up`；`cloudflared` 用 `depends_on: app`。
-3. 宿主 `8080:80` 端口映射**保留**（Tunnel 挂了还能内网直连，这是小白的救命后路）。
+2. `app` 服务加 healthcheck：`curl -f http://localhost/up`；`scheduler` 用 `depends_on: app`。
+3. 宿主 `8080:80` 端口映射**保留**（内网直连 / 反向代理转发的入口）。
 4. `NAS-DEPLOY-GUIDE.md` 写作要求：
    - 每一步给出**UGOS 里的确切按钮名/菜单路径**（如「Docker → 项目 → 新增 → 选择 docker-compose.yml」）
    - 首次登录账号密码**明文写在文档显眼处**，并配"必须马上改"的警告框
-   - Cloudflare 侧从"注册账号"写到"复制 Token"，每步一句话
    - GitHub 备份仓 + PAT 的申请路径写全（Settings → Developer settings → Fine-grained tokens）
-5. `docs/排障手册.md` 至少覆盖：打不开页面 / 登录一直跳回 / 忘记密码怎么办（给 `docker exec` 重置命令，但包装成"复制这一行粘进去"）/ 备份显示失败 / Tunnel 离线 / 磁盘满 / 如何看容器日志。
+5. `docs/排障手册.md` 至少覆盖：打不开页面 / 登录一直跳回 / 忘记密码怎么办（给 `docker exec` 重置命令，但包装成"复制这一行粘进去"）/ 备份显示失败 / 外网访问链路 / 磁盘满 / 如何看容器日志。
 6. 版本发布：`config/version.php` 已在 T01 bump 到 1.1.0，此处确认 `使用操作指南.md` 与之一致（**发版必更**）。
 
 **验收**：在干净环境 `docker compose up -d` → 浏览器 8080 → 看到登录页 → 用文档里的明文密码登录 → 被强制改密 → 进系统；`docker compose logs scheduler` 能看到调度心跳。
@@ -1072,7 +1028,7 @@ cloudflare/cloudflared:latest   # 官方 Tunnel 连接器，多架构（amd64/ar
 
 ```dotenv
 # ── 应用 ──
-APP_URL=https://docflow.你的域名.com        # Tunnel 域名，必须 https
+APP_URL=http://NAS的IP:8080        # 实际访问地址（走 HTTPS 反代时填 https 地址）
 APP_TIMEZONE=Asia/Shanghai
 
 # ── 初始管理员（首次启动自动创建；登录后强制改密）──
@@ -1085,11 +1041,8 @@ DB_JOURNAL_MODE=WAL
 DB_BUSY_TIMEOUT=5000
 DB_SYNCHRONOUS=NORMAL
 
-# ── 反向代理（仅 Cloudflare Tunnel(https) 场景需要；局域网 http 直连请留空，否则会被误判 https 导致 419）──
+# ── 反向代理（仅通过 HTTPS 反向代理/隧道访问时需要；局域网 http 直连请留空，否则会被误判 https 导致 419）──
 TRUSTED_PROXIES=
-
-# ── Cloudflare Tunnel ──
-CF_TUNNEL_TOKEN=在此粘贴Cloudflare控制台复制的Token
 
 # ── GitHub 备份保险箱 ──
 BACKUP_GITHUB_TOKEN=github_pat_xxxxxxxx     # 留空 = 只做本地备份，不推云端
@@ -1123,7 +1076,7 @@ graph TD
     T02["T02 · 认证与访问控制<br/>EnsureAccountUsable / AuthController<br/>Login / PasswordChange / layouts.guest<br/>routes auth 组 / CreateInitialAdmin<br/><b>P0 · U-01 U-02</b>"]
     T03["T03 · 用户管理 + 操作日志<br/>Users / UserForm / ActivityLogs<br/>10 个组件共 24 处埋点<br/><b>P0 · U-03 U-04 U-05 U-07</b>"]
     T04["T04 · 备份服务与定时任务<br/>BackupService / app:backup / Backups 页<br/>Scheduler + 修掉 copy() 风险<br/><b>P0 · B-01 B-02 B-03</b>"]
-    T05["T05 · 部署改造与 GUI 文档<br/>entrypoint / compose×3 / cloudflared<br/>NAS 手册 / 排障手册 / 操作指南<br/><b>P0 · D-01~D-05 DOC-01 DOC-02</b>"]
+    T05["T05 · 部署改造与 GUI 文档<br/>entrypoint / compose×3<br/>NAS 手册 / 排障手册 / 操作指南<br/><b>P0 · D-01~D-05 DOC-01 DOC-02</b>"]
 
     T01 --> T02
     T01 --> T03
@@ -1159,9 +1112,9 @@ graph TD
 | U-06 自助改密 | T02 | PasswordChange 非 forced 分支 |
 | U-07 用户列表停用/启用 | T03 | Users::toggleActive，禁止停用自己 |
 | U-08 密码强度提示 | T02 | 服务端 `Rules\Password` + 文案提示（不引 Alpine） |
-| D-01 常驻服务 | T05 | compose: app + scheduler + cloudflared |
+| D-01 常驻服务 | T05 | compose: app + scheduler |
 | D-02 首启初始化 | T02(命令) + T05(entrypoint) | 全自动，零命令 |
-| D-03 Cloudflare Tunnel | T05 | Token 模式 + trustProxies + 配置片段 |
+| D-03 外网访问接入 | T05 | 自建反向代理/组网转发到 8080（不绑定具体实现） |
 | D-04 可移植 compose 模板 | T05 | `deploy/docker-compose.nas.yml` + `.env.example` |
 | D-05 域名绑定指引 | T05 | 文档章节（仅说明） |
 | B-01 自动备份到 GitHub | T04 | VACUUM INTO + gzip + Contents API + 日志可查 |

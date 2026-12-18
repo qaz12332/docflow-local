@@ -262,7 +262,7 @@ class WhiteLabelTest extends TestCase
         if (str_contains($line, 'LEGACY_PATH_PREFIX')) {
             return true;
         }
-        if (preg_match('/u-?plating-(?:app|scheduler|tunnel|docflow)/i', $line)) {
+        if (preg_match('/u-?plating-(?:app|scheduler|docflow)/i', $line)) {
             return true;
         }
 

@@ -1,7 +1,7 @@
 sequenceDiagram
     autonumber
     participant U as 浏览器(Windows)
-    participant CF as cloudflared
+    participant RP as 反向代理(可选)
     participant M as auth + EnsureAccountUsable
     participant L as Auth\Login
     participant A as Auth Guard
@@ -17,8 +17,8 @@ sequenceDiagram
     DB-->>S: admin@docflow.local / must_change_password=true
 
     Note over U,DB: ② 登录（U-01）
-    U->>CF: GET https://docflow.域名/
-    CF->>M: HTTP /  (X-Forwarded-Proto: https)
+    U->>RP: GET https://你的域名/
+    RP->>M: HTTP /  (X-Forwarded-Proto: https)
     M-->>U: 302 → /login（redirectGuestsTo）
     U->>L: GET /login → layouts.guest 渲染
     U->>L: submit(email, password, remember=true)

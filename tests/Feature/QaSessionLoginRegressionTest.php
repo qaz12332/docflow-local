@@ -275,7 +275,7 @@ class QaSessionLoginRegressionTest extends TestCase
      * D 组（第二轮新增）：419 真凶的定点回归守卫。
      *
      * 旧代码 bootstrap/app.php 里 trustProxies(at: '*') 无条件信任代理，用户走
-     * http://NAS的IP:8080 直连但绿联反代 / cloudflared 带了 X-Forwarded-Proto: https，
+     * http://NAS的IP:8080 直连但绿联反代 / 反向代理带了 X-Forwarded-Proto: https，
      * Laravel 就把请求判成 https（Request::isSecure() === true）→ Symfony 在
      * Response::prepare() 里对 secure=null 的 cookie 调 setSecureDefault(true)
      * → 会话 cookie 被打 Secure → 浏览器在 http 页面拒绝保存 → 419。

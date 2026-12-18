@@ -1,13 +1,12 @@
 # ─────────────────────────────────────────────────────────────
 # 文件管理系统 · 本地构建部署（v1.1.0 多用户 + 常驻版）
 #
-# 三个容器：
-#   app        —— Apache + PHP 应用（入口，宿主 8080:80 保留，Tunnel 挂了的后路）
+# 两个容器：
+#   app        —— Apache + PHP 应用（入口，宿主 8080:80）
 #   scheduler  —— 同一镜像，跑 `php artisan schedule:work`（每日 03:00 自动备份）
-#   cloudflared—— Cloudflare Tunnel 出站长连接（Token 模式，无需开放端口）
 #
 # 用法：
-#   1) 复制 deploy/.env.example → deploy/.env 并按需填写（Tunnel Token / GitHub 备份 / 域名）
+#   1) 复制 deploy/.env.example → deploy/.env 并按需填写（GitHub 备份等）
 #   2) docker compose up -d --build
 # 首次启动 entrypoint 自动：建 SQLite → migrate → 建初始管理员（见 .env 的 ADMIN_*）
 # ─────────────────────────────────────────────────────────────
@@ -48,20 +47,6 @@ services:
     volumes:
       # 与 app 共享同一 storage 卷（SQLite 位于 storage/database/database.sqlite）
       - storage-data:/var/www/html/storage
-    restart: unless-stopped
-    depends_on:
-      - app
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: u-plating-tunnel
-    # cloudflared 官方镜像 entrypoint 是 exec 形式（无 shell 包裹），且基座是 distroless（无 /bin/sh）：
-    # 不能靠 command 里 $VAR 展开，也不能用 sh -c 包裹。
-    # 正确做法：用 cloudflared 原生识别的环境变量 TUNNEL_TOKEN（经 env_file 注入容器即可），
-    # command 不再传 --token，避免字面量/插值问题。
-    env_file:
-      - ./deploy/.env
-    command: tunnel --no-autoupdate run
     restart: unless-stopped
     depends_on:
       - app

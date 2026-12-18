@@ -3,7 +3,7 @@
 # 镜像地址：ghcr.io/qaz12332/docflow-local:latest
 # 若仓库为私有，先登录：docker login ghcr.io  （用户名=GitHub 用户名，密码=有 read:packages 权限的 Token）
 #
-# v1.1.0：与 docker-compose.yml 同步追加 scheduler + cloudflared 两个容器。
+# v1.1.0：与 docker-compose.yml 同步追加 scheduler 容器。
 # ─────────────────────────────────────────────────────────────
 services:
   app:
@@ -38,20 +38,6 @@ services:
     volumes:
       # 与 app 共享同一 storage 卷（SQLite 位于 storage/database/database.sqlite）
       - storage-data:/var/www/html/storage
-    restart: unless-stopped
-    depends_on:
-      - app
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    container_name: u-plating-tunnel
-    # cloudflared 官方镜像 entrypoint 是 exec 形式（无 shell 包裹），且基座是 distroless（无 /bin/sh）：
-    # 不能靠 command 里 $VAR 展开，也不能用 sh -c 包裹。
-    # 正确做法：用 cloudflared 原生识别的环境变量 TUNNEL_TOKEN（经 env_file 注入容器即可），
-    # command 不再传 --token，避免字面量/插值问题。
-    env_file:
-      - ./deploy/.env
-    command: tunnel --no-autoupdate run
     restart: unless-stopped
     depends_on:
       - app
