@@ -385,6 +385,50 @@
                     <p class="mt-2 text-sm font-medium {{ $mail_test_ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">{{ $mail_test_result }}</p>
                 @endif
             </div>
+
+            {{-- v5.7.0 邮件正文模板：按单据类型分别措辞，可自定义覆盖；主题/正文默认用产品名称，不含金额 --}}
+            <div class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/40">
+                <div class="text-sm font-semibold text-slate-700 dark:text-slate-200">邮件正文模板</div>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    按单据类型配置默认主题与正文，打开「发邮件」页时会自动带入，仍可当场修改。可用占位符：
+                    <span class="font-mono text-slate-600 dark:text-slate-300">{公司名} {客户名} {单据类型} {单据号} {单据标题} {单据日期} {产品名称} {电话} {邮箱} {地址} {日期}</span>
+                    （按隐私要求默认不包含金额，摘要用产品名称代替）。
+                </p>
+                <div class="mt-3 grid gap-4">
+                    <div>
+                        <label class="field-label" for="template_type">单据类型</label>
+                        <select id="template_type" wire:model.live="template_type" class="field-input max-w-xs">
+                            @foreach (\App\Support\MailTemplate::types() as $typeKey => $typeLabel)
+                                <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="template_subject">邮件主题模板</label>
+                        <input id="template_subject" wire:model="template_subject" type="text"
+                               class="field-input w-full @error('template_subject') border-rose-400 @enderror">
+                        @error('template_subject') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="field-label" for="template_body">邮件正文模板</label>
+                        <textarea id="template_body" wire:model="template_body" rows="10"
+                                  class="field-input w-full resize-y font-mono leading-relaxed @error('template_body') border-rose-400 @enderror"></textarea>
+                        @error('template_body') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <button type="button" wire:click="saveMailTemplate" wire:loading.attr="disabled"
+                            class="magnetic inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+                        <span wire:loading.remove wire:target="saveMailTemplate">保存模板</span>
+                        <span wire:loading wire:target="saveMailTemplate">保存中…</span>
+                    </button>
+                    <button type="button" wire:click="resetMailTemplate" wire:confirm="恢复该单据类型的系统默认模板？"
+                            class="act-pill act-pill-neutral min-h-11 px-4 text-sm">恢复默认模板</button>
+                    @if ($template_message)
+                        <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">{{ $template_message }}</span>
+                    @endif
+                </div>
+            </div>
         </section>
     </div>
 

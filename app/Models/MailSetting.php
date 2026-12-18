@@ -13,12 +13,13 @@ use Illuminate\Database\Eloquent\Model;
 class MailSetting extends Model
 {
     protected $fillable = [
-        'host', 'port', 'encryption', 'username', 'password', 'from_address', 'from_name',
+        'host', 'port', 'encryption', 'username', 'password', 'from_address', 'from_name', 'templates',
     ];
 
     protected $casts = [
         'password' => 'encrypted',
         'port' => 'integer',
+        'templates' => 'array',
     ];
 
     /** 当前唯一的邮件设置（id=1）。 */

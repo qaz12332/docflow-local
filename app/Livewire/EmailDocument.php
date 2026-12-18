@@ -3,10 +3,9 @@
 namespace App\Livewire;
 
 use App\Mail\DocumentMail;
-use App\Models\CompanySetting;
 use App\Models\Document;
 use App\Services\DocumentPdf;
-use App\Support\CompanyBrand;
+use App\Support\MailTemplate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -31,21 +30,12 @@ class EmailDocument extends Component
     {
         $this->document = $document;
 
-        $meta = config("document_types.types.{$document->type}", []);
-        $label = $meta['label'] ?? '业务单据';
-        $customerName = $document->customer?->name ?? '';
-        // 白牌化：邮件主题前缀与落款读客户公司名；未设置时用中性系统名。
-        $companyName = trim((string) (CompanySetting::current()?->company_name ?? ''));
-        $signatureName = $companyName !== '' ? $companyName : CompanyBrand::appName();
-
         $this->to = $document->customer?->email ?? '';
-        $this->subject = '【' . $signatureName . '】' . ($document->title ?: $label) . ' ' . $document->doc_no;
-        $this->body = "您好：\n\n"
-            . "附件为 {$label}（单据号 {$document->doc_no}），请查收并打印盖章回传（如需）。\n\n"
-            . "如有疑问请随时与我们联系。\n\n"
-            . "此致\n"
-            . ($customerName ? $customerName . "\n" : '')
-            . $signatureName;
+
+        // v5.7.0：按单据类型套用模板（落款规范为 此致/敬礼！/公司名/联系方式；摘要用产品名称，不含金额）。
+        $composed = MailTemplate::compose($document);
+        $this->subject = $composed['subject'];
+        $this->body = $composed['body'];
     }
 
     public function send(): void

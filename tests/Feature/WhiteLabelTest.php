@@ -98,8 +98,11 @@ class WhiteLabelTest extends TestCase
 
         $component = Livewire::test(EmailDocument::class, ['document' => $document]);
         $this->assertStringContainsString('【远山制造有限公司】', (string) $component->get('subject'));
-        $this->assertStringEndsWith('远山制造有限公司', (string) $component->get('body'));
-        $this->assertStringNotContainsString(self::LEGACY_BRAND, (string) $component->get('body'));
+        $body = (string) $component->get('body');
+        // v5.7.0：落款规范为「此致 / 敬礼！/ 公司名 / 联系方式 / 日期」
+        $this->assertStringContainsString("此致\n敬礼！\n\n远山制造有限公司", $body);
+        $this->assertStringEndsWith(now()->format('Y-m-d'), $body);
+        $this->assertStringNotContainsString(self::LEGACY_BRAND, $body);
     }
 
     public function test_无公司名时邮件落款用中性系统名(): void
@@ -113,7 +116,9 @@ class WhiteLabelTest extends TestCase
 
         $component = Livewire::test(EmailDocument::class, ['document' => $document]);
         $this->assertStringContainsString('【' . CompanyBrand::appName() . '】', (string) $component->get('subject'));
-        $this->assertStringEndsWith(CompanyBrand::appName(), (string) $component->get('body'));
+        $body = (string) $component->get('body');
+        $this->assertStringContainsString("此致\n敬礼！\n\n" . CompanyBrand::appName(), $body);
+        $this->assertStringEndsWith(now()->format('Y-m-d'), $body);
     }
 
     public function test_seeder不写入具体客户资料且重跑不覆盖现场数据(): void

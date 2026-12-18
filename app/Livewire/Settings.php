@@ -7,6 +7,7 @@ use App\Models\CompanySetting;
 use App\Models\MailSetting;
 use App\Services\BrandAssetService;
 use App\Support\MailConfig;
+use App\Support\MailTemplate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -61,6 +62,12 @@ class Settings extends Component
     public ?string $mail_test_result = null;
     public bool $mail_test_ok = false;
 
+    // —— 邮件正文模板（v5.7.0）——
+    public string $template_type = 'quotation';
+    public string $template_subject = '';
+    public string $template_body = '';
+    public ?string $template_message = null;
+
     protected function rules(): array
     {
         return [
@@ -100,6 +107,71 @@ class Settings extends Component
             $this->mail_from_address = (string) ($mail->from_address ?? '');
             $this->mail_from_name = (string) ($mail->from_name ?? '');
         }
+
+        // 邮件模板：默认显示第一个启用的单据类型（报价单）
+        $types = MailTemplate::types();
+        if ($types !== [] && ! array_key_exists($this->template_type, $types)) {
+            $this->template_type = (string) array_key_first($types);
+        }
+        $this->loadMailTemplate();
+    }
+
+    /** v5.7.0：载入当前选中单据类型的邮件模板（自定义优先，否则默认模板）。 */
+    public function loadMailTemplate(): void
+    {
+        $tpl = MailTemplate::template($this->template_type);
+        $this->template_subject = $tpl['subject'];
+        $this->template_body = $tpl['body'];
+    }
+
+    /** 切换单据类型时刷新模板输入框。 */
+    public function updatedTemplateType(): void
+    {
+        $this->template_message = null;
+        $this->loadMailTemplate();
+    }
+
+    /** v5.7.0：保存当前类型的自定义邮件主题与正文模板。 */
+    public function saveMailTemplate(): void
+    {
+        $this->validate([
+            'template_type' => 'required|string',
+            'template_subject' => 'required|string|max:255',
+            'template_body' => 'required|string|max:10000',
+        ], [
+            'template_subject.required' => '请填写邮件主题模板',
+            'template_body.required' => '请填写邮件正文模板',
+        ]);
+
+        $mail = MailSetting::current();
+        $templates = is_array($mail?->templates) ? $mail->templates : [];
+        $templates[$this->template_type] = [
+            'subject' => trim($this->template_subject),
+            'body' => str_replace("\r\n", "\n", trim($this->template_body)),
+        ];
+
+        $row = $mail ?? new MailSetting();
+        $row->id = 1;
+        $row->templates = $templates;
+        $row->save();
+
+        $this->loadMailTemplate();
+        $this->template_message = '模板已保存，之后发该类型单据邮件会自动套用。';
+    }
+
+    /** v5.7.0：恢复当前单据类型为系统默认模板（清除自定义覆盖）。 */
+    public function resetMailTemplate(): void
+    {
+        $mail = MailSetting::current();
+        $templates = is_array($mail?->templates) ? $mail->templates : [];
+        if (array_key_exists($this->template_type, $templates)) {
+            unset($templates[$this->template_type]);
+            $mail->templates = $templates;
+            $mail->save();
+        }
+
+        $this->loadMailTemplate();
+        $this->template_message = '已恢复为系统默认模板。';
     }
 
     /**
