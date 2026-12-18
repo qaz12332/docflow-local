@@ -15,7 +15,7 @@
 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-900/50">
     <div class="flex min-w-0 items-center gap-3">
         @if ($typeLabel !== '')
-            <span class="inline-flex shrink-0 items-center rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+            <span class="inline-flex shrink-0 items-center rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold leading-4 text-brand-700 md:px-2 md:text-xs md:leading-normal dark:bg-brand-900/30 dark:text-brand-300">
                 {{ $typeLabel }}
             </span>
         @endif

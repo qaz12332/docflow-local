@@ -60,4 +60,15 @@ class MobileV54UiTest extends TestCase
         $this->assertStringContainsString("wire:click=\"toggleStockDetail('{{ \$row['key'] }}')\"", $source);
         $this->assertStringContainsString("wire:click=\"openQuickConsumption({{ \$row['inventory_id'] }})\"", $source);
     }
+
+    public function test_产品说明书标签手机端为小号淡底且桌面保持原样(): void
+    {
+        $products = $this->viewSource('livewire/products/index.blade.php');
+        $this->assertStringContainsString('px-1.5 py-px text-[10px] font-semibold leading-4', $products, '手机端说明书标签应为小号');
+        $this->assertStringContainsString('md:px-2 md:py-0.5 md:text-[11px]', $products, '桌面端标签恢复原尺寸');
+
+        $links = $this->viewSource('components/file-preview-links.blade.php');
+        $this->assertStringContainsString('px-1.5 py-0.5 text-[10px] font-semibold leading-4', $links);
+        $this->assertStringContainsString('md:px-2 md:text-xs', $links);
+    }
 }

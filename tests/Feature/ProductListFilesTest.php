@@ -144,8 +144,10 @@ class ProductListFilesTest extends TestCase
         $html = Livewire::test(Products::class)->html();
 
         // 可预览/不可预览的标签共用同一套品牌胶囊与暗色配色，风格不割裂。
-        $pill = 'rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold leading-4 text-brand-700';
+        // v5.4.1：手机端收紧为小号淡底标签；桌面 md 断点恢复原尺寸
+        $pill = 'rounded-full bg-brand-50 px-1.5 py-px text-[10px] font-semibold leading-4 text-brand-700';
         $this->assertSame(3, substr_count($html, $pill), '三个类型标签风格统一');
+        $this->assertSame(3, substr_count($html, 'md:px-2 md:py-0.5 md:text-[11px]'), '桌面端恢复原尺寸');
         $this->assertSame(3, substr_count($html, 'dark:bg-brand-900/30 dark:text-brand-300'), '暗色配色统一');
         $this->assertStringContainsString('flex flex-wrap items-center gap-1', $html, '标签横向排列可换行');
         $this->assertStringContainsString('hover:bg-brand-100', $html, '可预览标签有悬停反馈');
