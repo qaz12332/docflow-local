@@ -61,14 +61,24 @@ class MobileV54UiTest extends TestCase
         $this->assertStringContainsString("wire:click=\"openQuickConsumption({{ \$row['inventory_id'] }})\"", $source);
     }
 
-    public function test_产品说明书标签手机端为小号淡底且桌面保持原样(): void
+    public function test_产品说明书标签手机端无背景加粗加深且桌面保持胶囊(): void
     {
         $products = $this->viewSource('livewire/products/index.blade.php');
-        $this->assertStringContainsString('px-1.5 py-px text-[10px] font-semibold leading-4', $products, '手机端说明书标签应为小号');
-        $this->assertStringContainsString('md:px-2 md:py-0.5 md:text-[11px]', $products, '桌面端标签恢复原尺寸');
+        $this->assertStringContainsString('inline-flex items-center text-[11px] font-bold leading-4 text-brand-800', $products);
+        $this->assertStringNotContainsString('rounded-full bg-brand-50 px-', $products, '手机端不应再有圆角浅底');
+        $this->assertStringContainsString('md:rounded-full md:bg-brand-50', $products, '桌面保留胶囊样式');
 
         $links = $this->viewSource('components/file-preview-links.blade.php');
-        $this->assertStringContainsString('px-1.5 py-0.5 text-[10px] font-semibold leading-4', $links);
-        $this->assertStringContainsString('md:px-2 md:text-xs', $links);
+        $this->assertStringContainsString('inline-flex shrink-0 items-center text-xs font-bold text-brand-800', $links);
+        $this->assertStringContainsString('md:rounded-full md:bg-brand-50', $links);
+    }
+
+    public function test_桌面进出存当前剩余放大且进领数量缩小(): void
+    {
+        $source = $this->viewSource('livewire/ledger/index.blade.php');
+
+        $this->assertStringContainsString('md:text-lg md:font-bold', $source, '当前剩余桌面应放大加粗');
+        $this->assertStringContainsString('order-3 min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:px-5 md:py-3 md:text-right', $source, '本期进货量桌面应为小号');
+        $this->assertStringContainsString('hidden px-0 py-0 text-right text-xs text-amber-600 md:table-cell md:px-5 md:py-3', $source, '本期领走量桌面应为小号');
     }
 }
