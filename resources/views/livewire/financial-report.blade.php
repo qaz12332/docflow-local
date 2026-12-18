@@ -106,7 +106,7 @@
                 <tbody>
                     @forelse ($sales as $s)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->record_date }}</td>
+                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $s->customer?->name ?? '—' }}">{{ $s->customer?->name ?? '—' }}</span></td>
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $s->order?->order_no ?? '—' }}</td>
                             <td class="px-3 py-2 text-right font-medium text-emerald-600 dark:text-emerald-400">¥{{ number_format((float) $s->amount, 2) }}</td>
@@ -177,7 +177,7 @@
                 <tbody>
                     @forelse ($expenses as $e)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $e->record_date }}</td>
+                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="px-3 py-2 text-slate-700 dark:text-slate-200">{{ $e->categoryLabel() }}</td>
                             <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $e->supplier ?? '—' }}">{{ $e->supplier ?? '—' }}</span></td>
                             <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $e->product_name }}">{{ $e->product_name }}</span></td>
@@ -212,7 +212,7 @@
                 <tbody>
                     @forelse ($consumptions as $c)
                         <tr class="border-b border-slate-100 dark:border-slate-800">
-                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->record_date }}</td>
+                            <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="max-w-[200px] px-3 py-2 text-slate-700 dark:text-slate-200"><span class="block truncate" title="{{ $c->product_name }}">{{ $c->product_name }}</span></td>
                             <td class="px-3 py-2 text-right font-medium text-slate-700 dark:text-slate-200">{{ $c->qty }}</td>
                             <td class="px-3 py-2 text-slate-500 dark:text-slate-400">{{ $c->unit ?? '—' }}</td>

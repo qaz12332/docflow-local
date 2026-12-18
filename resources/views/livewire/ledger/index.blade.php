@@ -32,7 +32,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" wire:click="$set('expenseFormOpen', true)" class="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 md:hidden dark:hover:bg-brand-500">+ 记一笔支出</button>
-                <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="inline-flex min-h-11 items-center text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+                <button wire:click="exportExpenseCsv" wire:loading.attr="disabled" class="act-pill act-pill-neutral">
                     <span wire:loading.remove>⬇ 导出</span><span wire:loading>导出中…</span>
                 </button>
             </div>
@@ -175,7 +175,7 @@
                             </td>
                             <td class="order-3 shrink-0 px-0 py-0 text-[11px] tabular-nums text-slate-400 md:hidden">{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="hidden px-0 py-0 font-medium text-slate-800 md:table-cell md:px-5 md:py-3 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
-                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="inline-flex h-8 w-8 items-center justify-center text-rose-500 hover:text-rose-600"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></td>
+                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="act-pill act-pill-icon act-pill-danger"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></td>
                         </tr>
                     @empty
                         <tr class="block md:table-row"><td colspan="6" class="block px-5 py-6 text-center text-sm text-slate-400 md:table-cell">暂无支出记录</td></tr>
@@ -233,7 +233,7 @@
                             <td class="order-2 shrink-0 justify-self-end px-0 py-0 text-right text-sm font-semibold tabular-nums text-slate-900 md:order-none md:table-cell md:px-5 md:py-3 md:text-lg md:font-bold dark:text-white"><span class="text-xs font-normal text-slate-400 md:hidden">剩 </span>{{ number_format($row['remaining'], 2) }}</td>
                             <td class="order-4 shrink-0 justify-self-end px-0 py-0 text-right md:order-none md:table-cell md:px-5 md:py-3">
                                 @if($row['inventory_id'])
-                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="inline-flex min-h-8 items-center rounded-lg border border-brand-200 px-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50 md:min-h-0 md:rounded-none md:border-0 md:px-0 md:text-base md:font-normal md:hover:bg-transparent dark:border-brand-800 dark:text-brand-400">领料</button>
+                                    <button type="button" wire:click="openQuickConsumption({{ $row['inventory_id'] }})" class="act-pill act-pill-brand">领料</button>
                                 @else
                                     —
                                 @endif
@@ -253,7 +253,7 @@
                                                         <span class="ml-2 text-slate-400">{{ $d['remark'] }}</span>
                                                         <span class="ml-2 rounded bg-emerald-50 px-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">{{ $d['source'] }}</span>
                                                     </div>
-                                                    <button type="button" wire:click="deletePurchaseFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔进货：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动减回。" class="inline-flex min-h-11 shrink-0 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
+                                                    <button type="button" wire:click="deletePurchaseFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔进货：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动减回。" class="act-pill act-pill-danger shrink-0">删除</button>
                                                 </div>
                                             @empty
                                                 <p class="pt-1 text-xs text-slate-400">该品名在本区间暂无进货明细</p>
@@ -269,7 +269,7 @@
                                                         <span class="ml-2 text-slate-400">{{ $d['remark'] }}</span>
                                                         <span class="ml-2 rounded bg-amber-50 px-1 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">{{ $d['source'] }}</span>
                                                     </div>
-                                                    <button type="button" wire:click="deleteConsumptionFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔领料：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动加回。" class="inline-flex min-h-11 shrink-0 items-center text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
+                                                    <button type="button" wire:click="deleteConsumptionFromStock({{ $d['id'] }})" wire:confirm="确定删除这笔领料：{{ $d['date'] }} {{ $d['qty'] }}{{ $d['unit'] }}？删除后库存会自动加回。" class="act-pill act-pill-danger shrink-0">删除</button>
                                                 </div>
                                             @empty
                                                 <p class="pt-1 text-xs text-slate-400">该品名在本区间暂无领料明细</p>
@@ -417,8 +417,8 @@
                                 <div class="text-xs text-slate-400">{{ $row['category_label'] }}{{ $row['inventory'] ? ' · 入库' : '' }}{{ $row['is_active'] ? '' : ' · 已停用' }}</div>
                             </div>
                             <div class="flex shrink-0 gap-2">
-                                <button type="button" wire:click="editQuickItem({{ $row['id'] }})" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">编辑</button>
-                                <button type="button" wire:click="deleteQuickItem({{ $row['id'] }})" wire:confirm="删除该项目？历史支出记录不会受影响。" class="text-rose-500 hover:text-rose-600">删除</button>
+                                <button type="button" wire:click="editQuickItem({{ $row['id'] }})" class="act-pill act-pill-neutral">编辑</button>
+                                <button type="button" wire:click="deleteQuickItem({{ $row['id'] }})" wire:confirm="删除该项目？历史支出记录不会受影响。" class="act-pill act-pill-danger">删除</button>
                             </div>
                         </div>
                     @empty

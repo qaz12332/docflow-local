@@ -81,7 +81,7 @@
                         />
                     </div>
                     <button wire:click="deleteFile({{ $file->id }})" wire:confirm="确定删除该附件？"
-                            class="mt-2 shrink-0 text-sm font-medium text-rose-500 hover:text-rose-600">删除</button>
+                            class="act-pill act-pill-danger mt-2 shrink-0">删除</button>
                 </div>
 
                 <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

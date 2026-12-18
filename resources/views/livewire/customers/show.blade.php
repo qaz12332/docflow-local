@@ -139,11 +139,11 @@
                             </td>
                             <td class="px-5 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $doc->doc_no }}</td>
                             <td class="max-w-[240px] px-5 py-2.5 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $doc->title }}">{{ $doc->title }}</span></td>
-                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $doc->issued_date ?? '—' }}</td>
+                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $doc->issued_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="px-5 py-2.5 text-right">
                                 <div class="flex justify-end gap-3">
-                                    <a href="{{ route('documents.print', $doc->id) }}" target="_blank" class="text-brand-600 hover:text-brand-700 dark:text-brand-400">预览/打印</a>
-                                    <a href="{{ route('documents.edit', $doc->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                    <a href="{{ route('documents.print', $doc->id) }}" target="_blank" class="act-pill act-pill-brand">预览/打印</a>
+                                    <a href="{{ route('documents.edit', $doc->id) }}" class="act-pill act-pill-neutral">编辑</a>
                                 </div>
                             </td>
                         </tr>
@@ -183,10 +183,10 @@
                             <td class="px-5 py-2.5">
                                 <span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ \App\Models\Order::statusLabel($o->status) }}</span>
                             </td>
-                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $o->order_date ?? '—' }}</td>
+                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $o->order_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="px-5 py-2.5 text-slate-600 dark:text-slate-300">{{ $o->total_amount !== null ? '¥'.number_format($o->total_amount,2) : '—' }}</td>
                             <td class="px-5 py-2.5 text-right">
-                                <a href="{{ route('orders.edit', $o->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                <a href="{{ route('orders.edit', $o->id) }}" class="act-pill act-pill-neutral">编辑</a>
                             </td>
                         </tr>
                     @empty
@@ -215,7 +215,7 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                     @forelse ($sales as $s)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
-                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $s->record_date ?? '—' }}</td>
+                            <td class="px-5 py-2.5 text-slate-500 dark:text-slate-400">{{ $s->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="px-5 py-2.5 font-medium text-slate-800 dark:text-slate-100">{{ $s->amount !== null ? '¥'.number_format($s->amount,2) : '—' }}</td>
                             <td class="px-5 py-2.5 text-slate-600 dark:text-slate-300">{{ $s->order_id ? '已关联' : '—' }}</td>
                             <td class="max-w-[200px] px-5 py-2.5 text-slate-500 dark:text-slate-400"><span class="block truncate" title="{{ $s->remark ?? '' }}">{{ $s->remark ?? '' }}</span></td>

@@ -24,14 +24,14 @@
             <span class="shrink-0 text-xs text-slate-400">{{ $sizeText }}</span>
         @endif
     </div>
-    <div class="flex shrink-0 items-center gap-3">
+    <div class="flex shrink-0 items-center gap-2">
         @if ($previewable)
             <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-               class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"
+               class="act-pill act-pill-brand"
                aria-label="预览 {{ $displayName }}">预览</a>
         @endif
         <a href="{{ $url }}" download="{{ $displayName }}"
-           class="text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+           class="act-pill act-pill-neutral"
            aria-label="下载 {{ $displayName }}">下载</a>
     </div>
 </div>

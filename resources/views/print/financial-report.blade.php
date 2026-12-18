@@ -67,7 +67,7 @@
             <thead><tr><th style="width:90px">日期</th><th>客户</th><th>订单</th><th style="width:120px">金额</th></tr></thead>
             <tbody>
                 @forelse($sales as $s)
-                    <tr><td>{{ $s->record_date }}</td><td>{{ $s->customer?->name ?? '—' }}</td><td>{{ $s->order?->order_no ?? '—' }}</td><td>{{ $fmt($s->amount) }}</td></tr>
+                    <tr><td>{{ $s->record_date?->format('Y-m-d') ?? '—' }}</td><td>{{ $s->customer?->name ?? '—' }}</td><td>{{ $s->order?->order_no ?? '—' }}</td><td>{{ $fmt($s->amount) }}</td></tr>
                 @empty
                     <tr><td colspan="4" style="text-align:center;color:#9ca3af">（无）</td></tr>
                 @endforelse
@@ -81,7 +81,7 @@
             <thead><tr><th style="width:90px">日期</th><th>类别</th><th>对象</th><th>项目</th><th style="width:120px">金额</th></tr></thead>
             <tbody>
                 @forelse($expenses as $e)
-                    <tr><td>{{ $e->record_date }}</td><td>{{ $e->categoryLabel() }}</td><td>{{ $e->supplier ?? '—' }}</td><td>{{ $e->product_name }}</td><td>{{ $fmt($e->total) }}</td></tr>
+                    <tr><td>{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td><td>{{ $e->categoryLabel() }}</td><td>{{ $e->supplier ?? '—' }}</td><td>{{ $e->product_name }}</td><td>{{ $fmt($e->total) }}</td></tr>
                 @empty
                     <tr><td colspan="5" style="text-align:center;color:#9ca3af">（无）</td></tr>
                 @endforelse
@@ -95,7 +95,7 @@
             <thead><tr><th style="width:90px">日期</th><th>原料</th><th style="width:90px">数量</th><th style="width:60px">单位</th></tr></thead>
             <tbody>
                 @forelse($consumptions as $c)
-                    <tr><td>{{ $c->record_date }}</td><td>{{ $c->product_name }}</td><td>{{ $c->qty }}</td><td>{{ $c->unit ?? '—' }}</td></tr>
+                    <tr><td>{{ $c->record_date?->format('Y-m-d') ?? '—' }}</td><td>{{ $c->product_name }}</td><td>{{ $c->qty }}</td><td>{{ $c->unit ?? '—' }}</td></tr>
                 @empty
                     <tr><td colspan="4" style="text-align:center;color:#9ca3af">（无）</td></tr>
                 @endforelse

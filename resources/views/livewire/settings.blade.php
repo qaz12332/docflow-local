@@ -178,10 +178,10 @@
                         @forelse ($assetsByKind[$licenseKind] as $asset)
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
                                 <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="inline-block max-w-[240px] truncate align-bottom font-medium text-brand-700 hover:underline dark:text-brand-300" title="{{ $asset->file_name }}">{{ $asset->label ?: $asset->file_name }}</a>
-                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">预览</a>
-                                <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">下载</a>
+                                <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="act-pill act-pill-brand">预览</a>
+                                <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="act-pill act-pill-neutral">下载</a>
                                 <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该证照？历史单据不受影响。"
-                                        class="text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                                        class="act-pill act-pill-danger">删除</button>
                             </div>
                         @empty
                             <p class="text-sm text-slate-600 dark:text-slate-300">尚未上传，可在上方选类型上传，或用下方快捷上传。</p>
@@ -207,10 +207,10 @@
                     @forelse ($assetsByKind['custom'] as $asset)
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
                             <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="font-medium text-brand-700 hover:underline dark:text-brand-300">{{ $asset->label ?: $asset->kindLabel() }}</a>
-                            <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">预览</a>
-                            <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">下载</a>
+                            <a href="{{ $asset->url() }}" target="_blank" rel="noopener" class="act-pill act-pill-brand">预览</a>
+                            <a href="{{ $asset->url() }}" download="{{ $asset->file_name }}" class="act-pill act-pill-neutral">下载</a>
                             <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该证照？历史单据不受影响。"
-                                    class="text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                                    class="act-pill act-pill-danger">删除</button>
                         </div>
                     @empty
                         <p class="text-sm text-slate-600 dark:text-slate-300">尚未上传，可在上方选择「自定义（自己命名）」并填写类型名称后上传。</p>
@@ -278,11 +278,11 @@
                                                 @if ($asset->is_default)
                                                     <span class="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">默认</span>
                                                 @else
-                                                    <button type="button" wire:click="setDefaultAsset({{ $asset->id }})" class="font-medium text-brand-700 hover:underline dark:text-brand-300">设默认</button>
+                                                    <button type="button" wire:click="setDefaultAsset({{ $asset->id }})" class="act-pill act-pill-brand">设默认</button>
                                                 @endif
-                                                <button type="button" wire:click="saveAssetLabel({{ $asset->id }})" class="font-medium text-slate-600 hover:text-brand-700 dark:text-slate-300 dark:hover:text-brand-300">改名</button>
+                                                <button type="button" wire:click="saveAssetLabel({{ $asset->id }})" class="act-pill act-pill-neutral">改名</button>
                                                 <button type="button" wire:click="removeAsset({{ $asset->id }})" wire:confirm="确认删除该印章？已盖章的历史单据不受影响。"
-                                                        class="font-medium text-rose-700 hover:text-rose-900 dark:text-rose-300">删除</button>
+                                                        class="act-pill act-pill-danger">删除</button>
                                             </div>
                                         </div>
                                     </div>

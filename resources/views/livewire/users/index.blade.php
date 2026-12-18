@@ -71,11 +71,11 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-3">
-                                    <a href="{{ route('users.edit', $u->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
+                                    <a href="{{ route('users.edit', $u->id) }}" class="act-pill act-pill-neutral">编辑</a>
                                     @if ($u->id !== auth()->id())
                                         <button wire:click="toggleActive({{ $u->id }})"
                                                 wire:confirm="确定{{ $u->is_active ? '停用' : '启用' }}该用户？"
-                                                class="{{ $u->is_active ? 'text-rose-500 hover:text-rose-600' : 'text-emerald-600 hover:text-emerald-700' }}">
+                                                class="act-pill {{ $u->is_active ? 'act-pill-danger' : 'act-pill-success' }}">
                                             {{ $u->is_active ? '停用' : '启用' }}
                                         </button>
                                     @else

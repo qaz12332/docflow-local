@@ -10,7 +10,7 @@
                 <span class="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
                     {{ $document->typeLabel() }}
                 </span>
-                <span class="text-xs text-slate-400">{{ $document->issued_date ?? '—' }}</span>
+                <span class="text-xs text-slate-400">{{ $document->issued_date?->format('Y-m-d') ?? '—' }}</span>
             </div>
             <div class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{{ $document->doc_no }}</div>
             <div class="text-sm text-slate-600 dark:text-slate-300">{{ $document->title }}</div>

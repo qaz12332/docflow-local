@@ -116,7 +116,7 @@
                     <div class="flex items-center gap-3 shrink-0">
                         <a href="{{ $file->url() }}" target="_blank" class="text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">查看</a>
                         <button type="button" wire:click="deleteCustomerFile({{ $file->id }})" wire:confirm="确定删除「{{ $file->file_name }}」？"
-                                class="text-sm text-rose-400 hover:text-rose-600">删除</button>
+                                class="act-pill act-pill-danger">删除</button>
                     </div>
                 </div>
                 @endforeach

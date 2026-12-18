@@ -100,7 +100,7 @@
                                                 @endif
                                                 <a href="{{ $file->url() }}" download="{{ $file->file_name }}"
                                                    title="下载 {{ $file->file_name }}" aria-label="下载 {{ $file->file_name }}"
-                                                   class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-brand-600 md:h-auto md:w-auto dark:hover:bg-slate-700 dark:hover:text-brand-400">
+                                                   class="act-pill act-pill-icon act-pill-brand">
                                                     <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" class="h-4 w-4 shrink-0 md:h-3 md:w-3"
                                                          stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                                         <path d="M8 2v7m0 0 2.5-2.5M8 9 5.5 6.5M2.5 12.5h11"/>
@@ -114,9 +114,9 @@
                                 </td>
                                 <td class="hidden md:table-cell md:px-4 md:py-3">
                                     <div class="flex justify-end gap-3">
-                                        <a href="{{ route('products.edit', $p->id) }}" class="inline-flex min-h-11 items-center px-1 text-slate-500 hover:text-slate-700 md:min-h-0 dark:text-slate-400">编辑</a>
+                                        <a href="{{ route('products.edit', $p->id) }}" class="act-pill act-pill-neutral">编辑</a>
                                         <button wire:click="delete({{ $p->id }})" wire:confirm="确定删除该产品？"
-                                                class="inline-flex min-h-11 items-center px-1 text-rose-500 hover:text-rose-600 md:min-h-0">删除</button>
+                                                class="act-pill act-pill-danger">删除</button>
                                     </div>
                                 </td>
                             </tr>

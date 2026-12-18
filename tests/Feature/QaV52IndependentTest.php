@@ -87,8 +87,9 @@ class QaV52IndependentTest extends TestCase
         $documents = (string) file_get_contents(resource_path('views/livewire/documents/index.blade.php'));
         foreach ([
             'order-3 shrink-0',
-            'h-8 w-8',
-            'md:h-auto md:w-auto',
+            'act-pill act-pill-icon act-pill-brand',
+            'act-pill act-pill-icon act-pill-neutral',
+            'act-pill act-pill-icon act-pill-danger',
             'aria-label="打印单据"',
             'aria-label="编辑单据"',
             'aria-label="删除单据"',

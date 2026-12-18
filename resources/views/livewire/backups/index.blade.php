@@ -160,10 +160,10 @@
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ date('Y-m-d H:i:s', $b['time']) }}</td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <button wire:click="downloadBackup('{{ $b['file'] }}')"
-                                        class="text-slate-500 hover:text-brand-600 dark:text-slate-400">下载</button>
+                                        class="act-pill act-pill-brand">下载</button>
                                 @if (($b['type'] ?? 'database') === 'full')
                                     <button wire:click="downloadChecksum('{{ $b['file'] }}.sha256')"
-                                            class="ml-3 text-slate-500 hover:text-brand-600 dark:text-slate-400">校验值</button>
+                                            class="act-pill act-pill-neutral ml-1">校验值</button>
                                     <button wire:click="restoreFull('{{ $b['file'] }}')"
                                             wire:confirm="确定用此全量包还原？系统会先校验整包 SHA256 与文件清单，并自动备份当前数据、生成回滚点；随后覆盖当前数据库、印章/Logo、客户资料与 APP_KEY。误操作可从回滚点恢复。"
                                             wire:loading.attr="disabled"

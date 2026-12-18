@@ -205,8 +205,7 @@ class MobileV52UiTest extends TestCase
             'order-4 shrink-0 justify-self-end px-0 py-0 md:order-none md:table-cell md:px-4 md:py-3',
             'flex flex-wrap items-center gap-1 justify-end',
             'hidden md:inline text-slate-400',
-            'h-8 w-8',
-            'md:h-auto md:w-auto',
+            'act-pill act-pill-icon act-pill-brand',
             'h-4 w-4 shrink-0 md:h-3 md:w-3',
             'target="_blank"',
             'download="{{ $file->file_name }}"',
@@ -217,7 +216,7 @@ class MobileV52UiTest extends TestCase
         $this->assertStringNotContainsString('wire:click="download', $source, '资料列不得新增 wire 动作');
 
         $documents = $this->viewSource('livewire/documents/index.blade.php');
-        foreach (['order-3 shrink-0', 'h-8 w-8', 'md:h-auto md:w-auto', 'class="h-4 w-4"', 'gap-1'] as $needle) {
+        foreach (['order-3 shrink-0', 'act-pill act-pill-icon act-pill-brand', 'act-pill act-pill-icon act-pill-neutral', 'act-pill act-pill-icon act-pill-danger', 'class="h-4 w-4"', 'gap-1'] as $needle) {
             $this->assertStringContainsString($needle, $documents, '开单页标杆被改动：' . $needle);
         }
 

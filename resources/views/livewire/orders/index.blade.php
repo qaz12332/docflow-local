@@ -92,7 +92,7 @@
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->type === 'purchase' ? '采购' : '销售' }}</td>
                             <td class="min-w-0 max-w-[200px] px-4 py-3 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $o->customer?->name ?? '—' }}">{{ $o->customer?->name ?? '—' }}</span></td>
-                            <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $o->order_date ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $o->order_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="px-4 py-3 text-slate-800 dark:text-slate-100">¥{{ number_format($o->total_amount, 2) }}</td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge }}">{{ \App\Models\Order::statusLabel($o->status) }}</span>
@@ -100,13 +100,13 @@
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end items-center gap-2">
                                     @if($o->status !== 'draft')
-                                        <button wire:click="revoke({{ $o->id }})" title="回退状态" class="text-slate-400 hover:text-slate-600">←</button>
+                                        <button wire:click="revoke({{ $o->id }})" title="回退状态" class="act-pill act-pill-icon act-pill-neutral">←</button>
                                     @endif
                                     @if($o->status !== 'settled')
-                                        <button wire:click="advance({{ $o->id }})" title="推进状态" class="rounded-lg bg-brand-50 px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300">推进 →</button>
+                                        <button wire:click="advance({{ $o->id }})" title="推进状态" class="act-pill act-pill-brand">推进 →</button>
                                     @endif
-                                    <a href="{{ route('orders.edit', $o->id) }}" class="text-slate-500 hover:text-slate-700 dark:text-slate-400">编辑</a>
-                                    <button wire:click="delete({{ $o->id }})" wire:confirm="确定删除该订单？" class="text-rose-500 hover:text-rose-600">删除</button>
+                                    <a href="{{ route('orders.edit', $o->id) }}" class="act-pill act-pill-neutral">编辑</a>
+                                    <button wire:click="delete({{ $o->id }})" wire:confirm="确定删除该订单？" class="act-pill act-pill-danger">删除</button>
                                 </div>
                             </td>
                         </tr>
