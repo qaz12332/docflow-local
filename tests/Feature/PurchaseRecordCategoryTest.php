@@ -13,7 +13,7 @@ use Tests\TestCase;
  * - $categoryLabels       10 键（8 新 + 2 旧兼容）：展示 / 导出 / 支出卡分类名；
  * - $creatableCategories  8 键：新建下拉与校验，旧 code 绝不漏出；
  * - raw_material code 恒为 'raw_material'，仅显示名改为「原材料化学品」；
- * - 5 个新类仅作支出分类，不进入原料库存 scope；历史数据零 UPDATE。
+ * - 5 个新类不带默认入库标记（rawMaterial() scope 只认命脉 code）；v5.8.0 起是否入库由 affects_inventory 决定。
  */
 class PurchaseRecordCategoryTest extends TestCase
 {
@@ -109,7 +109,7 @@ class PurchaseRecordCategoryTest extends TestCase
         }
     }
 
-    /** 5 个新类不入库：rawMaterial() scope 只认命脉 code，新类全部落在普通支出分支。 */
+    /** 5 个新类默认不进入 rawMaterial() 库存 scope（该 scope 只认命脉 code）；v5.8.0 起是否入库由 affects_inventory 决定。 */
     public function test_五个新类不进入原料库存scope(): void
     {
         foreach (array_keys(PurchaseRecord::$creatableCategories) as $code) {

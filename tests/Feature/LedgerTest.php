@@ -301,7 +301,7 @@ class LedgerTest extends TestCase
             ->assertSet('showQuickItemManager', true)
             ->set('qiName', '车费')
             ->set('qiCategory', PurchaseRecord::CATEGORY_RENT)
-            ->set('qiInventory', true) // 普通项误勾 → 保存时强制不入库
+            ->set('qiInventory', true) // v5.8.0：勾选入库对所有类别生效 → 保存为入库
             ->set('qiIsActive', true)
             ->set('qiSortOrder', 9)
             ->call('saveQuickItem')
@@ -310,7 +310,7 @@ class LedgerTest extends TestCase
 
         $row = QuickExpenseItem::where('name', '车费')->firstOrFail();
         $this->assertSame('item_' . $row->id, $row->item_key);
-        $this->assertFalse((bool) $row->inventory);
+        $this->assertTrue((bool) $row->inventory); // v5.8.0：勾选入库即按勾选值保存
         $this->assertTrue((bool) $row->is_active);
         $this->assertSame(9, (int) $row->sort_order);
 

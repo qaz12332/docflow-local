@@ -30,6 +30,8 @@ class Ledger extends Component
     public ?string $exp_price = null;
     public ?string $exp_amount = null;
     public string $exp_remark = '';
+    // v5.8.0：当前选中常用项目是否勾了「入库」——非原材料类别记支出时据此决定是否联动库存。
+    public bool $exp_inventory = false;
 
     // 生产消耗（领料）表单
     public ?string $con_date = null;
@@ -40,6 +42,8 @@ class Ledger extends Component
     // 日期范围筛选（作用于收入 / 支出 / 消耗）——默认恒空，导出与明细口径不变。
     public string $filterFrom = '';
     public string $filterTo = '';
+    // v5.8.0：支出明细按类别筛选（空 = 全部类别，不影响收入 / 消耗与财务口径）。
+    public string $filterCategory = '';
 
     // v1.5.0 R2：进 / 出 / 存独立日期区间，仅约束汇总展示，不参与任何导出与财务口径。
     public string $stockFrom = '';
@@ -280,10 +284,10 @@ class Ledger extends Component
             'qiSortOrder' => 'nullable|integer|min:0',
         ]);
 
-        // 一致性纠偏：普通项目即使误勾也不入库；原材料允许不勾（此时走非原材料记账分支）。
+        // v5.8.0：所有类别勾选入库都生效——原材料化学品固定入库，其余类别按勾选值保存。
         $inventory = $this->qiCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL
-            ? (bool) $this->qiInventory
-            : false;
+            ? true
+            : (bool) $this->qiInventory;
         $payload = [
             'name' => trim($this->qiName),
             'category' => $this->qiCategory,
@@ -355,7 +359,8 @@ class Ledger extends Component
     }
 
     /**
-     * 进/出/存只读合成：库存行 ∪ 区间内原材料进货品名 ∪ 区间内领料品名。
+     * 进/出/存只读合成：库存行 ∪ 区间内入库进货品名 ∪ 区间内领料品名。
+     * v5.8.0：进货侧改取 inventoryAffecting()（原材料 + 勾选入库的非原材料），不再只认原材料。
      *
      * 展示名优先 inventories.product_name，单位取 inventories.unit；
      * 当前剩余取 inventories.qty 实时值（不受日期区间影响，无库存行显示 0）。
@@ -379,7 +384,7 @@ class Ledger extends Component
         $latestName = [];
         $latestUnit = [];
 
-        foreach (PurchaseRecord::query()->rawMaterial()->whereBetween('record_date', $range)->get() as $purchase) {
+        foreach (PurchaseRecord::query()->inventoryAffecting()->whereBetween('record_date', $range)->get() as $purchase) {
             $key = $this->normName($purchase->product_name);
             $inQty[$key] = ($inQty[$key] ?? 0) + (float) $purchase->qty;
             $latestName[$key] ??= (string) $purchase->product_name;
@@ -434,7 +439,7 @@ class Ledger extends Component
      * v1.7.0 R1：只读查询当前展开品名在 stockFrom~stockTo 区间内的进货与领料明细。
      *
      * 与 stockRows() 完全同源：同一 normName() 分组 key、同一 normalizeStockRange() 兜底、
-     * 同一 from.' 00:00:00' ~ to.' 23:59:59' 拼接；进货侧同样仅 rawMaterial()，
+     * 同一 from.' 00:00:00' ~ to.' 23:59:59' 拼接；进货侧同样 inventoryAffecting()（v5.8.0 起含所有入库记录），
      * 保证「汇总 50kg」与「展开明细之和 50kg」绝不打架。纯只读，不新增筛选字段。
      *
      * @return array{purchase: array<int, array<string, mixed>>, consumption: array<int, array<string, mixed>>}
@@ -448,7 +453,7 @@ class Ledger extends Component
         $this->normalizeStockRange();
         $range = [$this->stockFrom . ' 00:00:00', $this->stockTo . ' 23:59:59'];
 
-        $purchase = PurchaseRecord::query()->rawMaterial()
+        $purchase = PurchaseRecord::query()->inventoryAffecting()
             ->whereBetween('record_date', $range)
             ->orderByDesc('record_date')->orderByDesc('id')->get()
             ->filter(fn ($r) => $this->normName($r->product_name) === $this->expandedName)
@@ -656,6 +661,8 @@ class Ledger extends Component
 
         $this->selectedQuickItem = $key;
         $this->exp_category = $category;
+        // v5.8.0：带出该项目的入库勾选值（非原材料类别记支出时据此决定是否联动库存）。
+        $this->exp_inventory = (bool) ($item['inventory'] ?? false);
         $this->exp_product = (string) ($item['product'] ?? '');
         $this->exp_qty = null;
         $this->exp_unit = '';
@@ -791,6 +798,7 @@ class Ledger extends Component
                 'unit_price' => $data['exp_price'],
                 'total' => $total,
                 'remark' => $data['exp_remark'],
+                'affects_inventory' => true,
             ]);
 
             // 库存联动（入库增加）
@@ -803,8 +811,10 @@ class Ledger extends Component
             $msg = '已登记原材料采购（库存已更新）';
         } else {
             // v5.1.0 R1：只把表单里已填的数量 / 单位落到支出记录，供明细展示；
-            // unit_price 仍为 0、total 仍等于用户填的金额，库存与财务逻辑完全不动。
+            // unit_price 仍为 0、total 仍等于用户填的金额。
+            // v5.8.0：非原材料按常用项目的「入库」勾选（exp_inventory）决定是否联动库存（须数量 > 0）。
             $unit = isset($data['exp_unit']) ? trim((string) $data['exp_unit']) : '';
+            $willInventory = $this->exp_inventory && (float) $data['exp_qty'] > 0;
             PurchaseRecord::create([
                 'record_date' => $data['exp_date'],
                 'category' => $this->exp_category,
@@ -815,9 +825,22 @@ class Ledger extends Component
                 'unit_price' => 0,
                 'total' => number_format((float) $data['exp_amount'], 2, '.', ''),
                 'remark' => $data['exp_remark'],
+                'affects_inventory' => $willInventory,
             ]);
 
-            $msg = '已登记支出：' . (PurchaseRecord::$categoryLabels[$this->exp_category] ?? $this->exp_category);
+            $label = PurchaseRecord::$categoryLabels[$this->exp_category] ?? $this->exp_category;
+            if ($willInventory) {
+                // 库存联动（入库增加）：与原材料入库口径一致
+                $inv = Inventory::firstOrNew(['product_name' => $data['exp_product']]);
+                $inv->qty = (float) $inv->qty + (float) $data['exp_qty'];
+                $inv->unit = $unit !== '' ? $unit : $inv->unit;
+                $inv->last_updated = now();
+                $inv->save();
+
+                $msg = '已登记支出：' . $label . '（库存已更新）';
+            } else {
+                $msg = '已登记支出：' . $label;
+            }
         }
 
         $this->reset(['exp_party', 'exp_product', 'exp_qty', 'exp_unit', 'exp_price', 'exp_amount', 'exp_remark']);
@@ -861,11 +884,11 @@ class Ledger extends Component
     }
 
     /**
-     * 删除一笔支出。原材料采购回滚库存后，若 qty 归零且该品名已无任何
+     * 删除一笔支出。入库（原材料或勾选入库的其他类别）回滚库存后，若 qty 归零且该品名已无任何
      * 进货/领料记录引用，顺手清掉这条空库存行（v2.7.0：消除进出存死数据）。
      *
      * 安全边界：仍有记录引用的品名即使 qty=0 也保留库存行（展示层过滤兜底）；
-     * 非原材料类别、qty>0 的行一律不碰。
+     * 未入库类别（affects_inventory=false）的支出、qty>0 的行一律不碰。
      */
     public function deleteExpense(int $id): void
     {
@@ -873,8 +896,10 @@ class Ledger extends Component
         $label = (string) $rec->product_name; // 删除类埋点：先取快照，后删除
         $emptyInventory = null;
 
-        // 仅原材料采购才联动库存回滚（回滚口径与 v2.6.0 完全一致）
-        if ($rec->category === PurchaseRecord::CATEGORY_RAW_MATERIAL
+        // v5.8.0：原材料恒入库；其余类别按 affects_inventory 标记决定是否回滚库存。
+        $shouldRollback = $rec->category === PurchaseRecord::CATEGORY_RAW_MATERIAL
+            || (bool) $rec->affects_inventory;
+        if ($shouldRollback
             && $inv = Inventory::where('product_name', $rec->product_name)->first()) {
             $inv->qty = max(0, (float) $inv->qty - (float) $rec->qty);
             $inv->last_updated = now();
@@ -945,7 +970,9 @@ class Ledger extends Component
             $query->where('record_date', '>=', $this->filterFrom);
         }
         if ($this->filterTo !== '') {
-            $query->where('record_date', '<=', $this->filterTo);
+            // record_date 按 date cast 以 Y-m-d 00:00:00 落库，「<= Y-m-d」字符串比较会漏掉当天，
+            // 故上界补 23:59:59，让「至」当天包含当天记录（列表与导出同口径）。
+            $query->where('record_date', '<=', $this->filterTo . ' 23:59:59');
         }
     }
 
@@ -973,6 +1000,10 @@ class Ledger extends Component
     {
         $query = PurchaseRecord::query();
         $this->applyDateRange($query);
+        // v5.8.0：与支出明细同口径应用类别筛选（空 / 非法值不影响导出）。
+        if ($this->filterCategory !== '' && array_key_exists($this->filterCategory, PurchaseRecord::$categoryLabels)) {
+            $query->where('category', $this->filterCategory);
+        }
         $rows = $query->orderByDesc('record_date')->orderByDesc('id')->get();
 
         $headers = ['日期', '类别', '对象/供应商', '项目', '数量', '单位', '单价', '金额', '备注'];
@@ -1022,6 +1053,11 @@ class Ledger extends Component
         $this->applyDateRange($expenseQuery);
         $this->applyDateRange($conQuery);
 
+        // v5.8.0：仅支出明细/支出导出按类别筛选（空 / 非法值 = 全部类别，不影响其他口径）。
+        if ($this->filterCategory !== '' && array_key_exists($this->filterCategory, PurchaseRecord::$categoryLabels)) {
+            $expenseQuery->where('category', $this->filterCategory);
+        }
+
         $income = (float) (clone $salesQuery)->sum('amount');
         $expense = (float) (clone $expenseQuery)->sum('total');
         $profit = $income - $expense;
@@ -1053,6 +1089,8 @@ class Ledger extends Component
         });
 
         $sales = $salesQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
+        // v5.8.0：支出明细总条数（筛选后、分页上限前），供头部「共 N 条 · 显示最近 50 条」显示。
+        $expensesTotal = (clone $expenseQuery)->count();
         $expenses = $expenseQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $consumptions = $conQuery->orderByDesc('record_date')->orderByDesc('id')->limit(50)->get();
         $inventories = Inventory::orderBy('product_name')->get();
@@ -1073,7 +1111,8 @@ class Ledger extends Component
             'income', 'expense', 'profit', 'sales', 'expenses', 'consumptions', 'inventories',
             'receivableTotal', 'receivableOrders', 'quickItems',
             'managedQuickItems', 'units', 'stockFrom', 'stockTo', 'stockRows',
-            'stockDetailRows', 'expensePeriod', 'expenseBreakdown', 'creatableCategories'
+            'stockDetailRows', 'expensePeriod', 'expenseBreakdown', 'creatableCategories',
+            'expensesTotal'
         ));
     }
 }

@@ -141,8 +141,8 @@ class LedgerExpenseCardTest extends TestCase
         $this->assertStringContainsString('去年房租', $csv);
     }
 
-    /** R3：8 类白名单校验生效；新类即使误勾入库也纠偏为 false；旧 code 被拒。 */
-    public function test_八类白名单校验且新类不入库(): void
+    /** R3：8 类白名单校验生效；v5.8.0 起勾选入库按勾选值保存（package 勾 true → inventory=1）；旧 code 被拒。 */
+    public function test_八类白名单校验且勾选入库按值保存(): void
     {
         Livewire::test(Ledger::class)
             ->call('openNewQuickItem')
@@ -155,7 +155,7 @@ class LedgerExpenseCardTest extends TestCase
         $this->assertDatabaseHas('quick_expense_items', [
             'name' => '包装费',
             'category' => 'package',
-            'inventory' => 0,
+            'inventory' => 1,
         ]);
 
         Livewire::test(Ledger::class)

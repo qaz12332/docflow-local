@@ -119,6 +119,8 @@ class Order extends Model
                         'unit_price'   => $item->unit_price,
                         'total'        => $item->subtotal,
                         'remark'       => '采购订单 ' . $this->order_no . ' 结款自动入账',
+                        // v5.8.0：采购单结款入账显式标记为联动库存，与原材料入库口径一致。
+                        'affects_inventory' => true,
                     ]
                 );
                 // 仅当采购记录为本次新建时才入库，避免「撤销结款→重新结款」重复累加库存。

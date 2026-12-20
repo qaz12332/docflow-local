@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PurchaseRecord extends Model
 {
-    // 支出分类：原材料化学品联动库存；其余仅为花费、不动库存（v1.7.0 仅改显示名，code 不变）
+    // 支出分类：v5.8.0 起所有类别均可勾选入库（affects_inventory）联动库存；
+    // 原材料化学品（raw_material）恒视为入库，其余类别按勾选值生效。
     public const CATEGORY_RAW_MATERIAL = 'raw_material';
     public const CATEGORY_RENT = 'rent';
     public const CATEGORY_UTILITIES = 'utilities'; // 旧值，仅展示兼容
@@ -59,7 +60,7 @@ class PurchaseRecord extends Model
 
     protected $fillable = [
         'record_date', 'category', 'supplier', 'product_name', 'qty', 'unit', 'unit_price', 'total', 'remark',
-        'order_id', 'order_item_id',
+        'order_id', 'order_item_id', 'affects_inventory',
     ];
 
     protected $casts = [
@@ -67,6 +68,7 @@ class PurchaseRecord extends Model
         'qty' => 'decimal:2',
         'unit_price' => 'decimal:2',
         'total' => 'decimal:2',
+        'affects_inventory' => 'boolean',
     ];
 
     public function order(): BelongsTo
@@ -82,5 +84,17 @@ class PurchaseRecord extends Model
     public function scopeRawMaterial(Builder $query): Builder
     {
         return $query->where('category', self::CATEGORY_RAW_MATERIAL);
+    }
+
+    /**
+     * v5.8.0：所有「会联动库存」的入库记录（进/出/存统计口径）。
+     *
+     * - 原材料化学品（category=raw_material）恒视为入库，兼容历史数据与直接建行的测试；
+     * - 其余类别按 affects_inventory 标记（常用项目勾选入库后记支出时写 true）。
+     */
+    public function scopeInventoryAffecting(Builder $query): Builder
+    {
+        return $query->where('category', self::CATEGORY_RAW_MATERIAL)
+            ->orWhere('affects_inventory', true);
     }
 }

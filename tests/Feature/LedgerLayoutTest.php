@@ -122,7 +122,7 @@ class LedgerLayoutTest extends TestCase
     public function test_进出存表格常驻显示品名余量单位且入库后即时刷新(): void
     {
         Livewire::test(Ledger::class)
-            ->assertSee('进 / 出 / 存（化学品）')
+            ->assertSee('进 / 出 / 存（库存）')
             ->assertSee('暂无库存与进出记录')
             ->assertSeeHtml('wire:model.live="stockFrom"')
             ->assertSeeHtml('wire:model.live="stockTo"')
@@ -204,10 +204,13 @@ class LedgerLayoutTest extends TestCase
     /**
      * v1.7.0 T03：支出合计卡仍是单卡（保留标题 + 月/季/年切换）；
      * 新建抽屉类别下拉只有 8 类白名单，旧 utilities/supplies 不从下拉露出。
+     *
+     * v5.8.0：支出明细头部新增类别筛选（按规格遍历 $categoryLabels，含历史兼容的 utilities/supplies），
+     * 故「无旧类别」改为只断言新建抽屉的 qiCategory 下拉，不限制筛选下拉。
      */
     public function test_支出卡单卡切换控件与八类下拉且无旧类别(): void
     {
-        Livewire::test(Ledger::class)
+        $component = Livewire::test(Ledger::class)
             ->assertSee('支出合计')
             ->assertSeeHtml('wire:click="setExpensePeriod(\'month\')"')
             ->assertSeeHtml('wire:click="setExpensePeriod(\'quarter\')"')
@@ -221,8 +224,13 @@ class LedgerLayoutTest extends TestCase
             ->assertSeeHtml('value="entertainment"')
             ->assertSeeHtml('value="daily"')
             ->assertSeeHtml('value="rent"')
-            ->assertSeeHtml('value="other"')
-            ->assertDontSeeHtml('value="utilities"')
-            ->assertDontSeeHtml('value="supplies"');
+            ->assertSeeHtml('value="other"');
+
+        $html = $component->html();
+        $pos = strpos($html, 'wire:model="qiCategory"');
+        $this->assertNotFalse($pos, '应存在新建抽屉的 qiCategory 下拉');
+        $drawerSelect = substr($html, (int) $pos, 1200);
+        $this->assertStringNotContainsString('value="utilities"', $drawerSelect);
+        $this->assertStringNotContainsString('value="supplies"', $drawerSelect);
     }
 }

@@ -28,7 +28,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 bg-brand-50/60 px-3 py-3 md:px-5 md:py-4 dark:border-slate-700 dark:bg-brand-900/10">
             <div>
                 <h3 class="text-base md:text-lg font-bold text-slate-900 dark:text-white">记一笔支出</h3>
-                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">点一下常用项目 → 填金额 → 完成；化学品采购会自动入库</p>
+                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">点一下常用项目 → 填金额 → 完成；勾了入库的项目会自动入库</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <button type="button" wire:click="$set('expenseFormOpen', true)" class="inline-flex min-h-11 items-center rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 md:hidden dark:hover:bg-brand-500">+ 记一笔支出</button>
@@ -159,6 +159,32 @@
             @endif
         </div>
 
+        {{-- v5.8.0：支出明细头部新增日期 + 类别筛选（保留最近 50 条上限并显示总条数） --}}
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2.5 md:px-5 dark:border-slate-700">
+            <div class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                支出明细
+                <span class="ml-1 font-normal text-slate-400">共 {{ $expensesTotal ?? count($expenses) }} 条</span>
+                @if(($expensesTotal ?? 0) > 50)
+                    <span class="ml-1 font-normal text-slate-400">· 显示最近 50 条</span>
+                @endif
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>日期</span>
+                <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5">
+                <span>至</span>
+                <input type="date" wire:model.live="filterTo" class="field-input w-auto py-1.5">
+                <select wire:model.live="filterCategory" class="field-input w-auto max-w-[9rem] truncate py-1.5">
+                    <option value="">全部类别</option>
+                    @foreach(\App\Models\PurchaseRecord::$categoryLabels as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @if($filterFrom || $filterTo || $filterCategory)
+                    <button wire:click="$set('filterFrom',''); $set('filterTo',''); $set('filterCategory','')" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">清除筛选</button>
+                @endif
+            </div>
+        </div>
+
         {{-- 支出明细：v5.3.0 起始终显示（手机紧凑单行：品名 / 数量 / 日期（仅年月日）/ 删除） --}}
         <div class="overflow-x-auto border-t border-slate-100 dark:border-slate-700">
             <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
@@ -189,7 +215,7 @@
     <section id="section-stock" class="mb-5 scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3 dark:border-slate-700">
             <div>
-                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">进 / 出 / 存（化学品）</h3>
+                <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">进 / 出 / 存（库存）</h3>
                 <p class="mt-0.5 text-xs text-slate-400">当前剩余为实时库存，不受日期范围影响；历史品名仅按归一 key 汇总展示，不改写原记录。</p>
                 <span class="mt-1 inline-block text-xs font-semibold tabular-nums text-brand-600 md:hidden dark:text-brand-400">当前剩余 {{ count($stockRows) }} 项</span>
             </div>
@@ -347,16 +373,6 @@
         </div>
     </div>
 
-    <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
-        <span>日期</span>
-        <input type="date" wire:model.live="filterFrom" class="field-input w-auto py-1.5">
-        <span>至</span>
-        <input type="date" wire:model.live="filterTo" class="field-input w-auto py-1.5">
-        @if($filterFrom || $filterTo)
-            <button wire:click="$set('filterFrom',''); $set('filterTo','')" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">清除筛选</button>
-        @endif
-    </div>
-
     {{-- R3：销售收入与应收两块已移入财务报表页，记账页只专注记账 --}}
 
     {{-- R1：常用项目管理抽屉（不新增页面 / 菜单 / 路由；只写 quick_expense_items 新表） --}}
@@ -390,13 +406,14 @@
                     <div class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-300">
                         <label class="flex items-center gap-1.5">
                             <input type="checkbox" wire:model="qiInventory" class="rounded border-slate-300">
-                            入库（仅原材料有效）
+                            入库（用本项目记支出时自动加库存）
                         </label>
                         <label class="flex items-center gap-1.5">
                             <input type="checkbox" wire:model="qiIsActive" class="rounded border-slate-300">
                             启用
                         </label>
                     </div>
+                    <p class="text-xs text-slate-400 dark:text-slate-500">原材料化学品固定入库，其他类别勾选后生效。</p>
                     <div>
                         <label class="field-label">排序号（小的在前）</label>
                         <input type="number" min="0" class="field-input" wire:model.number="qiSortOrder">
