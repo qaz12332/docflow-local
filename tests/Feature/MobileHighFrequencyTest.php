@@ -175,8 +175,8 @@ class MobileHighFrequencyTest extends TestCase
 
     public function test_版本号已升级且页面可见(): void
     {
-        // 版本随每次发布递增：v5.8.0 为记账入库修正 + 支出明细筛选，页面底部需同步可见。
-        $this->assertSame('5.8.0', config('version.app'));
-        $this->get(route('dashboard'))->assertOk()->assertSee('v5.8.0');
+        // 版本随每次发布递增：v5.9.0 为订单/送货单流程打磨，页面底部需同步可见。
+        $this->assertSame('5.9.0', config('version.app'));
+        $this->get(route('dashboard'))->assertOk()->assertSee('v5.9.0');
     }
 }

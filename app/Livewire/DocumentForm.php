@@ -971,6 +971,16 @@ class DocumentForm extends Component
         $this->docId = $delivery->id;
         $this->docNo = $delivery->doc_no;
 
+        // v5.9.0 服务端兜底：送货单已关联订单 → 不再重复建单，直接跳转到已关联订单。
+        if ($delivery->order_id) {
+            $linked = Order::find($delivery->order_id);
+            if ($linked) {
+                session()->flash('notify', '该送货单已关联订单：' . $linked->order_no . '，无需重复生成。');
+
+                return redirect()->route('orders.edit', $linked->id);
+            }
+        }
+
         // 幂等：若本送货单已生成过订单，直接跳转，避免重复创建
         $existing = Order::where('source_document_id', $this->docId)->first();
         if ($existing) {
@@ -1147,6 +1157,8 @@ class DocumentForm extends Component
                 ->when($this->selectedOrderId, fn ($q) => $q->orWhere('id', $this->selectedOrderId))
                 ->orderByDesc('id')
                 ->get(['id', 'order_no', 'customer_id']),
+            // v5.9.0：本送货单已关联的订单（视图据此显示「已关联订单」入口，不再提供重复生成订单的按钮）。
+            'linkedOrder'     => $this->selectedOrderId ? Order::find($this->selectedOrderId) : null,
             // 关联报价单下拉（合同页）：该客户（若已选）的报价单；编辑时也已关联的报价单一并列出
             'quotationOptions' => Document::where('type', 'quotation')
                 ->when($this->selectedCustomerId, fn ($q) => $q->where('customer_id', $this->selectedCustomerId))

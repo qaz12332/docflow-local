@@ -22,11 +22,20 @@
         </div>
         @if($docId)
         <div class="sm:col-span-2 lg:col-span-3">
-            <button type="button" wire:click="generateOrderFromDelivery"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
-                ⇨ 生成销售订单（已发货）
-            </button>
-            <span class="field-help">根据本次送货标的明细，一键生成一张「已发货」销售订单，并自动关联本送货单。</span>
+            @if(! empty($linkedOrder))
+                {{-- v5.9.0：已关联订单 → 只给入口，不再显示「生成销售订单」按钮（防重复建单） --}}
+                <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                    <span class="font-medium">已关联订单：</span>
+                    <a href="{{ route('orders.edit', $linkedOrder->id) }}" class="act-pill act-pill-success">订单 {{ $linkedOrder->order_no }} 查看 ↗</a>
+                    <span class="text-xs text-slate-400">保存本送货单后，该订单会自动变为「已发货」；无需再生成订单。</span>
+                </div>
+            @else
+                <button type="button" wire:click="generateOrderFromDelivery"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                    ⇨ 生成销售订单（已发货）
+                </button>
+                <span class="field-help">这张送货单还没关联订单：点此按本次送货明细补一张「已发货」销售订单，并自动关联。</span>
+            @endif
         </div>
         @endif
         <div>

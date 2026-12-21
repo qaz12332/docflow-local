@@ -12,13 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     protected $fillable = [
-        'order_no', 'customer_id', 'source_document_id', 'type', 'status',
-        'order_date', 'delivery_date', 'reconcile_date', 'settle_date',
+        'order_no', 'customer_order_no', 'customer_id', 'source_document_id', 'type', 'status',
+        'order_date', 'customer_order_date', 'delivery_date', 'reconcile_date', 'settle_date',
         'total_amount', 'currency', 'remark',
     ];
 
     protected $casts = [
         'order_date' => 'date',
+        'customer_order_date' => 'date',
         'delivery_date' => 'date',
         'reconcile_date' => 'date',
         'settle_date' => 'date',
@@ -74,6 +75,71 @@ class Order extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class);
+    }
+
+    /**
+     * v5.9.0：按本订单生成一张「送货单」文档（只落库，不处理 redirect / 提示 / 幂等）。
+     *
+     * 供 OrderForm::generateDelivery()（订单详情页）与 Orders::generateDelivery()（订单列表
+     * 「🚚 送货」）共用同一套字段口径，避免两处创建逻辑漂移。
+     */
+    public function createDeliveryDocument(): Document
+    {
+        $this->loadMissing('items', 'customer');
+
+        $items = [];
+        foreach ($this->items as $it) {
+            if (($it->product_name ?? '') === '' && ($it->qty ?? '') === '') {
+                continue;
+            }
+            $items[] = [
+                'name'   => $it->product_name,
+                'spec'   => $it->spec,
+                'qty'    => $it->qty,
+                'unit'   => $it->unit,
+                'remark' => $it->remark,
+            ];
+        }
+
+        $docNo = static::nextDeliveryDocNo();
+
+        return Document::create([
+            'type'        => 'delivery',
+            'doc_no'      => $docNo,
+            'title'       => '送货单 ' . $docNo,
+            'issued_date' => now()->format('Y-m-d'),
+            'customer_id' => $this->customer_id,
+            'order_id'    => $this->id,
+            'data'        => [
+                'customer_name'    => $this->customer?->name ?? '',
+                'customer_address' => $this->customer?->shipping_address ?: $this->customer?->address ?? '',
+                'receiver'         => '',
+                'phone'            => $this->customer?->phone ?? '',
+                'logistics'        => '',
+                'shipper'          => '',
+                'remark' => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
+                'items' => $items,
+            ],
+        ]);
+    }
+
+    /**
+     * v5.9.0：计算下一个送货单号（当年最大序号 +1，避免删除后复用已用单号）。
+     */
+    public static function nextDeliveryDocNo(): string
+    {
+        $meta = config('document_types.types.delivery', []);
+        $prefix = $meta['prefix'] ?? 'S';
+        $year = now()->year;
+
+        $maxSeq = Document::where('type', 'delivery')
+            ->whereYear('created_at', $year)
+            ->whereNotNull('doc_no')
+            ->get(['doc_no'])
+            ->map(fn ($d) => (int) substr((string) strrchr($d->doc_no, '-') ?: '0', 1))
+            ->max() ?? 0;
+
+        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     /**

@@ -595,10 +595,10 @@ class QaV58IndependentTest extends TestCase
     // H3 —— 版本 / 白名单 / 口径审查
     // =====================================================================
 
-    /** H3-a：版本 5.8.0 / 2026-12-20、CHANGELOG 首条一致、无旧文案残留。 */
+    /** H3-a：版本 5.9.0 / 2026-12-20、CHANGELOG 含 v5.8.0 记录、无旧文案残留。 */
     public function test_h3_版本号与变更记录及旧文案清理(): void
     {
-        $this->assertSame('5.8.0', (string) config('version.app'));
+        $this->assertSame('5.9.0', (string) config('version.app'));
         $this->assertSame('2026-12-20', (string) config('version.released_at'));
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));

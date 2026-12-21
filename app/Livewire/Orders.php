@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\ActivityLog;
+use App\Models\Document;
 use App\Models\Order;
 use App\Support\ActivityLogger;
 use App\Traits\ExportsCsv;
@@ -56,6 +57,7 @@ class Orders extends Component
         if ($this->search !== '') {
             $query->where(function ($q) {
                 $q->where('order_no', 'like', "%{$this->search}%")
+                    ->orWhere('customer_order_no', 'like', "%{$this->search}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$this->search}%"));
             });
         }
@@ -150,13 +152,42 @@ class Orders extends Component
         ActivityLogger::log(ActivityLog::ACTION_UPDATE, 'order', $order->id, $order->order_no, '退回到 ' . Order::statusLabel($prev));
     }
 
+    /**
+     * v5.9.0：订单列表「🚚 送货」——仅销售草稿订单可生成送货单（与订单详情页共用
+     * Order::createDeliveryDocument 同一创建口径）；已存在送货单时跳转已有，不重复建。
+     */
+    public function generateDelivery(int $id): ?\Livewire\Features\SupportRedirects\Redirector
+    {
+        $order = Order::with('items', 'customer')->findOrFail($id);
+
+        if ($order->type !== Order::TYPE_SALE || $order->status !== Order::STATUS_DRAFT) {
+            session()->flash('notify', '仅销售草稿订单可生成送货单');
+
+            return null;
+        }
+
+        $existing = Document::where('type', 'delivery')->where('order_id', $order->id)->first();
+        if ($existing) {
+            session()->flash('notify', '该订单已生成送货单：' . $existing->doc_no);
+
+            return redirect()->route('documents.edit', $existing->id);
+        }
+
+        $doc = $order->createDeliveryDocument();
+
+        session()->flash('notify', '已根据订单生成送货单：' . $doc->doc_no);
+
+        return redirect()->route('documents.edit', $doc->id);
+    }
+
     public function render(): View
     {
-        $query = Order::query()->with('customer');
+        $query = Order::query()->with(['customer', 'documents']);
 
         if ($this->search !== '') {
             $query->where(function ($q) {
                 $q->where('order_no', 'like', "%{$this->search}%")
+                    ->orWhere('customer_order_no', 'like', "%{$this->search}%")
                     ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$this->search}%"));
             });
         }

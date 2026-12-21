@@ -7,14 +7,35 @@
         </div>
         @if ($orderId && $type === 'sale')
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" wire:click="generateDelivery"
-                        class="magnetic rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                        title="根据此订单一键生成送货单（关联本订单，保存后自动推进为已发货）">
-                    🚚 生成送货单
-                </button>
+                @if ($deliveryDoc)
+                    {{-- v5.9.0：送货单已生成 → 只给入口，不再显示「生成送货单」按钮（防重复建单） --}}
+                    <a href="{{ route('documents.edit', $deliveryDoc->id) }}" class="act-pill act-pill-success">送货单 {{ $deliveryDoc->doc_no }} 已生成 ↗</a>
+                @else
+                    <button type="button" wire:click="generateDelivery"
+                            class="magnetic rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                            title="根据此订单一键生成送货单（关联本订单，保存后自动推进为已发货）">
+                        🚚 生成送货单
+                    </button>
+                @endif
             </div>
+        @elseif (! $orderId && $type === 'sale')
+            <p class="text-sm text-slate-400">保存后可在本页生成送货单</p>
         @endif
     </div>
+
+    @if ($orderId && $type === 'sale' && $nextStepHint !== '')
+        {{-- v5.9.0：按订单状态提示下一步 --}}
+        <div class="mb-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">
+            {{ $nextStepHint }}
+        </div>
+    @endif
+
+    @if (session('notify'))
+        {{-- v5.9.0：保存后停在详情页，提示条在本页也展示（原先仅列表页展示） --}}
+        <div class="mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+            {{ session('notify') }}
+        </div>
+    @endif
 
     <form wire:submit.prevent="save" class="space-y-6 pb-24 md:pb-0">
         {{-- 基本信息 --}}
@@ -49,6 +70,14 @@
                 <div>
                     <label class="field-label">下单日期</label>
                     <input type="date" class="field-input" wire:model="order_date" value="{{ $order_date }}">
+                </div>
+                <div>
+                    <label class="field-label">客户单号（选填，客户自己的订单号/PO）</label>
+                    <input class="field-input" wire:model="customer_order_no" value="{{ $customer_order_no }}" placeholder="如 PO-2026-001">
+                </div>
+                <div>
+                    <label class="field-label">客户订单日期（选填，客户发单日）</label>
+                    <input type="date" class="field-input" wire:model="customer_order_date" value="{{ $customer_order_date }}">
                 </div>
                 <div>
                     <label class="field-label">交货日期</label>

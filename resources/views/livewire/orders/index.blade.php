@@ -43,7 +43,7 @@
 
     {{-- 筛选 --}}
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <input type="text" wire:model.live="search" placeholder="搜索订单号 / 客户"
+        <input type="text" wire:model.live="search" placeholder="搜索订单号 / 客户单号 / 客户"
                class="field-input w-64" wire:loading.class="opacity-60">
         <select wire:model.live="filterType" class="field-input w-auto py-1.5" wire:loading.class="opacity-60">
             <option value="">全部类型</option>
@@ -70,6 +70,7 @@
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-700/40 dark:text-slate-400">
                     <tr>
                         <th class="px-4 py-3">订单号</th>
+                        <th class="px-4 py-3">客户单号</th>
                         <th class="px-4 py-3">类型</th>
                         <th class="px-4 py-3">客户</th>
                         <th class="px-4 py-3">日期</th>
@@ -90,6 +91,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                             <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</td>
+                            <td class="max-w-[140px] truncate px-4 py-3" title="{{ $o->customer_order_no }}">{{ $o->customer_order_no ?: '—' }}</td>
                             <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $o->type === 'purchase' ? '采购' : '销售' }}</td>
                             <td class="min-w-0 max-w-[200px] px-4 py-3 text-slate-600 dark:text-slate-300"><span class="block truncate" title="{{ $o->customer?->name ?? '—' }}">{{ $o->customer?->name ?? '—' }}</span></td>
                             <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ $o->order_date?->format('Y-m-d') ?? '—' }}</td>
@@ -102,6 +104,9 @@
                                     @if($o->status !== 'draft')
                                         <button wire:click="revoke({{ $o->id }})" title="回退状态" class="act-pill act-pill-icon act-pill-neutral">←</button>
                                     @endif
+                                    @if($o->type === 'sale' && $o->status === 'draft' && ! $o->documents->contains('type', 'delivery'))
+                                        <button type="button" wire:click="generateDelivery({{ $o->id }})" wire:confirm="根据订单 {{ $o->order_no }} 生成送货单？" class="act-pill act-pill-brand">🚚 送货</button>
+                                    @endif
                                     @if($o->status !== 'settled')
                                         <button wire:click="advance({{ $o->id }})" title="推进状态" class="act-pill act-pill-brand">推进 →</button>
                                     @endif
@@ -112,7 +117,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7">
+                            <td colspan="8">
                                 <x-empty-state icon="queue-list" :cta="['url' => route('orders.create'), 'label' => '+ 新增订单']">
                                     还没有订单。录入销售 / 采购订单后，可跟踪「发货 → 对账 → 结款」全流程。
                                 </x-empty-state>

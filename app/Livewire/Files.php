@@ -114,6 +114,16 @@ class Files extends Component
             return null;
         }
 
+        // v5.9.0 服务端兜底：送货单已关联订单 → 不再重复建单，直接跳转到已关联订单。
+        if ($doc->type === 'delivery' && $doc->order_id) {
+            $linked = Order::find($doc->order_id);
+            if ($linked) {
+                session()->flash('notify', '该送货单已关联订单：' . $linked->order_no . '，无需重复生成。');
+
+                return redirect()->route('orders.edit', $linked->id);
+            }
+        }
+
         // 防御：若该文档已生成过订单，直接跳转到已有订单，避免重复创建
         // （视图层面已在已有订单时隐藏按钮，这里再做一层保护，防止被直接调用）
         $existing = Order::where('source_document_id', $docId)->first();

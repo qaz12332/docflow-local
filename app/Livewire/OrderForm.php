@@ -27,6 +27,10 @@ class OrderForm extends Component
     public ?string $delivery_date = null;
     public string $remark = '';
 
+    // v5.9.0：客户单号（客户自己的订单号/PO）与客户订单日期（客户发单日），均选填。
+    public string $customer_order_no = '';
+    public ?string $customer_order_date = null;
+
     /** @var array<int, array<string, mixed>> */
     public array $items = [];
 
@@ -43,6 +47,8 @@ class OrderForm extends Component
             $this->status = $order->status;
             $this->order_date = $order->order_date?->format('Y-m-d');
             $this->delivery_date = $order->delivery_date?->format('Y-m-d');
+            $this->customer_order_no = $order->customer_order_no ?? '';
+            $this->customer_order_date = $order->customer_order_date?->format('Y-m-d');
             $this->remark = $order->remark ?? '';
             $this->items = $order->items->map(fn ($it) => [
                 'product_id' => $it->product_id,
@@ -173,8 +179,15 @@ class OrderForm extends Component
             $total += (float) ($it['subtotal'] ?? 0);
         }
 
+        // v5.9.0：客户订单日期清空时 Livewire 可能传 ''，先转 null，避免 date 校验/date cast 报错。
+        if ($this->customer_order_date === '') {
+            $this->customer_order_date = null;
+        }
+
         $validated = $this->validate([
             'order_no' => 'nullable|string|max:60',
+            'customer_order_no' => 'nullable|string|max:60',
+            'customer_order_date' => 'nullable|date',
             'customer_id' => 'nullable|exists:customers,id',
             'type' => 'required|in:sale,purchase',
             'status' => 'required|in:draft,shipped,reconciled,settled',
@@ -188,6 +201,7 @@ class OrderForm extends Component
         $attrs = array_merge($validated, [
             'order_no' => $orderNo,
             'total_amount' => number_format($total, 2, '.', ''),
+            'customer_order_date' => $this->customer_order_date ?: null,
         ]);
 
         if ($this->orderId) {
@@ -223,7 +237,8 @@ class OrderForm extends Component
 
         session()->flash('notify', '已保存订单 ' . $orderNo);
 
-        return redirect()->route('orders.index');
+        // v5.9.0：保存后停在订单详情页（新建 / 编辑一致），便于直接看到「下一步」提示与送货单入口。
+        return redirect()->route('orders.edit', $order->id);
     }
 
     protected function generateOrderNo(): string
@@ -267,59 +282,13 @@ class OrderForm extends Component
             return redirect()->route('documents.edit', $existing->id);
         }
 
-        $items = [];
-        foreach ($order->items as $it) {
-            if (($it->product_name ?? '') === '' && ($it->qty ?? '') === '') {
-                continue;
-            }
-            $items[] = [
-                'name'   => $it->product_name,
-                'spec'   => $it->spec,
-                'qty'    => $it->qty,
-                'unit'   => $it->unit,
-                'remark' => $it->remark,
-            ];
-        }
-
-        $docNo = $this->generateDeliveryDocNo();
-        $doc = Document::create([
-            'type'        => 'delivery',
-            'doc_no'      => $docNo,
-            'title'       => '送货单 ' . $docNo,
-            'issued_date' => now()->format('Y-m-d'),
-            'customer_id' => $order->customer_id,
-            'order_id'    => $order->id,
-            'data'        => [
-                'customer_name'    => $order->customer?->name ?? '',
-                'customer_address' => $order->customer?->shipping_address ?: $order->customer?->address ?? '',
-                'receiver'         => '',
-                'phone'            => $order->customer?->phone ?? '',
-                'logistics'        => '',
-                'shipper'          => '',
-                'remark' => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
-                'items' => $items,
-            ],
-        ]);
+        // v5.9.0：与订单列表「🚚 送货」共用同一创建口径（Order::createDeliveryDocument），
+        // 避免两处字段/默认备注漂移。
+        $doc = $order->createDeliveryDocument();
 
         session()->flash('notify', '已根据订单生成送货单：' . $doc->doc_no);
 
         return redirect()->route('documents.edit', $doc->id);
-    }
-
-    protected function generateDeliveryDocNo(): string
-    {
-        $meta = config('document_types.types.delivery', []);
-        $prefix = $meta['prefix'] ?? 'S';
-        $year = now()->year;
-        // 取当年送货单已用的最大序号 +1（而非 count()+1），避免删除后复用已用单号
-        $maxSeq = Document::where('type', 'delivery')
-            ->whereYear('created_at', $year)
-            ->whereNotNull('doc_no')
-            ->get(['doc_no'])
-            ->map(fn ($d) => (int) substr((string) strrchr($d->doc_no, '-') ?: '0', 1))
-            ->max() ?? 0;
-
-        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
     }
 
     public function render(): View
@@ -335,6 +304,24 @@ class OrderForm extends Component
             ? (Order::find($this->orderId)?->sourceDocument)
             : null;
 
-        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents', 'sourceDoc'));
+        // v5.9.0：本订单的送货单（已生成时详情页显示入口，不再显示「生成送货单」按钮）
+        $deliveryDoc = $this->orderId
+            ? Document::where('order_id', $this->orderId)->where('type', 'delivery')->orderByDesc('id')->first()
+            : null;
+
+        // v5.9.0：按订单状态给出「下一步」提示（仅销售订单；采购订单不显示）。
+        $nextStepHint = '';
+        if ($this->orderId && $this->type === Order::TYPE_SALE) {
+            $nextStepHint = match (true) {
+                $this->status === Order::STATUS_DRAFT && ! $deliveryDoc => '下一步：点「🚚 生成送货单」，保存送货单后本订单自动变「已发货」。',
+                $this->status === Order::STATUS_DRAFT => '送货单已生成；保存该送货单后本订单会自动变「已发货」。',
+                $this->status === Order::STATUS_SHIPPED => '下一步：月底新建「对账单」拉取本订单；保存对账单后自动变「已对账」，在单据里点「标记已结款」后变「已结款」并自动入账。',
+                $this->status === Order::STATUS_RECONCILED => '下一步：到对账单点「标记已结款」，完成后本订单变「已结款」并自动入账。',
+                $this->status === Order::STATUS_SETTLED => '流程已完成：已结款并已自动入账（如需修改请先在订单列表退回）。',
+                default => '',
+            };
+        }
+
+        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents', 'sourceDoc', 'deliveryDoc', 'nextStepHint'));
     }
 }
