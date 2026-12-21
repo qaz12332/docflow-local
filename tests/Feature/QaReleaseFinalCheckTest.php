@@ -272,9 +272,11 @@ class QaReleaseFinalCheckTest extends TestCase
             // Livewire 保存（各类型最小必填数据）
             $component = Livewire::test(DocumentForm::class, ['type' => $type])
                 ->set('selectedCustomerId', $type !== 'purchase' ? (string) $customer->id : '');
-            $component->call('save')->assertRedirect(route('documents.index'));
+            $component->call('save');
 
             $doc = Document::where('type', $type)->latest('id')->first();
+            // v5.10.0：保存后留在本单详情页（不再跳回列表）
+            $component->assertRedirect(route('documents.edit', $doc->id));
             $this->assertNotNull($doc, "类型 {$type} 应保存成功");
             $this->assertNotEmpty($doc->doc_no);
 

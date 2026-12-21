@@ -74,9 +74,9 @@ class Files extends Component
             $d->valid_until?->format('Y-m-d') ?? '',
         ])->all();
 
-        ActivityLogger::exported('file', '导出文件资源 CSV（' . $rows->count() . ' 条）');
+        ActivityLogger::exported('file', '导出附件与资料 CSV（' . $rows->count() . ' 条）');
 
-        return $this->csvResponse('文件资源_' . date('Ymd') . '.csv', $headers, $data);
+        return $this->csvResponse('附件与资料_' . date('Ymd') . '.csv', $headers, $data);
     }
 
     /**

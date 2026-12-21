@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\BrandAssetService;
 use App\Support\ActivityLogger;
+use App\Support\FlowSteps;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
@@ -22,11 +23,31 @@ class DocumentForm extends Component
     public ?string $type = null;
     public ?int $docId = null;
 
+    /** v5.10.0：是否来自手机端 /m 开单页（保存后跳回 mobile.documents.edit）。 */
+    public bool $mobile = false;
+
     public ?string $docNo = null;
     public string $title = '';
     public ?string $issuedDate = null;
     public ?string $validUntil = null;
     public array $data = [];
+
+    /**
+     * 销售合同默认法律条款（手工新建合同 与「报价单一键生成合同」共用同一份默认文案）。
+     */
+    public const DEFAULT_LEGAL_CLAUSES = "一、质量保证\n" .
+        "1. 供方保证所提供产品符合国家相关标准及双方确认的技术规格。\n" .
+        "2. 需方应在收到货物后 7 个工作日内书面提出质量异议，逾期视为验收合格。\n\n" .
+        "二、违约责任\n" .
+        "1. 需方逾期付款的，每逾期一日按未付金额的 0.05% 支付违约金；逾期超过 30 日，供方有权解除合同并要求赔偿损失。\n" .
+        "2. 供方逾期交货的，每逾期一日按合同总金额的 0.05% 支付违约金；因不可抗力导致的延期除外。\n\n" .
+        "三、争议解决\n" .
+        "1. 本合同履行过程中发生争议的，双方应友好协商解决。\n" .
+        "2. 协商不成的，任何一方均可向供方所在地人民法院提起诉讼。\n\n" .
+        "四、其他约定\n" .
+        "1. 本合同一式两份，供需双方各执一份，具有同等法律效力。\n" .
+        "2. 本合同自双方签字/盖章之日起生效。\n" .
+        "3. 未尽事宜由双方另行签订补充协议，补充协议与本合同具有同等效力。";
 
     /**
      * 本次用章：'auto'（沿用该类默认章 / 历史回退）、'none'（不加章）、'id:<int>'（指定版本）。
@@ -55,8 +76,10 @@ class DocumentForm extends Component
     // 关联产品（说明书/SDS：选中后自动带出产品代码到文件编号、以及产品名称）
     public $selectedProductId = '';
 
-    public function mount(?string $type = null, ?int $id = null): void
+    public function mount(?string $type = null, ?int $id = null, bool $mobile = false): void
     {
+        $this->mobile = $mobile;
+
         if ($id) {
             $doc = Document::findOrFail($id);
             $this->docId = $id;
@@ -121,20 +144,8 @@ class DocumentForm extends Component
                 'party_a_name'    => '',
                 'party_a_address' => '',
                 'party_a_rep'     => '',
-                // 以下为固定法律条款模板（大部分情况无需修改）
-                'legal_clauses' => "一、质量保证\n" .
-                    "1. 供方保证所提供产品符合国家相关标准及双方确认的技术规格。\n" .
-                    "2. 需方应在收到货物后 7 个工作日内书面提出质量异议，逾期视为验收合格。\n\n" .
-                    "二、违约责任\n" .
-                    "1. 需方逾期付款的，每逾期一日按未付金额的 0.05% 支付违约金；逾期超过 30 日，供方有权解除合同并要求赔偿损失。\n" .
-                    "2. 供方逾期交货的，每逾期一日按合同总金额的 0.05% 支付违约金；因不可抗力导致的延期除外。\n\n" .
-                    "三、争议解决\n" .
-                    "1. 本合同履行过程中发生争议的，双方应友好协商解决。\n" .
-                    "2. 协商不成的，任何一方均可向供方所在地人民法院提起诉讼。\n\n" .
-                    "四、其他约定\n" .
-                    "1. 本合同一式两份，供需双方各执一份，具有同等法律效力。\n" .
-                    "2. 本合同自双方签字/盖章之日起生效。\n" .
-                    "3. 未尽事宜由双方另行签订补充协议，补充协议与本合同具有同等效力。",
+                // 以下为固定法律条款模板（大部分情况无需修改）；与「报价单一键生成合同」共用常量
+                'legal_clauses' => self::DEFAULT_LEGAL_CLAUSES,
                 'items'         => [$this->blankItem('contract')],
             ],
             'statement' => [
@@ -659,12 +670,20 @@ class DocumentForm extends Component
 
     protected function generateDocNo(): string
     {
-        $meta = config("document_types.types.{$this->type}", []);
+        return $this->generateDocNoForType($this->type);
+    }
+
+    /**
+     * 按指定类型生成单号（与 generateDocNo 同规则；供「报价单一键生成合同」复用合同前缀）。
+     */
+    protected function generateDocNoForType(?string $type): string
+    {
+        $meta = config("document_types.types.{$type}", []);
         $prefix = $meta['prefix'] ?? 'D';
         $year = now()->year;
         // 取当年同类单据已用的最大序号 +1，而非 count()+1：
         // 删除记录后 count 会回退，count()+1 会复用已用过的单号造成混淆。
-        $maxSeq = Document::where('type', $this->type)
+        $maxSeq = Document::where('type', $type)
             ->whereYear('created_at', $year)
             ->whereNotNull('doc_no')
             ->get(['doc_no'])
@@ -773,22 +792,27 @@ class DocumentForm extends Component
     /**
      * 对账单「标记已结款」入口（按钮触发）：要求对账单已保存，再联动订单入账。
      */
-    public function settleStatement(): void
+    public function settleStatement(): ?Redirector
     {
         if ($this->type !== 'statement') {
-            return;
+            return null;
         }
         if (! $this->docId) {
             session()->flash('notify', '请先保存对账单，再标记结款');
 
-            return;
+            return null;
         }
         $doc = Document::findOrFail($this->docId);
         $settled = $this->settleStatementOrders($doc);
 
         if ($settled > 0) {
             ActivityLogger::log(ActivityLog::ACTION_UPDATE, 'document', $doc->id, $doc->doc_no, '对账单结款');
+
+            // v5.10.0：结款成功跳订单列表（直接看到订单已结款并入账）。
+            return redirect()->route('orders.index');
         }
+
+        return null;
     }
 
     /**
@@ -837,6 +861,18 @@ class DocumentForm extends Component
         return $orders->count();
     }
 
+    /**
+     * v5.10.0：保存后停留在「本单详情页」的地址（手机端 /m 走 mobile.documents.edit）。
+     */
+    protected function selfEditUrl(int $docId): string
+    {
+        if ($this->mobile && \Illuminate\Support\Facades\Route::has('mobile.documents.edit')) {
+            return route('mobile.documents.edit', $docId);
+        }
+
+        return route('documents.edit', $docId);
+    }
+
     public function save(): Redirector
     {
         $isNew = ! $this->docId;
@@ -850,7 +886,8 @@ class DocumentForm extends Component
 
         session()->flash('notify', '已保存：' . $doc->doc_no);
 
-        return redirect()->route('documents.index');
+        // v5.10.0：保存后留在本单详情页（不再跳回列表），页内可直接打印/继续流转。
+        return redirect()->to($this->selfEditUrl($doc->id));
     }
 
     public function saveAndPrint(): Redirector
@@ -864,9 +901,103 @@ class DocumentForm extends Component
             ActivityLogger::updated($doc, 'document', $doc->doc_no);
         }
 
-        session()->flash('notify', '已保存：' . $doc->doc_no);
+        // v5.10.0：不再自动跳打印页；留在本单详情页并提示可点「打印 / 导出 PDF」在新窗口打印。
+        session()->flash('notify', '已保存：' . $doc->doc_no . '（可点「打印 / 导出 PDF」在新窗口打印）');
 
-        return redirect()->route('documents.print', $doc->id);
+        return redirect()->to($this->selfEditUrl($doc->id));
+    }
+
+    /**
+     * v5.10.0：由已保存的报价单一键生成「销售合同（草稿）」。
+     * - 复制报价单的甲方（客户）信息与标的明细；
+     * - quotation_id 指回本报价单，便于反向追溯；
+     * - 已存在由本报价单生成的合同时，直接跳转到已有合同，避免重复。
+     */
+    public function generateContractFromQuotation(): ?Redirector
+    {
+        if ($this->type !== 'quotation') {
+            $this->addError('docId', '仅报价单可生成销售合同。');
+
+            return null;
+        }
+        if (! $this->docId) {
+            $this->addError('docId', '请先保存报价单，再生成销售合同。');
+
+            return null;
+        }
+
+        // 先把表单上的当前内容落库，再据此生成合同（避免屏幕已改但未保存的内容丢失）。
+        $quote = $this->persist()->load('customer');
+        $this->docId = $quote->id;
+        $this->docNo = $quote->doc_no;
+
+        $existing = Document::where('type', 'contract')->where('quotation_id', $this->docId)->first();
+        if ($existing) {
+            session()->flash('notify', '该报价单已生成销售合同：' . $existing->doc_no);
+
+            return redirect()->route('documents.edit', $existing->id);
+        }
+
+        $customer = $quote->customer;
+
+        $items = [];
+        foreach (($quote->data['items'] ?? []) as $it) {
+            if (($it['name'] ?? '') === '' && ($it['qty'] ?? '') === '') {
+                continue;
+            }
+            $qty = is_numeric($it['qty'] ?? null) ? (float) $it['qty'] : 0;
+            $price = is_numeric($it['price'] ?? null) ? (float) $it['price'] : 0;
+            $amount = is_numeric($it['amount'] ?? null) ? (float) $it['amount'] : 0;
+            if ($amount <= 0) {
+                $amount = $qty * $price;
+            }
+            $items[] = [
+                'name'   => $it['name'] ?? '',
+                'spec'   => $it['spec'] ?? '',
+                'qty'    => $it['qty'] ?? '',
+                'unit'   => $it['unit'] ?? '',
+                'price'  => $it['price'] ?? '',
+                'amount' => number_format($amount, 2, '.', ''),
+            ];
+        }
+        if (empty($items)) {
+            $items = [$this->blankItem('contract')];
+        }
+
+        $total = 0;
+        foreach ($items as $it) {
+            $total += is_numeric($it['amount'] ?? null) ? (float) $it['amount'] : 0;
+        }
+
+        $docNo = $this->generateDocNoForType('contract');
+
+        $data = [
+            'currency'       => ($quote->data['currency'] ?? '') !== '' ? $quote->data['currency'] : '¥',
+            'delivery_term'  => '',
+            'payment'        => ($quote->data['payment'] ?? '') !== '' ? $quote->data['payment'] : 'prepay_50',
+            'payment_custom' => $quote->data['payment_custom'] ?? '',
+            'party_a_name'    => ($quote->data['customer_name'] ?? '') !== '' ? $quote->data['customer_name'] : ($customer?->name ?? ''),
+            'party_a_address' => ($quote->data['customer_address'] ?? '') !== '' ? $quote->data['customer_address'] : ($customer?->address ?? ''),
+            'party_a_rep'     => ($quote->data['contact'] ?? '') !== '' ? $quote->data['contact'] : ($customer?->contact_name ?? ''),
+            'legal_clauses'  => self::DEFAULT_LEGAL_CLAUSES,
+            'items'          => $items,
+            'total'          => number_format($total, 2, '.', ''),
+        ];
+
+        $contract = Document::create([
+            'type'         => 'contract',
+            'doc_no'       => $docNo,
+            'title'        => '销售合同 ' . $docNo,
+            'issued_date'  => now()->format('Y-m-d'),
+            'customer_id'  => $quote->customer_id ?: ($this->selectedCustomerId ?: null),
+            'quotation_id' => $quote->id,
+            'order_id'     => null,
+            'data'         => $data,
+        ]);
+
+        session()->flash('notify', '已根据报价单生成销售合同：' . $contract->doc_no);
+
+        return redirect()->route('documents.edit', $contract->id);
     }
 
     /**
@@ -1140,10 +1271,42 @@ class DocumentForm extends Component
             ? app(BrandAssetService::class)->options($sealKind)
             : [];
 
+        $doc = $this->docId ? Document::find($this->docId) : null;
+
+        // v5.10.0：流程步骤条（仅已保存单据；采购等非销售流程返回空数组）
+        $flowSteps = $doc ? FlowSteps::forDocument($doc) : [];
+
+        // v5.10.0：页头返回来源（送货单→订单；合同→报价单；其余→单据列表）
+        $backLinks = [
+            'primary'   => ['label' => '← 单据列表', 'url' => route('documents.index')],
+            'secondary' => null,
+        ];
+        if ($doc && $doc->type === 'delivery' && $doc->order_id) {
+            $backOrder = Order::find($doc->order_id);
+            if ($backOrder) {
+                $backLinks['primary'] = ['label' => '← 返回订单 ' . $backOrder->order_no, 'url' => route('orders.edit', $backOrder->id)];
+                $backLinks['secondary'] = ['label' => '单据列表', 'url' => route('documents.index')];
+            }
+        } elseif ($doc && $doc->type === 'contract' && $doc->quotation_id) {
+            $backQuote = Document::find($doc->quotation_id);
+            if ($backQuote) {
+                $backLinks['primary'] = ['label' => '← 返回报价单 ' . $backQuote->doc_no, 'url' => route('documents.edit', $backQuote->id)];
+                $backLinks['secondary'] = ['label' => '单据列表', 'url' => route('documents.index')];
+            }
+        }
+
+        // v5.10.0：报价单页已生成的销售合同（存在时显示入口，不再显示生成按钮）
+        $linkedContract = $doc && $doc->type === 'quotation'
+            ? Document::where('type', 'contract')->where('quotation_id', $doc->id)->orderByDesc('id')->first()
+            : null;
+
         return view('livewire.documents.form', [
             'meta'            => $meta,
             'sealEnabled'     => $sealKind !== null,
             'sealOptions'     => $sealOptions,
+            'flowSteps'       => $flowSteps,
+            'backLinks'       => $backLinks,
+            'linkedContract'  => $linkedContract,
             'customerOptions' => Customer::orderBy('name')->get(['id', 'name', 'code']),
             // 关联订单下拉：默认仅显示该客户（若已选）的「草稿」销售订单，便于送货单关联待发货订单；
             // 若已关联某个订单（编辑场景），即使已发货也一并列出，避免下拉空白。

@@ -1,7 +1,7 @@
 <div>
     <div class="mb-6">
-        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">文件资源</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">生成文档 + 客户证件文件，按类型 / 编号 / 标题检索</p>
+        <h2 class="text-2xl font-bold text-slate-900 dark:text-white">附件与资料</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">单据附件、客户证照、产品说明书 / SDS 等资料统一归档与发送</p>
     </div>
 
     {{-- 检索 --}}

@@ -99,7 +99,7 @@
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">
                 证件文件
-                <span class="font-normal text-slate-400">（营业执照、开票资料等，保存后可在「文件资源」中查看）</span>
+                <span class="font-normal text-slate-400">（营业执照、开票资料等，保存后可在「附件与资料」中查看）</span>
             </h3>
 
             @if($existingFiles->count() > 0)

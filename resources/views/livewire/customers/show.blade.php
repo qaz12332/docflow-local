@@ -29,6 +29,59 @@
            class="magnetic rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">＋ 新建采购订单</a>
     </div>
 
+    {{-- v5.10.0：业务进度（销售订单一路点下去：开送货单 → 去对账 → 去结款） --}}
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <h3 class="mb-4 text-sm font-semibold text-slate-700 dark:text-slate-200">业务进度</h3>
+        @php
+            $progressOrders = $orders
+                ->where('type', 'sale')
+                ->where('status', '!=', \App\Models\Order::STATUS_SETTLED)
+                ->sortByDesc('id')
+                ->values();
+        @endphp
+        @forelse($progressOrders as $o)
+            @php
+                $progressBadge = [
+                    'draft' => 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
+                    'shipped' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
+                    'reconciled' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+                ][$o->status] ?? 'bg-slate-100 text-slate-600';
+                $progressDelivery = $orderDeliveries->get($o->id);
+                $progressStatementId = $orderStatements[(string) $o->order_no] ?? null;
+            @endphp
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 py-2.5 first:border-t-0 dark:border-slate-700">
+                <div class="min-w-0 flex-1">
+                    <span class="font-medium text-slate-800 dark:text-slate-100">{{ $o->order_no }}</span>
+                    @if($o->customer_order_no)
+                        <span class="ml-1 text-xs text-slate-400">· {{ $o->customer_order_no }}</span>
+                    @endif
+                    <span class="ml-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $progressBadge }}">{{ \App\Models\Order::statusLabel($o->status) }}</span>
+                    <span class="ml-2 text-sm text-slate-600 dark:text-slate-300">¥{{ number_format((float) $o->total_amount, 2) }}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if($o->status === \App\Models\Order::STATUS_DRAFT)
+                        @if($progressDelivery)
+                            <a href="{{ route('documents.edit', $progressDelivery->id) }}" class="act-pill act-pill-success">打开送货单 ↗</a>
+                        @else
+                            <button type="button" wire:click="generateDelivery({{ $o->id }})" wire:confirm="根据订单 {{ $o->order_no }} 生成送货单？" class="act-pill act-pill-brand">🚚 开送货单</button>
+                        @endif
+                    @elseif($o->status === \App\Models\Order::STATUS_SHIPPED)
+                        <a href="{{ route('documents.create', array_filter(['type' => 'statement', 'customer' => $customer->id])) }}" class="act-pill act-pill-brand">去对账 →</a>
+                    @elseif($o->status === \App\Models\Order::STATUS_RECONCILED)
+                        @if($progressStatementId)
+                            <a href="{{ route('documents.edit', $progressStatementId) }}" class="act-pill act-pill-brand">去结款 →</a>
+                        @else
+                            <a href="{{ route('documents.create', array_filter(['type' => 'statement', 'customer' => $customer->id])) }}" class="act-pill act-pill-brand">去对账 →</a>
+                        @endif
+                    @endif
+                    <a href="{{ route('orders.edit', $o->id) }}" class="act-pill act-pill-neutral">查看订单</a>
+                </div>
+            </div>
+        @empty
+            <p class="text-sm text-slate-400">暂无进行中的销售订单。</p>
+        @endforelse
+    </section>
+
     {{-- 客户信息 --}}
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

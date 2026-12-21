@@ -59,7 +59,7 @@
                     预览 PDF
                 </a>
                 <a href="{{ route('files.index') }}"
-                   class="ml-auto text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">返回文件资源</a>
+                   class="ml-auto text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">返回附件与资料</a>
             </div>
         </form>
 

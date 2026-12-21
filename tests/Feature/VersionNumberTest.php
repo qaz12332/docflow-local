@@ -14,8 +14,8 @@ class VersionNumberTest extends TestCase
 
     public function test_版本号为5_3_0(): void
     {
-        $this->assertSame('5.9.0', (string) config('version.app'));
-        $this->assertSame('2026-12-20', (string) config('version.released_at'));
+        $this->assertSame('5.10.0', (string) config('version.app'));
+        $this->assertSame('2026-12-21', (string) config('version.released_at'));
     }
 
     public function test_版本号格式正确且与变更记录一致(): void
@@ -24,9 +24,9 @@ class VersionNumberTest extends TestCase
         $releasedAt = (string) config('version.released_at');
 
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
-        $this->assertSame('5.9.0', $version);
+        $this->assertSame('5.10.0', $version);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $releasedAt);
-        $this->assertSame('2026-12-20', $releasedAt);
+        $this->assertSame('2026-12-21', $releasedAt);
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));
         $this->assertStringContainsString('- v' . $version . ' (' . $releasedAt . ')', $changelog);

@@ -2,11 +2,28 @@
     {{-- 头部 --}}
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <a href="{{ route('documents.index') }}" class="text-sm text-slate-400 hover:text-brand-500">← 文件生成</a>
+            <div class="flex flex-wrap items-center gap-3 text-sm text-slate-400">
+                <a href="{{ $backLinks['primary']['url'] }}" class="hover:text-brand-500">{{ $backLinks['primary']['label'] }}</a>
+                @if (! empty($backLinks['secondary']))
+                    <a href="{{ $backLinks['secondary']['url'] }}" class="hover:text-brand-500">{{ $backLinks['secondary']['label'] }}</a>
+                @endif
+            </div>
             <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $meta['label'] ?? '新建文件' }}</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $docNo ? '文件编号：'.$docNo : '保存后自动生成编号' }}</p>
         </div>
     </div>
+
+    @if (session('notify'))
+        {{-- v5.10.0：保存后停在详情页 / 结款失败等提示在本页也展示 --}}
+        <div class="mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+            {{ session('notify') }}
+        </div>
+    @endif
+
+    {{-- v5.10.0：流程步骤条（仅已保存单据；采购等非销售流程为空数组） --}}
+    @if ($docId && ! empty($flowSteps))
+        <x-flow-steps :steps="$flowSteps" />
+    @endif
 
     <form wire:submit.prevent="save" class="space-y-6 pb-24 md:pb-0">
         {{-- 历史/已下线的单据类型在配置表里可能查不到（config() 返回 null → @include(null) 会 500）。
@@ -102,6 +119,13 @@
                     class="magnetic rounded-xl border border-brand-600 px-5 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
                 保存并打印
             </button>
+            @if ($docId)
+                {{-- v5.10.0：新窗口打印 / 导出 PDF（保存并打印不再自动跳打印页） --}}
+                <a href="{{ route('documents.print', $docId) }}" target="_blank" rel="noopener"
+                   class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                    打印 / 导出 PDF
+                </a>
+            @endif
             <a href="{{ route('documents.index') }}"
                class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400">
                 取消

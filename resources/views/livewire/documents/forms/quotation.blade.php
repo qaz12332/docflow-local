@@ -38,6 +38,27 @@
     </div>
 </section>
 
+{{-- v5.10.0：一键生成销售合同（已生成则显示入口，不再显示生成按钮） --}}
+@if($docId)
+<section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+    @if($linkedContract)
+        <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <span class="font-medium">已生成合同：</span>
+            <a href="{{ route('documents.edit', $linkedContract->id) }}" class="act-pill act-pill-success">合同 {{ $linkedContract->doc_no }} 查看 ↗</a>
+            <span class="text-xs text-slate-400">已生成合同，可继续在该合同上修改条款与明细。</span>
+        </div>
+    @else
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" wire:click="generateContractFromQuotation"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700">
+                ⇨ 生成销售合同
+            </button>
+            <span class="field-help">根据本报价单的甲方信息与明细生成销售合同（草稿），可继续修改。</span>
+        </div>
+    @endif
+</section>
+@endif
+
 {{-- 产品明细 --}}
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
     <div class="mb-4 flex items-center justify-between">

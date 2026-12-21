@@ -133,13 +133,14 @@ class PurchaseSupplierPrefillFromCustomerTest extends TestCase
     {
         $customer = $this->makeCustomer();
 
-        Livewire::withQueryParams(['customer' => $customer->id])
+        $component = Livewire::withQueryParams(['customer' => $customer->id])
             ->test(DocumentForm::class, ['type' => 'purchase'])
             ->assertOk()
-            ->call('save')
-            ->assertRedirect(route('documents.index'));
+            ->call('save');
 
         $doc = Document::where('type', 'purchase')->latest('id')->firstOrFail();
+        // v5.10.0：保存后留在本单详情页（不再跳回列表）
+        $component->assertRedirect(route('documents.edit', $doc->id));
         $this->assertSame($customer->id, $doc->customer_id);
         foreach ($this->expectedSupplierValues($customer) as $key => $value) {
             $this->assertSame($value, $doc->data[$key]);

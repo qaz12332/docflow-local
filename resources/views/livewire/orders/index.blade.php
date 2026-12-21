@@ -34,10 +34,15 @@
             ];
         @endphp
         @foreach ($statuses as $st)
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            @php $isStageActive = ($filterStatus === $st); @endphp
+            {{-- v5.10.0：状态卡片改为可点击的阶段标签（点已选中的再点回到全部） --}}
+            <button type="button"
+                    wire:click="$set('filterStatus', '{{ $isStageActive ? '' : $st }}')"
+                    title="筛选「{{ $statMeta[$st]['label'] }}」订单"
+                    class="rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-brand-400 dark:bg-slate-800 {{ $isStageActive ? 'border-brand-400 ring-2 ring-brand-500' : 'border-slate-200 dark:border-slate-700' }}">
                 <div class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats[$st] }}</div>
                 <div class="mt-1 text-xs font-medium {{ $statMeta[$st]['cls'] }} inline-block rounded-full px-2 py-0.5">{{ $statMeta[$st]['label'] }}</div>
-            </div>
+            </button>
         @endforeach
     </div>
 
@@ -104,11 +109,26 @@
                                     @if($o->status !== 'draft')
                                         <button wire:click="revoke({{ $o->id }})" title="回退状态" class="act-pill act-pill-icon act-pill-neutral">←</button>
                                     @endif
-                                    @if($o->type === 'sale' && $o->status === 'draft' && ! $o->documents->contains('type', 'delivery'))
-                                        <button type="button" wire:click="generateDelivery({{ $o->id }})" wire:confirm="根据订单 {{ $o->order_no }} 生成送货单？" class="act-pill act-pill-brand">🚚 送货</button>
-                                    @endif
-                                    @if($o->status !== 'settled')
-                                        <button wire:click="advance({{ $o->id }})" title="推进状态" class="act-pill act-pill-brand">推进 →</button>
+                                    @php
+                                        $delivery = $o->type === 'sale' ? $o->documents->firstWhere('type', 'delivery') : null;
+                                    @endphp
+                                    @if($o->type === 'sale')
+                                        {{-- v5.10.0：销售单每行按状态给「下一步」按钮（draft→送货 / shipped→去对账 / reconciled→结款 / settled→无） --}}
+                                        @if($o->status === 'draft')
+                                            @if($delivery)
+                                                <a href="{{ route('documents.edit', $delivery->id) }}" class="act-pill act-pill-success">送货单 ↗</a>
+                                            @else
+                                                <button type="button" wire:click="generateDelivery({{ $o->id }})" wire:confirm="根据订单 {{ $o->order_no }} 生成送货单？" class="act-pill act-pill-brand">🚚 送货</button>
+                                            @endif
+                                        @elseif($o->status === 'shipped')
+                                            <a href="{{ route('documents.create', array_filter(['type' => 'statement', 'customer' => $o->customer_id])) }}" class="act-pill act-pill-brand">去对账</a>
+                                        @elseif($o->status === 'reconciled')
+                                            <button wire:click="advance({{ $o->id }})" wire:confirm="确认将订单 {{ $o->order_no }} 标记为已结款并自动入账？" class="act-pill act-pill-success">结款</button>
+                                        @endif
+                                    @else
+                                        @if($o->status !== 'settled')
+                                            <button wire:click="advance({{ $o->id }})" title="推进状态" class="act-pill act-pill-brand">推进 →</button>
+                                        @endif
                                     @endif
                                     <a href="{{ route('orders.edit', $o->id) }}" class="act-pill act-pill-neutral">编辑</a>
                                     <button wire:click="delete({{ $o->id }})" wire:confirm="确定删除该订单？" class="act-pill act-pill-danger">删除</button>

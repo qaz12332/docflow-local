@@ -1,7 +1,13 @@
 <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-            <a href="{{ route('orders.index') }}" class="text-sm text-slate-400 hover:text-brand-500">← 订单跟进</a>
+            <div class="flex flex-wrap items-center gap-3 text-sm text-slate-400">
+                <a href="{{ route('orders.index') }}" class="hover:text-brand-500">← 订单跟进</a>
+                @if ($sourceDoc)
+                    {{-- v5.10.0：返回来源单据（合同 / 送货单等） --}}
+                    <a href="{{ route('documents.edit', $sourceDoc->id) }}" class="hover:text-brand-500">← 返回{{ $sourceDoc->typeLabel() }} {{ $sourceDoc->doc_no }}</a>
+                @endif
+            </div>
             <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{{ $orderId ? '编辑订单' : '新增订单' }}</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">订单号：{{ $order_no ?: '保存后自动生成' }}</p>
         </div>
@@ -23,10 +29,24 @@
         @endif
     </div>
 
+    @if ($orderId && $type === 'sale' && ! empty($flowSteps))
+        {{-- v5.10.0：流程步骤条（报价 → 合同 → 订单 → 送货 → 对账 → 结款） --}}
+        <x-flow-steps :steps="$flowSteps" />
+    @endif
+
     @if ($orderId && $type === 'sale' && $nextStepHint !== '')
-        {{-- v5.9.0：按订单状态提示下一步 --}}
-        <div class="mb-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">
-            {{ $nextStepHint }}
+        {{-- v5.9.0：按订单状态提示下一步；v5.10.0：直达对账/结款 --}}
+        <div class="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700 dark:border-brand-800 dark:bg-brand-900/20 dark:text-brand-300">
+            <span>{{ $nextStepHint }}</span>
+            @if ($status === 'shipped')
+                <a href="{{ $statementCreateUrl }}" class="act-pill act-pill-brand">去新建对账单 →</a>
+            @elseif ($status === 'reconciled')
+                @if ($statementDoc)
+                    <a href="{{ route('documents.edit', $statementDoc->id) }}" class="act-pill act-pill-brand">打开对账单去结款 →</a>
+                @else
+                    <a href="{{ $statementCreateUrl }}" class="act-pill act-pill-brand">去新建对账单 →</a>
+                @endif
+            @endif
         </div>
     @endif
 

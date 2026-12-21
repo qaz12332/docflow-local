@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Support\ActivityLogger;
+use App\Support\FlowSteps;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -322,6 +323,19 @@ class OrderForm extends Component
             };
         }
 
-        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents', 'sourceDoc', 'deliveryDoc', 'nextStepHint'));
+        // v5.10.0：流程步骤条（仅销售订单；采购单返回空数组）
+        $orderModel = $this->orderId ? Order::with(['documents', 'sourceDocument'])->find($this->orderId) : null;
+        $flowSteps = $orderModel ? FlowSteps::forOrder($orderModel) : [];
+
+        // v5.10.0：下一步直达（shipped → 新建对账单；reconciled → 打开/新建对账单去结款）
+        $statementDoc = $orderModel && $this->type === Order::TYPE_SALE
+            ? FlowSteps::findStatementForOrder($orderModel)
+            : null;
+        $statementCreateUrl = route('documents.create', array_filter([
+            'type'     => 'statement',
+            'customer' => $orderModel?->customer_id,
+        ]));
+
+        return view('livewire.orders.form', compact('customers', 'productOptions', 'documents', 'sourceDoc', 'deliveryDoc', 'nextStepHint', 'flowSteps', 'statementDoc', 'statementCreateUrl'));
     }
 }
