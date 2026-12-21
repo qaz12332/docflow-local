@@ -69,7 +69,8 @@ class DashboardV3ListingTest extends TestCase
         $this->assertStringContainsString(route('ledger.index') . '#section-stock', $html);
 
         $this->get(route('ledger.index'))->assertOk();
-        $this->get(route('documents.create', 'quotation'))->assertOk();
+        // v5.11.0：新建入口会先建空白草稿再 302 到编辑页（跟随后编辑页 200）
+        $this->followingRedirects()->get(route('documents.create', 'quotation'))->assertOk();
         $this->get(route('customers.create'))->assertOk();
         $this->get(route('files.index'))->assertOk();
     }

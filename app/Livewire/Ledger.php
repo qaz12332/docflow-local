@@ -10,8 +10,10 @@ use App\Models\PurchaseRecord;
 use App\Models\QuickExpenseItem;
 use App\Models\SalesRecord;
 use App\Support\ActivityLogger;
+use App\Support\StockOrder;
 use App\Traits\ExportsCsv;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -80,6 +82,19 @@ class Ledger extends Component
     public ?string $quickConsumeQty = null;
     public string $quickConsumeRemark = '';
     public bool $showQuickConsumeModal = false;
+
+    // v5.11.0：支出明细「编辑」弹层状态（全字段编辑；保存时自动修正库存）。
+    public bool $showEditExpenseModal = false;
+    public ?int $editExpenseId = null;
+    public string $edit_exp_date = '';
+    public string $edit_exp_category = '';
+    public string $edit_exp_product = '';
+    public ?string $edit_exp_qty = null;
+    public string $edit_exp_unit = '';
+    public ?string $edit_exp_price = null;
+    public ?string $edit_exp_amount = null;
+    public string $edit_exp_remark = '';
+    public bool $editExpAmountOverridden = false;
 
     public function mount(): void
     {
@@ -424,6 +439,19 @@ class Ledger extends Component
     }
 
     /**
+     * v5.11.0：记账页「进出存」拖动排序后的落库（inventories.sort_order）。
+     *
+     * 与手机首页「库存速览」共用同一份逻辑（StockOrder::apply）：按传入显示顺序写入 0..n-1，
+     * 只改排序列，不碰库存数量与任何业务口径；首页与记账页读同一 sort_order，处处同步。
+     *
+     * @param  array<int|string>  $ids
+     */
+    public function updateStockOrder(array $ids): void
+    {
+        StockOrder::apply($ids);
+    }
+
+    /**
      * v1.7.0 R1：切换进/出/存品名明细展开态。
      *
      * key 先经 normName() 归一；点同一行收起（null），点别行切换（单值天然互斥）。
@@ -601,6 +629,215 @@ class Ledger extends Component
         if (! $this->getErrorBag()->has('con_qty')) {
             $this->closeQuickConsumeModal();
         }
+    }
+
+    /**
+     * v5.11.0：打开「编辑支出记录」弹层并回填全部字段（只读，不写库）。
+     */
+    public function openEditExpense(int $id): void
+    {
+        $rec = PurchaseRecord::findOrFail($id);
+
+        $this->editExpenseId = $rec->id;
+        $this->edit_exp_date = $rec->record_date?->format('Y-m-d') ?? now()->format('Y-m-d');
+        $this->edit_exp_category = (string) $rec->category;
+        $this->edit_exp_product = (string) $rec->product_name;
+        $this->edit_exp_qty = $rec->qty !== null ? (string) $rec->qty : null;
+        $this->edit_exp_unit = (string) ($rec->unit ?? '');
+        $this->edit_exp_price = $rec->unit_price !== null ? (string) $rec->unit_price : null;
+        $this->edit_exp_amount = $rec->total !== null ? (string) $rec->total : null;
+        $this->edit_exp_remark = (string) ($rec->remark ?? '');
+        $this->editExpAmountOverridden = false;
+        $this->showEditExpenseModal = true;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * v5.11.0：关闭编辑弹层并清空草稿（不写库）。
+     */
+    public function closeEditExpenseModal(): void
+    {
+        $this->showEditExpenseModal = false;
+        $this->editExpenseId = null;
+        $this->edit_exp_date = '';
+        $this->edit_exp_category = '';
+        $this->edit_exp_product = '';
+        $this->edit_exp_qty = null;
+        $this->edit_exp_unit = '';
+        $this->edit_exp_price = null;
+        $this->edit_exp_amount = null;
+        $this->edit_exp_remark = '';
+        $this->editExpAmountOverridden = false;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * v5.11.0：编辑弹层里的原材料金额联动（数量 / 单价变化自动回填金额，与新增支出口径一致）。
+     */
+    private function syncEditChemicalAmount(): void
+    {
+        if ($this->edit_exp_category !== PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            return;
+        }
+        if (! is_numeric($this->edit_exp_qty) || ! is_numeric($this->edit_exp_price)) {
+            return;
+        }
+
+        $this->edit_exp_amount = number_format((float) $this->edit_exp_qty * (float) $this->edit_exp_price, 2, '.', '');
+        $this->editExpAmountOverridden = false;
+    }
+
+    public function updatedEditExpQty(): void
+    {
+        $this->syncEditChemicalAmount();
+    }
+
+    public function updatedEditExpPrice(): void
+    {
+        $this->syncEditChemicalAmount();
+    }
+
+    /**
+     * 金额被手动改过 → 记下「已手动改金额」，保存时反算单价（与新增支出的 submitExpense 同口径）。
+     */
+    public function updatedEditExpAmount(): void
+    {
+        $this->editExpAmountOverridden = true;
+    }
+
+    /**
+     * v5.11.0：保存支出记录编辑（全字段），并按「回滚旧库存 → 写记录 → 新影响入库」自动修正库存。
+     *
+     * - 旧影响：原材料或 affects_inventory=1 的入库记录，按旧品名/旧数量从库存扣回；
+     * - 新影响：原材料恒入库；原材料改非原材料 → 不再入库；非原材料保持原 affects_inventory；
+     * - 旧库存归零且（换品名 或 不再入库）且除本记录外已无其它进货/领料引用 → 清理空库存行；
+     * - 全过程包 DB::transaction，任何一步异常整体回滚。
+     */
+    public function saveEditExpense(): void
+    {
+        if (! $this->editExpenseId) {
+            return;
+        }
+
+        $rec = PurchaseRecord::findOrFail($this->editExpenseId);
+        $oldCategory = (string) $rec->category;
+
+        // 类别白名单：8 类可创建类别；若该记录原本是历史兼容码（utilities/supplies）则额外保留它。
+        $allowed = array_keys(PurchaseRecord::$creatableCategories);
+        if (in_array($oldCategory, [PurchaseRecord::CATEGORY_UTILITIES, PurchaseRecord::CATEGORY_SUPPLIES], true)) {
+            $allowed[] = $oldCategory;
+        }
+
+        $rules = [
+            'edit_exp_date' => 'required|date',
+            'edit_exp_category' => 'required|in:' . implode(',', $allowed),
+            'edit_exp_product' => 'required|string|max:160',
+            'edit_exp_unit' => 'nullable|string|max:20',
+            'edit_exp_remark' => 'nullable|string',
+        ];
+        if ($this->edit_exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            $rules['edit_exp_qty'] = 'required|numeric|min:0.0001';
+            $rules['edit_exp_price'] = 'required|numeric|min:0';
+        } else {
+            if ($this->edit_exp_qty === null || trim((string) $this->edit_exp_qty) === '') {
+                $this->edit_exp_qty = '1';
+            }
+            $rules['edit_exp_qty'] = 'nullable|numeric|min:0';
+            $rules['edit_exp_amount'] = 'required|numeric|min:0';
+        }
+
+        $data = $this->validate($rules);
+
+        $newCategory = $this->edit_exp_category;
+        $newProduct = trim((string) $data['edit_exp_product']);
+        $newUnit = isset($data['edit_exp_unit']) ? trim((string) $data['edit_exp_unit']) : '';
+
+        if ($newCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL) {
+            $qty = (float) $data['edit_exp_qty'];
+            if ($this->editExpAmountOverridden && $qty > 0 && is_numeric($this->edit_exp_amount)) {
+                // 手动改过金额 → 反算单价（6 位），total 取用户所见金额
+                $priceRaw = number_format((float) $this->edit_exp_amount / $qty, 6, '.', '');
+                $totalFormatted = number_format((float) $this->edit_exp_amount, 2, '.', '');
+            } else {
+                $priceRaw = (string) $data['edit_exp_price'];
+                $totalFormatted = number_format($qty * (float) $priceRaw, 2, '.', '');
+            }
+            $newQty = $qty;
+            $newQtyRaw = (string) $data['edit_exp_qty'];
+            $newUnitPriceRaw = $priceRaw;
+            $newTotalRaw = $totalFormatted;
+        } else {
+            $newQty = (float) ($data['edit_exp_qty'] ?? 1);
+            $newQtyRaw = (string) ($data['edit_exp_qty'] ?? '1');
+            $newUnitPriceRaw = '0';
+            $newTotalRaw = number_format((float) $data['edit_exp_amount'], 2, '.', '');
+        }
+
+        $oldProduct = (string) $rec->product_name;
+        $oldQty = (float) $rec->qty;
+        $oldAffects = $oldCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL || (bool) $rec->affects_inventory;
+        $newAffects = $newCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL
+            ? true
+            : ($oldCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL ? false : (bool) $rec->affects_inventory);
+
+        $inventoryChanged = false;
+
+        DB::transaction(function () use (
+            $rec, $data, $oldProduct, $oldQty, $oldAffects,
+            $newCategory, $newProduct, $newUnit, $newQty, $newQtyRaw, $newUnitPriceRaw, $newTotalRaw,
+            $newAffects, &$inventoryChanged
+        ) {
+            // ① 回滚旧库存（旧记录原本联动库存时）
+            $oldInv = null;
+            if ($oldAffects && $oldQty > 0) {
+                $oldInv = Inventory::where('product_name', $oldProduct)->first();
+                if ($oldInv) {
+                    $oldInv->qty = max(0, (float) $oldInv->qty - $oldQty);
+                    $oldInv->last_updated = now();
+                    $oldInv->save();
+                    $inventoryChanged = true;
+                }
+            }
+
+            // ② 更新支出记录全部字段（含 affects_inventory）
+            $rec->update([
+                'record_date' => $data['edit_exp_date'],
+                'category' => $newCategory,
+                'product_name' => $newProduct,
+                'qty' => $newQtyRaw,
+                'unit' => $newUnit !== '' ? $newUnit : null,
+                'unit_price' => $newUnitPriceRaw,
+                'total' => $newTotalRaw,
+                'remark' => $data['edit_exp_remark'] ?? null,
+                'affects_inventory' => $newAffects,
+            ]);
+
+            // ③ 按新影响加库存
+            if ($newAffects && $newQty > 0) {
+                $inv = Inventory::firstOrNew(['product_name' => $newProduct]);
+                $inv->qty = (float) $inv->qty + $newQty;
+                if ($newUnit !== '') {
+                    $inv->unit = $newUnit;
+                }
+                $inv->last_updated = now();
+                $inv->save();
+                $inventoryChanged = true;
+            }
+
+            // ④ 旧库存归零后的安全清理（换品名 或 不再入库 且除本记录外无其它引用）
+            if ($oldInv !== null
+                && (float) $oldInv->qty <= 0
+                && ($oldProduct !== $newProduct || ! $newAffects)
+                && ! $this->inventoryHasRecordReferencesExcept($oldProduct, (int) $rec->id)) {
+                $oldInvId = (int) $oldInv->id;
+                $oldInvName = (string) $oldInv->product_name;
+                $oldInv->delete();
+                ActivityLogger::deleted('inventory', $oldInvId, $oldInvName);
+            }
+        });
+
+        session()->flash('notify', $inventoryChanged ? '已修改支出记录（库存已更新）' : '已修改支出记录');
+        $this->closeEditExpenseModal();
     }
 
     /**
@@ -930,12 +1167,25 @@ class Ledger extends Component
      */
     private function inventoryHasRecordReferences(?string $productName): bool
     {
+        return $this->inventoryHasRecordReferencesExcept($productName, null);
+    }
+
+    /**
+     * v5.11.0：同上，但可排除某条采购记录（编辑保存时「本记录」不算引用）。
+     */
+    private function inventoryHasRecordReferencesExcept(?string $productName, ?int $excludePurchaseRecordId): bool
+    {
         $key = $this->normName($productName);
         if ($key === '') {
             return true; // 空品名不参与清理，保守保留
         }
 
-        foreach ([PurchaseRecord::query(), ConsumptionRecord::query()] as $query) {
+        $purchaseQuery = PurchaseRecord::query();
+        if ($excludePurchaseRecordId !== null) {
+            $purchaseQuery->where('id', '!=', $excludePurchaseRecordId);
+        }
+
+        foreach ([$purchaseQuery, ConsumptionRecord::query()] as $query) {
             foreach ($query->whereNotNull('product_name')->pluck('product_name') as $name) {
                 if ($this->normName((string) $name) === $key) {
                     return true;

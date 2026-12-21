@@ -265,9 +265,13 @@ class QaReleaseFinalCheckTest extends TestCase
         $customer = Customer::create(['name' => 'B1客户', 'address' => '东莞', 'contact_name' => '李', 'phone' => '138']);
 
         foreach (self::ENABLED_TYPES as $type) {
-            // 新建页 HTTP 200
+            // v5.11.0：新建入口直接生成空白草稿并 302 到编辑页（不再渲染旧空白新建页）
             $resp = $this->get(route('documents.create', $type));
-            $this->assertTrue($resp->status() === 200, "新建页 /documents/create/{$type} 应 200，实际 {$resp->status()}");
+            $this->assertTrue($resp->status() === 302, "新建入口 /documents/create/{$type} 应 302 跳编辑页，实际 {$resp->status()}");
+            $draft = Document::where('type', $type)->latest('id')->first();
+            $this->assertNotNull($draft, "类型 {$type} 新建入口应生成空白草稿");
+            $resp->assertRedirect(route('documents.edit', $draft->id));
+            $this->get(route('documents.edit', $draft->id))->assertOk();
 
             // Livewire 保存（各类型最小必填数据）
             $component = Livewire::test(DocumentForm::class, ['type' => $type])
@@ -480,12 +484,20 @@ class QaReleaseFinalCheckTest extends TestCase
             '/', '/documents', '/customers', '/customers/create', '/products', '/products/create',
             '/orders', '/orders/create', '/ledger', '/reports/financial', '/files', '/settings',
             '/users', '/users/create', '/activity-logs', '/backups',
-            '/documents/create/quotation', '/documents/create/delivery', '/documents/create/contract',
-            '/documents/create/statement', '/documents/create/purchase',
         ];
         foreach ($pages as $page) {
             $resp = $this->get($page);
             $this->assertTrue($resp->status() === 200, "空库访问 {$page} 应 200，实际 {$resp->status()} " . substr((string) $resp->getContent(), 0, 120));
+        }
+
+        // v5.11.0：新建入口空库下也直接生成空白草稿并 302 到编辑页（编辑页 200）
+        foreach (['quotation', 'delivery', 'contract', 'statement', 'purchase'] as $type) {
+            $resp = $this->get('/documents/create/' . $type);
+            $this->assertTrue($resp->status() === 302, "空库访问 /documents/create/{$type} 应 302 跳编辑页，实际 {$resp->status()}");
+            $doc = Document::where('type', $type)->latest('id')->first();
+            $this->assertNotNull($doc, "空库访问 /documents/create/{$type} 应生成空白草稿");
+            $resp->assertRedirect(route('documents.edit', $doc->id));
+            $this->get(route('documents.edit', $doc->id))->assertOk();
         }
 
         // R6：manual/msds 已禁用，直连新建页应 404；历史单据的查看/打印不受影响。

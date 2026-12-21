@@ -35,18 +35,8 @@ class Home extends Dashboard
      */
     public function updateStockOrder(array $ids): void
     {
-        $ids = array_values(array_filter(array_map(
-            static fn ($id): ?int => is_numeric($id) ? (int) $id : null,
-            $ids
-        ), static fn (?int $id): bool => $id !== null));
-
-        if ($ids === []) {
-            return;
-        }
-
-        foreach ($ids as $index => $id) {
-            Inventory::query()->whereKey($id)->update(['sort_order' => $index]);
-        }
+        // v5.11.0：落库逻辑抽到 StockOrder::apply，供首页「库存速览」与记账页「进出存」共用。
+        \App\Support\StockOrder::apply($ids);
     }
 
     /**

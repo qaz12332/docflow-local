@@ -75,10 +75,17 @@ class PurchaseSupplierPrefillFromCustomerTest extends TestCase
             $component->assertSet('data.' . $key, $value);
         }
 
-        // 端到端：客户页快捷按钮指向的 URL 打开后，表单输入框即为预填值。
-        $html = (string) $this->get(route('documents.create', ['type' => 'purchase', 'customer' => $customer->id]))
-            ->assertOk()
-            ->getContent();
+        // 端到端（v5.11.0：新建入口直接生成空白草稿并 302 到编辑页）：
+        // 草稿数据中即已按客户预填供应商四字段，编辑页输入框也带出预填值。
+        $response = $this->get(route('documents.create', ['type' => 'purchase', 'customer' => $customer->id]));
+        $doc = Document::where('type', 'purchase')->latest('id')->firstOrFail();
+        $response->assertRedirect(route('documents.edit', $doc->id));
+
+        foreach ($this->expectedSupplierValues($customer) as $key => $value) {
+            $this->assertSame($value, $doc->data[$key] ?? null, "空白草稿的 {$key} 应按客户预填");
+        }
+
+        $html = (string) $this->get(route('documents.edit', $doc->id))->assertOk()->getContent();
         foreach ($this->expectedSupplierValues($customer) as $value) {
             $this->assertStringContainsString('value="' . $value . '"', $html);
         }

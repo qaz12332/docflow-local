@@ -55,7 +55,9 @@ class MobileV40PageSystemTest extends TestCase
 
     public function test_手机开单页复用现有组件且停用类型不可达(): void
     {
-        $this->get(route('mobile.documents.create', 'quotation'))
+        // v5.11.0：手机端新建入口同样直接生成空白草稿并 302 到手机编辑页（跟随后 200）
+        $this->followingRedirects()
+            ->get(route('mobile.documents.create', 'quotation'))
             ->assertOk()
             ->assertSee('mobile-document-form', false)
             ->assertSee('wire:snapshot', false);
@@ -200,7 +202,7 @@ class MobileV40PageSystemTest extends TestCase
 
     public function test_版本号已升级且手机首页可见(): void
     {
-        $this->assertSame('5.10.0', config('version.app'));
-        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.10.0');
+        $this->assertSame('5.11.0', config('version.app'));
+        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.11.0');
     }
 }

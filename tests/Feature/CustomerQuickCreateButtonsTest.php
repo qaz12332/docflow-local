@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\DocumentForm;
 use App\Models\Customer;
+use App\Models\Document;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -96,9 +97,17 @@ class CustomerQuickCreateButtonsTest extends TestCase
             'phone'            => '13900000000',
         ]);
 
-        // 按钮 href 直达新建页：5 种类型在带 customer 参数时都应正常渲染。
+        // v5.11.0：按钮 href 直达「流程页」——新建入口直接生成空白草稿并 302 到编辑页；5 种类型带 customer 都应可打开。
         foreach (array_keys($this->quickButtons()) as $type) {
-            $this->get(route('documents.create', ['type' => $type, 'customer' => $customer->id]))
+            $before = Document::where('type', $type)->count();
+
+            $response = $this->get(route('documents.create', ['type' => $type, 'customer' => $customer->id]));
+
+            $doc = Document::where('type', $type)->latest('id')->firstOrFail();
+            $this->assertSame($before + 1, Document::where('type', $type)->count(), "{$type} 新建入口应生成一张空白草稿");
+            $response->assertRedirect(route('documents.edit', $doc->id));
+
+            $this->get(route('documents.edit', $doc->id))
                 ->assertOk()
                 ->assertSee('页眉联系信息显示项');
         }

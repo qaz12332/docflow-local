@@ -201,7 +201,7 @@
                             </td>
                             <td class="order-3 shrink-0 px-0 py-0 text-[11px] tabular-nums text-slate-400 md:hidden">{{ $e->record_date?->format('Y-m-d') ?? '—' }}</td>
                             <td class="hidden px-0 py-0 font-medium text-slate-800 md:table-cell md:px-5 md:py-3 dark:text-slate-100">¥{{ number_format($e->total,2) }}</td>
-                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="act-pill act-pill-icon act-pill-danger"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></td>
+                            <td class="order-4 shrink-0 px-0 py-0 md:order-none md:table-cell md:px-5 md:py-3"><div class="flex items-center justify-end gap-1"><button type="button" wire:click="openEditExpense({{ $e->id }})" aria-label="编辑记录" class="act-pill act-pill-icon act-pill-neutral"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5 13.5 4l2.5 2.5L6.5 16H4v-2.5Z"/></svg></button><button wire:click="deleteExpense({{ $e->id }})" wire:confirm="删除该记录？" aria-label="删除记录" class="act-pill act-pill-icon act-pill-danger"><svg viewBox="0 0 20 20" fill="none" class="h-4 w-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button></div></td>
                         </tr>
                     @empty
                         <tr class="block md:table-row"><td colspan="6" class="block px-5 py-6 text-center text-sm text-slate-400 md:table-cell">暂无支出记录</td></tr>
@@ -231,6 +231,9 @@
             </button>
         </div>
         @if($stockSectionOpen)
+        @if(collect($stockRows)->contains(fn ($r) => ! empty($r['inventory_id'])))
+            <p class="border-b border-slate-100 px-5 py-2 text-xs text-slate-400 dark:border-slate-700">拖动 ≡ 可调整顺序（与手机首页库存速览同步）。</p>
+        @endif
         <div class="overflow-x-auto">
             <table class="block w-full min-w-0 text-left text-sm md:table md:min-w-[720px]">
                 <thead class="sticky top-0 z-10 hidden bg-slate-50 text-xs uppercase tracking-wide text-slate-500 md:table-header-group dark:bg-slate-700/40 dark:text-slate-400">
@@ -242,14 +245,23 @@
                         <th class="px-5 py-3 text-right">操作</th>
                     </tr>
                 </thead>
-                <tbody class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
+                <tbody data-stock-list class="block divide-y divide-slate-100 md:table-row-group dark:divide-slate-700">
                     @forelse($stockRows as $row)
-                        <tr class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 md:table-row md:p-0">
+                        <tr @if(! empty($row['inventory_id'])) data-stock-row data-stock-id="{{ $row['inventory_id'] }}" @endif class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 md:table-row md:p-0">
                             <td class="order-1 min-w-0 px-0 py-0 text-slate-700 md:order-none md:table-cell md:px-5 md:py-3 dark:text-slate-200">
-                                <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="inline-flex min-h-11 max-w-full items-center font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 md:min-h-0 dark:text-slate-200 dark:hover:text-brand-400">
-                                    <span class="inline-block max-w-[160px] truncate align-bottom" title="{{ $row['name'] }}">{{ $row['name'] }}</span> <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
-                                    <span class="ml-1 text-xs text-brand-500">{{ $expandedName === $row['key'] ? '▾' : '▸' }}</span>
-                                </button>
+                                <div class="flex min-w-0 items-center gap-1">
+                                    @if(! empty($row['inventory_id']))
+                                        {{-- v5.11.0：拖动手柄（与手机首页「库存速览」同款；仅库存行可拖，历史无库存行不给手柄） --}}
+                                        <button type="button" data-stock-drag-handle aria-label="拖动调整 {{ $row['name'] }} 排序" title="按住拖动排序"
+                                                class="stock-drag-handle inline-flex h-11 w-7 shrink-0 cursor-grab items-center justify-center text-slate-400 active:cursor-grabbing md:h-8 dark:text-slate-500">
+                                            <svg aria-hidden="true" viewBox="0 0 10 16" fill="currentColor" class="h-4 w-2.5"><circle cx="2.5" cy="3" r="1.2"/><circle cx="7.5" cy="3" r="1.2"/><circle cx="2.5" cy="8" r="1.2"/><circle cx="7.5" cy="8" r="1.2"/><circle cx="2.5" cy="13" r="1.2"/><circle cx="7.5" cy="13" r="1.2"/></svg>
+                                        </button>
+                                    @endif
+                                    <button type="button" wire:click="toggleStockDetail('{{ $row['key'] }}')" aria-expanded="{{ $expandedName === $row['key'] ? 'true' : 'false' }}" title="点开看这笔品名的进货与领料明细" class="inline-flex min-h-11 max-w-full items-center font-medium hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-400 md:min-h-0 dark:text-slate-200 dark:hover:text-brand-400">
+                                        <span class="inline-block max-w-[160px] truncate align-bottom" title="{{ $row['name'] }}">{{ $row['name'] }}</span> <span class="text-xs text-slate-400">{{ $row['unit'] }}</span>
+                                        <span class="ml-1 text-xs text-brand-500">{{ $expandedName === $row['key'] ? '▾' : '▸' }}</span>
+                                    </button>
+                                </div>
                             </td>
                             <td class="order-3 min-w-0 px-0 py-0 text-xs text-slate-500 md:order-none md:table-cell md:px-5 md:py-3 md:text-right">
                                 <span class="md:hidden">进 {{ number_format($row['in_qty'], 2) }} · 领 {{ number_format($row['out_qty'], 2) }}</span>
@@ -342,6 +354,96 @@
         </div>
     @endif
 
+    {{-- v5.11.0：支出明细「编辑」弹层（全字段编辑；保存时自动修正库存） --}}
+    @if($showEditExpenseModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" wire:click="closeEditExpenseModal">
+            <form wire:submit.prevent="saveEditExpense" wire:click.stop class="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-800">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">编辑支出记录</h3>
+                        <p class="mt-0.5 text-xs text-slate-400">保存后会自动修正库存（换品名 / 改数量都会先扣回旧库存再加新库存）</p>
+                    </div>
+                    <button type="button" wire:click="closeEditExpenseModal" class="text-sm text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">关闭</button>
+                </div>
+                <div>
+                    <label class="field-label">日期</label>
+                    <input type="date" class="field-input" wire:model="edit_exp_date">
+                    @error('edit_exp_date') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">类别</label>
+                    <select class="field-input max-w-full truncate" wire:model.live="edit_exp_category">
+                        @foreach(\App\Models\PurchaseRecord::$creatableCategories as $value => $label)
+                            <option value="{{ $value }}" @selected($edit_exp_category === $value)>{{ $label }}</option>
+                        @endforeach
+                        @if($edit_exp_category !== '' && ! array_key_exists($edit_exp_category, \App\Models\PurchaseRecord::$creatableCategories))
+                            {{-- 历史兼容类别（水电 / 日常用品）只在本记录原本就是该类别时才保留可选，不对其它记录开放 --}}
+                            <option value="{{ $edit_exp_category }}" selected>{{ \App\Models\PurchaseRecord::$categoryLabels[$edit_exp_category] ?? $edit_exp_category }}</option>
+                        @endif
+                    </select>
+                    @error('edit_exp_category') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="field-label">项目 / 品名</label>
+                    <input class="field-input" wire:model="edit_exp_product" placeholder="如：房租 / 硫酸">
+                    @error('edit_exp_product') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                @if($edit_exp_category === \App\Models\PurchaseRecord::CATEGORY_RAW_MATERIAL)
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="field-label">数量</label>
+                            <input class="field-input" wire:model.live="edit_exp_qty" inputmode="decimal" placeholder="0">
+                            @error('edit_exp_qty') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="field-label">单价</label>
+                            <input class="field-input" wire:model.live="edit_exp_price" inputmode="decimal" placeholder="0.00">
+                            @error('edit_exp_price') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="field-label">单位</label>
+                            <input class="field-input" wire:model="edit_exp_unit" placeholder="公斤 / 升 / 桶 / 瓶">
+                            @error('edit_exp_unit') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="field-label">金额（元）</label>
+                            <input class="field-input text-lg font-semibold" wire:model.live="edit_exp_amount" inputmode="decimal" placeholder="0.00">
+                            @error('edit_exp_amount') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                @else
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="field-label">数量 <span class="text-xs font-normal text-slate-400">留空按 1</span></label>
+                            <input class="field-input" wire:model="edit_exp_qty" inputmode="decimal" placeholder="1">
+                            @error('edit_exp_qty') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="field-label">单位</label>
+                            <input class="field-input" wire:model="edit_exp_unit" placeholder="月 / 个（可手填）">
+                            @error('edit_exp_unit') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">金额（元）</label>
+                        <input class="field-input text-lg font-semibold" wire:model="edit_exp_amount" inputmode="decimal" placeholder="0.00">
+                        @error('edit_exp_amount') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                    </div>
+                @endif
+                <div>
+                    <label class="field-label">备注</label>
+                    <input class="field-input" wire:model="edit_exp_remark">
+                    @error('edit_exp_remark') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="magnetic rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">保存修改</button>
+                    <button type="button" wire:click="closeEditExpenseModal" class="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 dark:border-slate-600 dark:text-slate-300">取消</button>
+                </div>
+            </form>
+        </div>
+    @endif
 
     {{-- 经营概览与筛选（v1.6.0 起记账页只留支出合计；毛利请到财务报表查看，汇总口径未改） --}}
     <div class="mb-4 grid grid-cols-1 gap-3">

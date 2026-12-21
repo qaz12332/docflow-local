@@ -422,14 +422,18 @@ class RobustnessEdgeCaseTest extends TestCase
             ->assertStatus(404);
     }
 
-    /** E2c：启用类型新建页全部 200（与路由 whereIn 同源，防 R3 修复误伤已开放类型）。 */
+    /** E2c：启用类型新建入口（v5.11.0：生成空白草稿并 302 到编辑页，编辑页 200）。 */
     public function test_E2c_启用类型新建页全部200(): void
     {
         foreach (config('document_types.types', []) as $type => $def) {
             if (! ($def['enabled'] ?? false)) {
                 continue;
             }
-            $this->get(route('documents.create', $type))->assertOk();
+            $resp = $this->get(route('documents.create', $type));
+            $doc = Document::where('type', $type)->latest('id')->first();
+            $this->assertNotNull($doc, "{$type} 新建入口应生成空白草稿");
+            $resp->assertRedirect(route('documents.edit', $doc->id));
+            $this->get(route('documents.edit', $doc->id))->assertOk();
         }
     }
 

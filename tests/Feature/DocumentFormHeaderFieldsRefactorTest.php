@@ -93,7 +93,8 @@ class DocumentFormHeaderFieldsRefactorTest extends TestCase
      */
     public function test_新建页正常渲染且页眉字段默认全部勾选(): void
     {
-        $response = $this->get(route('documents.create', ['type' => 'quotation']));
+        // v5.11.0：新建入口直接生成空白草稿并 302 到编辑页（跟随后即为带流程条的编辑页）
+        $response = $this->followingRedirects()->get(route('documents.create', ['type' => 'quotation']));
 
         $response->assertOk();
         // 编译陷阱一旦触发，页面会以 Undefined variable 报错，这里正向确认关键区块渲染出来了
@@ -193,7 +194,9 @@ class DocumentFormHeaderFieldsRefactorTest extends TestCase
         $this->assertNotEmpty($types, '类型注册表不应为空');
 
         foreach ($types as $type) {
-            $this->get(route('documents.create', ['type' => $type]))
+            // v5.11.0：新建入口 302 到编辑页（跟随后编辑页 200 并渲染页眉设置）
+            $this->followingRedirects()
+                ->get(route('documents.create', ['type' => $type]))
                 ->assertOk()
                 ->assertSee('页眉联系信息显示项');
         }

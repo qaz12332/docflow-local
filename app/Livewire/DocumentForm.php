@@ -4,13 +4,13 @@ namespace App\Livewire;
 
 use App\Models\ActivityLog;
 use App\Models\BrandAsset;
-use App\Models\CompanySetting;
 use App\Models\Customer;
 use App\Models\Document;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\BrandAssetService;
 use App\Support\ActivityLogger;
+use App\Support\DocumentDraft;
 use App\Support\FlowSteps;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -103,119 +103,10 @@ class DocumentForm extends Component
 
         $this->type = $type;
         $this->issuedDate = now()->format('Y-m-d');
-        $company = CompanySetting::current();
-        // 白牌化：技术支持语读客户公司名称；未设置时用中性文案，绝不写死任何具体品牌。
-        $companyName = trim((string) ($company?->company_name ?? ''));
-        $techSupport = $companyName !== ''
-            ? "请联系{$companyName}技术工程师，以获取专业技术支持。"
-            : '请联系本公司技术工程师，以获取专业技术支持。';
 
-        // 各类型的默认值（含业务常用预设）
-        $this->data = match ($type) {
-            'quotation' => [
-                'currency'     => '¥',
-                'payment'      => 'prepay_50',  // 预设：预付50%
-                'payment_custom' => '',          // 自定义付款方式（当 payment=custom 时使用）
-                // 客户字段键必须预先声明，否则 updatedSelectedCustomerId 的 array_key_exists 判断为假、自动带出被跳过（3.1 修复）
-                'customer_name'   => '',
-                'customer_address'=> '',
-                'contact'         => '',
-                'phone'           => '',
-                'remark'       => "1. 以上报价含增值税 13%。\n2. 价格仅限本省交货，外省运费另计。\n3. 本报价单自双方签字/盖章确认后立即生效，有效期为 30 天。\n4. 付款方式见上方条款，逾期未付供方有权暂停发货。",
-                'items'        => [$this->blankItem('quotation')],
-            ],
-            'delivery'  => [
-                'logistics'    => '',
-                'shipper'      => '',
-                // 客户字段键必须先声明，否则 updatedSelectedCustomerId 的 array_key_exists 判断为假、自动带出被跳过（与报价单同款修复）
-                'customer_name'   => '',
-                'customer_address'=> '',
-                'receiver'        => '',
-                'phone'           => '',
-                'remark'       => "1. 收货方应在收到货物后 24 小时内验收数量及外观，如有异议请当场提出并拍照留存。\n2. 签收后视为认可货物数量与外观完好，后续质量异议按合同条款处理。\n3. 货物所有权在买方全额付清款项前归供方所有。\n4. 因收货方原因导致货物损坏、丢失或延误，由收货方自行承担责任。",
-                'items'        => [$this->blankItem('delivery')],
-            ],
-            'contract'  => [
-                'currency'      => '¥',
-                'delivery_term' => '',
-                'payment'       => 'prepay_50',
-                'payment_custom'=> '',
-                // 甲方（客户）信息：与「选择客户」自动带出 / 手动填写共用，需先声明键
-                'party_a_name'    => '',
-                'party_a_address' => '',
-                'party_a_rep'     => '',
-                // 以下为固定法律条款模板（大部分情况无需修改）；与「报价单一键生成合同」共用常量
-                'legal_clauses' => self::DEFAULT_LEGAL_CLAUSES,
-                'items'         => [$this->blankItem('contract')],
-            ],
-            'statement' => [
-                'period_start' => now()->startOfMonth()->format('Y-m-d'),
-                'period_end'   => now()->endOfMonth()->format('Y-m-d'),
-                'doc_date'     => now()->format('Y-m-d'),
-                'customer_name' => '', 'customer_address' => '', 'customer_contact' => '', 'customer_phone' => '',
-                'opening' => '0.00', 'payment_made' => '0.00',
-                'remark' => "1. 发票未税金额必须与账单未税金额一致，如有偏差可能导致退票。\n2. 如有异议请于收到对账单后5个工作日内提出，逾期视为确认。",
-                'items' => [$this->blankItem('statement')],
-            ],
-            'manual' => [
-                'file_no' => '', 'version' => 'A', 'effective_date' => now()->format('Y-m-d'),
-                'prod_cn' => '', 'prod_en' => '',
-                'intro' => "（产品简介：工艺适用方式、镀层特性与典型用途）",
-                'features' => "（镀层特点：密度、硬度、pH 稳定性等关键指标）",
-                'conditions' => [$this->blankItem('conditions')],
-                'startup_materials' => [$this->blankItem('startup_materials')],
-                'replenish_materials' => [$this->blankItem('replenish_materials')],
-                'equipment' => "（设备要求：槽体、阳极、通风、加热、搅拌、过滤、整流等）",
-                'bath_steps' => "（建浴步骤）",
-                'maintenance' => "（药液补充及维护）",
-                'packaging' => [$this->blankItem('packaging')],
-                'storage' => "（存储和处理）",
-                'troubleshooting' => "（异常处理）",
-                'tech_support' => $techSupport,
-            ],
-            'msds' => [
-                'file_no' => '', 'version' => 'A', 'effective_date' => now()->format('Y-m-d'),
-                'prod_cn' => '', 'prod_en' => '',
-                'msds_items' => [
-                    ['item' => '物品名称', 'content' => ''],
-                    ['item' => '英文名称', 'content' => ''],
-                    ['item' => '其他名称', 'content' => '—'],
-                    ['item' => '建议用途', 'content' => ''],
-                    ['item' => '制造商', 'content' => $company?->company_name ?? ''],
-                    ['item' => '公司地址', 'content' => $company?->address ?? ''],
-                    ['item' => '联系电话', 'content' => $company?->phone ?? ''],
-                    ['item' => '紧急联络电话', 'content' => $company?->phone ?? ''],
-                ],
-                'hazard_class' => "（物品危害分类，例如：金属腐蚀物第1级、急毒性物质（吞食）第4级…）",
-                'signal_word' => '危险', 'symbol' => '（象征符号，例如：腐蚀）',
-                'hazard_msgs' => "（危害警告讯息，逐条列出）",
-                'precautions' => "（危害防范措施）",
-                'components' => [$this->blankItem('components')],
-                'first_aid' => "（急救措施：吸入 / 皮肤接触 / 眼睛接触 / 食入）",
-                'fire' => "（灭火措施）",
-                'spill' => "（泄漏处理方法）",
-                'handling' => "（安全处置与储存方法）",
-                'exposure' => "（暴露预防措施）",
-                'physchem' => [$this->blankItem('physchem')],
-                'stability' => "（安定性及反应性）",
-                'toxicity' => "（毒性资料）",
-                'eco' => "（生态资料）",
-                'disposal' => "（废弃处置方法）",
-                'transport_class' => '', 'transport_pkg' => '', 'transport_marine' => '否', 'transport_note' => '',
-                'regulatory' => "（法规资料，逐条列出）",
-                'references' => "（参考文献）",
-            ],
-            'purchase' => [
-                'doc_date'       => now()->format('Y-m-d'),
-                'delivery_date'  => '',
-                'payment_terms'  => '（付款条件：如月结 30 天 / 货到付款）',
-                'supplier_name' => '', 'supplier_address' => '', 'supplier_contact' => '', 'supplier_phone' => '',
-                // R6：新建采购单自动带出可配置的免责条款（已有订单备注不被覆盖）
-                'remark' => $this->defaultDisclaimer(),
-                'items' => [$this->blankItem('purchase')],
-            ],
-            default => ['items' => [['name' => '']]],
-        };
+        // v5.11.0：各类型新建默认数据 —— 与「新建单据直达流程页」的空白草稿工厂共用同一来源，避免漂移。
+        $this->data = DocumentDraft::defaultData($type);
+
         $this->initPrintSettings();
 
         // 新单据默认选中该类当前默认章（无默认章时保持 auto → 打印回退 config 旧路径）
@@ -265,10 +156,8 @@ class DocumentForm extends Component
      */
     protected function defaultDisclaimer(): string
     {
-        $setting = CompanySetting::current();
-        $value = $setting?->disclaimer_purchase;
-
-        return (string) ($value ?: config('disclaimer.purchase'));
+        // v5.11.0：与空白草稿工厂共用同一份默认免责条款来源。
+        return DocumentDraft::defaultDisclaimer();
     }
 
     /**
@@ -413,24 +302,8 @@ class DocumentForm extends Component
      */
     protected function blankItem(string $key): array
     {
-        return match ($key) {
-            'conditions'          => ['project' => '', 'range' => '', 'standard' => ''],
-            'startup_materials'   => ['name' => '', 'amount' => '', 'shelf' => ''],
-            'replenish_materials' => ['name' => '', 'amount' => '', 'shelf' => ''],
-            'packaging'           => ['name' => '', 'spec' => ''],
-            'msds_items'          => ['item' => '', 'content' => ''],
-            'components'          => ['name' => '', 'syn' => '', 'conc' => '', 'cas' => ''],
-            'physchem'            => ['item' => '', 'value' => ''],
-            'purchase'           => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'remark' => ''],
-            default => match ($this->type) {
-                'quotation' => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => ''],
-                'delivery'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'remark' => ''],
-                'contract'  => ['name' => '', 'spec' => '', 'qty' => '', 'price' => '', 'amount' => ''],
-                'statement' => ['order_date' => '', 'name' => '', 'order_no' => '', 'ship_date' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'due_date' => '', 'remark' => ''],
-                'purchase'  => ['name' => '', 'spec' => '', 'qty' => '', 'unit' => '', 'price' => '', 'amount' => '', 'remark' => ''],
-                default     => ['name' => ''],
-            },
-        };
+        // v5.11.0：与空白草稿工厂共用同一份空白行结构。
+        return DocumentDraft::blankItem($this->type, $key);
     }
 
     public function addItem(string $key = 'items'): void
@@ -466,32 +339,8 @@ class DocumentForm extends Component
             return;
         }
 
-        $maps = [
-            'quotation' => ['customer_name' => 'name', 'customer_address' => 'address', 'contact' => 'contact_name', 'phone' => 'phone'],
-            'delivery'  => [
-                'customer_name'    => 'name',
-                'customer_address' => fn($c) => $c->shipping_address ?: $c->address,
-            ],
-            'statement' => [
-                'customer_name'     => 'name',
-                'customer_address'  => fn($c) => $c->shipping_address ?: $c->address,
-                'customer_contact'  => 'contact_name',
-                'customer_phone'    => 'phone',
-            ],
-            'contract'  => [
-                'party_a_name'    => 'name',
-                'party_a_address' => 'address',
-                'party_a_rep'     => 'contact_name',
-            ],
-        ];
-
-        $map = $maps[$this->type] ?? [];
-        foreach ($map as $dataKey => $custKey) {
-            if (array_key_exists($dataKey, $this->data)) {
-                $val = is_callable($custKey) ? $custKey($c) : ($c->{$custKey} ?? '');
-                $this->data[$dataKey] = $val;
-            }
-        }
+        // v5.11.0：客户字段映射与空白草稿工厂共用同一份（不再两处各写一遍）。
+        DocumentDraft::applyCustomerFields($this->data, $this->type, $c);
     }
 
     /**
@@ -678,19 +527,8 @@ class DocumentForm extends Component
      */
     protected function generateDocNoForType(?string $type): string
     {
-        $meta = config("document_types.types.{$type}", []);
-        $prefix = $meta['prefix'] ?? 'D';
-        $year = now()->year;
-        // 取当年同类单据已用的最大序号 +1，而非 count()+1：
-        // 删除记录后 count 会回退，count()+1 会复用已用过的单号造成混淆。
-        $maxSeq = Document::where('type', $type)
-            ->whereYear('created_at', $year)
-            ->whereNotNull('doc_no')
-            ->get(['doc_no'])
-            ->map(fn ($d) => (int) substr((string) strrchr($d->doc_no, '-') ?: '0', 1))
-            ->max() ?? 0;
-
-        return sprintf('%s-%d-%04d', $prefix, $year, $maxSeq + 1);
+        // v5.11.0：单号规则与空白草稿工厂共用同一算法（Q/H/S/YD/PO-年-序号，当年最大+1）。
+        return DocumentDraft::nextDocNo((string) $type);
     }
 
     protected function persist(): Document

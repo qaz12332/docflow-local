@@ -431,9 +431,10 @@ class QaV510IndependentTest extends TestCase
             ->call('save');
         $quote = Document::where('type', 'quotation')->latest('id')->firstOrFail();
 
-        $this->get(route('documents.create', ['type' => 'quotation']))->assertOk();
+        // v5.11.0：新建入口改为直接生成空白草稿并 302 到编辑页（编辑页仍 200）
+        $this->get(route('documents.create', ['type' => 'quotation']))->assertRedirect();
         $this->get(route('documents.edit', $quote->id))->assertOk();
-        $this->get(route('mobile.documents.create', ['type' => 'quotation']))->assertOk();
+        $this->get(route('mobile.documents.create', ['type' => 'quotation']))->assertRedirect();
         $this->get(route('mobile.documents.edit', $quote->id))->assertOk();
 
         // 其它类型编辑页也 OK（mount 的 $type 与 $id 组合）
@@ -966,10 +967,10 @@ class QaV510IndependentTest extends TestCase
         $this->assertSame([], $badControls, 'input/select/textarea 不应带 text-xs / text-sm');
     }
 
-    /** H5-d：版本 5.10.0 / 2026-12-21 与 CHANGELOG 首条。 */
+    /** H5-d：版本 5.11.0 / 2026-12-21 与 CHANGELOG 首条。 */
     public function test_h5_版本与变更记录(): void
     {
-        $this->assertSame('5.10.0', (string) config('version.app'));
+        $this->assertSame('5.11.0', (string) config('version.app'));
         $this->assertSame('2026-12-21', (string) config('version.released_at'));
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));

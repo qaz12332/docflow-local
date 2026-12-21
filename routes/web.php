@@ -26,6 +26,7 @@ use App\Livewire\Mobile\Home;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentPrintController;
 use App\Http\Controllers\FinancialReportController;
+use App\Support\DocumentDraft;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -57,7 +58,12 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
     // 未知类型或已禁用类型（如 return，业务上已下线）手改 URL 直达 → 404，
     // 避免进入组件后 @include(null) 崩 500 / 绕过业务开关。
     // 允许列表从类型注册表派生，新增类型时无需再改路由。
-    Route::get('/documents/create/{type}', DocumentForm::class)
+    // v5.11.0：点「新建 XX」直接生成一张空白草稿并跳到带流程条的编辑页（旧空白新建页下线）。
+    Route::get('/documents/create/{type}', function (string $type) {
+        $doc = DocumentDraft::create($type, request()->integer('customer') ?: null);
+
+        return redirect()->route('documents.edit', $doc->id);
+    })
         ->whereIn('type', array_keys(array_filter(
             config('document_types.types', []),
             static fn (array $t): bool => (bool) ($t['enabled'] ?? false)
@@ -111,7 +117,12 @@ Route::middleware(['auth', 'account.usable'])->group(function () {
         config('document_types.types', []),
         static fn (array $t): bool => (bool) ($t['enabled'] ?? false)
     ));
-    Route::get('/m/documents/create/{type}', fn (string $type) => view('mobile.document-form', ['type' => $type]))
+    // v5.11.0：手机端同样直接生成空白草稿并跳手机编辑页。
+    Route::get('/m/documents/create/{type}', function (string $type) {
+        $doc = DocumentDraft::create($type, request()->integer('customer') ?: null);
+
+        return redirect()->route('mobile.documents.edit', $doc->id);
+    })
         ->whereIn('type', $enabledDocTypes)
         ->name('mobile.documents.create');
     Route::get('/m/documents/{id}/edit', fn (int $id) => view('mobile.document-form', ['id' => $id]))
