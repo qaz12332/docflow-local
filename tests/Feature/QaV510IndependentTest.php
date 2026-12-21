@@ -370,16 +370,20 @@ class QaV510IndependentTest extends TestCase
             ->assertRedirect(route('mobile.documents.edit', $doc->id));
     }
 
-    /** H2-c：保存并打印不再跳打印页——留在本单详情并提示「打印 / 导出 PDF」。 */
-    public function test_h2_保存并打印留在本单并提示(): void
+    /** H2-c：v5.12.0 去掉「保存并打印」——只留「保存」且留在本单，打印走新窗口链接。 */
+    public function test_h2_保存留在本单并保留打印链接(): void
     {
-        $comp = Livewire::test(DocumentForm::class, ['type' => 'delivery'])->call('saveAndPrint');
+        $comp = Livewire::test(DocumentForm::class, ['type' => 'delivery'])->call('save');
         $doc = Document::where('type', 'delivery')->latest('id')->firstOrFail();
 
         $comp->assertRedirect(route('documents.edit', $doc->id));
         $this->assertStringNotContainsString(route('documents.print', $doc->id), (string) session('notify'));
         $this->assertStringContainsString('已保存：' . $doc->doc_no, (string) session('notify'));
-        $this->assertStringContainsString('打印 / 导出 PDF', (string) session('notify'));
+
+        $source = (string) file_get_contents(resource_path('views/livewire/documents/form.blade.php'));
+        $this->assertStringNotContainsString('wire:click="saveAndPrint"', $source);
+        $this->assertStringContainsString('打印 / 导出 PDF', $source);
+        $this->assertStringContainsString('target="_blank"', $source);
     }
 
     /** H2-d：打印链接 target=_blank 指向 documents.print，仅已保存单据存在（新建页不渲染）。 */
@@ -967,10 +971,10 @@ class QaV510IndependentTest extends TestCase
         $this->assertSame([], $badControls, 'input/select/textarea 不应带 text-xs / text-sm');
     }
 
-    /** H5-d：版本 5.11.0 / 2026-12-21 与 CHANGELOG 首条。 */
+    /** H5-d：版本 5.12.0 / 2026-12-21 与 CHANGELOG 首条。 */
     public function test_h5_版本与变更记录(): void
     {
-        $this->assertSame('5.11.0', (string) config('version.app'));
+        $this->assertSame('5.12.0', (string) config('version.app'));
         $this->assertSame('2026-12-21', (string) config('version.released_at'));
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));

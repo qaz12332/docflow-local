@@ -728,23 +728,6 @@ class DocumentForm extends Component
         return redirect()->to($this->selfEditUrl($doc->id));
     }
 
-    public function saveAndPrint(): Redirector
-    {
-        $isNew = ! $this->docId;
-        $doc = $this->persist();
-
-        if ($isNew) {
-            ActivityLogger::created($doc, 'document', $doc->doc_no);
-        } else {
-            ActivityLogger::updated($doc, 'document', $doc->doc_no);
-        }
-
-        // v5.10.0：不再自动跳打印页；留在本单详情页并提示可点「打印 / 导出 PDF」在新窗口打印。
-        session()->flash('notify', '已保存：' . $doc->doc_no . '（可点「打印 / 导出 PDF」在新窗口打印）');
-
-        return redirect()->to($this->selfEditUrl($doc->id));
-    }
-
     /**
      * v5.10.0：由已保存的报价单一键生成「销售合同（草稿）」。
      * - 复制报价单的甲方（客户）信息与标的明细；

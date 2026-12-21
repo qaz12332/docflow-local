@@ -132,8 +132,11 @@ class MobileHighFrequencyTest extends TestCase
             $this->assertStringContainsString('env(safe-area-inset-bottom)', $source, $view);
         }
 
-        // 固定栏不能复制按钮造成双触发
-        $this->assertSame(1, substr_count($this->viewSource('livewire/documents/form.blade.php'), 'wire:click="saveAndPrint"'));
+        // v5.12.0：去掉重复的「保存并打印」，只留「保存」+ 新窗口「打印 / 导出 PDF」
+        $this->assertSame(0, substr_count($this->viewSource('livewire/documents/form.blade.php'), 'wire:click="saveAndPrint"'));
+        $docForm = $this->viewSource('livewire/documents/form.blade.php');
+        $this->assertStringContainsString('打印 / 导出 PDF', $docForm);
+        $this->assertStringContainsString('target="_blank"', $docForm);
         $this->assertSame(1, substr_count($this->viewSource('livewire/orders/form.blade.php'), 'wire:submit.prevent="save"'));
         $this->assertSame(1, substr_count($this->viewSource('livewire/settings.blade.php'), 'wire:click="save"'));
         $this->assertSame(1, substr_count($this->viewSource('livewire/products/form.blade.php'), 'wire:submit.prevent="saveAndContinue"'));
@@ -175,8 +178,8 @@ class MobileHighFrequencyTest extends TestCase
 
     public function test_版本号已升级且页面可见(): void
     {
-        // 版本随每次发布递增：v5.11.0 为新建直达/支出编辑/进出存拖拽，页面底部需同步可见。
-        $this->assertSame('5.11.0', config('version.app'));
-        $this->get(route('dashboard'))->assertOk()->assertSee('v5.11.0');
+        // 版本随每次发布递增：v5.12.0 为入库勾选统一与打印按钮精简，页面底部需同步可见。
+        $this->assertSame('5.12.0', config('version.app'));
+        $this->get(route('dashboard'))->assertOk()->assertSee('v5.12.0');
     }
 }

@@ -297,14 +297,13 @@ class BusinessFlowUiV510Test extends TestCase
         $mobile->assertRedirect(route('mobile.documents.edit', $mobileDoc->id));
     }
 
-    public function test_保存并打印留在本页并提示打印路径_打印链接新窗口(): void
+    public function test_保存留在本页且打印链接新窗口(): void
     {
-        $component = Livewire::test(DocumentForm::class, ['type' => 'delivery'])->call('saveAndPrint');
+        $component = Livewire::test(DocumentForm::class, ['type' => 'delivery'])->call('save');
         $doc = Document::where('type', 'delivery')->latest('id')->firstOrFail();
 
         $component->assertRedirect(route('documents.edit', $doc->id));
         $this->assertStringContainsString('已保存：' . $doc->doc_no, (string) session('notify'));
-        $this->assertStringContainsString('打印 / 导出 PDF', (string) session('notify'));
 
         // 已保存 → 操作区出现新窗口打印链接
         Livewire::test(DocumentForm::class, ['id' => $doc->id])

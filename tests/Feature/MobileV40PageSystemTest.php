@@ -202,7 +202,7 @@ class MobileV40PageSystemTest extends TestCase
 
     public function test_版本号已升级且手机首页可见(): void
     {
-        $this->assertSame('5.11.0', config('version.app'));
-        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.11.0');
+        $this->assertSame('5.12.0', config('version.app'));
+        $this->get(route('mobile.home'))->assertOk()->assertSee('v5.12.0');
     }
 }

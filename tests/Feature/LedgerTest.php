@@ -495,9 +495,9 @@ class LedgerTest extends TestCase
 
         Inventory::create(['product_name' => '硫酸', 'qty' => 7, 'unit' => 'kg']);
         // 品名大小写与空格归一键相同，汇总到同一行；展示名取 inventories。
-        PurchaseRecord::create(['record_date' => $within, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '  硫酸 ', 'qty' => 10, 'unit' => 'kg', 'unit_price' => 1, 'total' => 10]);
-        PurchaseRecord::create(['record_date' => $today, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5]);
-        PurchaseRecord::create(['record_date' => $outside, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '硫酸', 'qty' => 100, 'unit' => 'kg', 'unit_price' => 1, 'total' => 100]);
+        PurchaseRecord::create(['record_date' => $within, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '  硫酸 ', 'qty' => 10, 'unit' => 'kg', 'unit_price' => 1, 'total' => 10, 'affects_inventory' => true]);
+        PurchaseRecord::create(['record_date' => $today, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5, 'affects_inventory' => true]);
+        PurchaseRecord::create(['record_date' => $outside, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL, 'product_name' => '硫酸', 'qty' => 100, 'unit' => 'kg', 'unit_price' => 1, 'total' => 100, 'affects_inventory' => true]);
         ConsumptionRecord::create(['record_date' => $today, 'product_name' => '硫酸', 'qty' => 4, 'unit' => 'kg']);
         // 只有领料流水、无库存行的并集行仍出现，但不显示领料按钮。
         ConsumptionRecord::create(['record_date' => $today, 'product_name' => '盐酸', 'qty' => 2, 'unit' => 'L']);

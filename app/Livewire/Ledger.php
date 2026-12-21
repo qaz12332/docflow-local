@@ -94,6 +94,8 @@ class Ledger extends Component
     public ?string $edit_exp_price = null;
     public ?string $edit_exp_amount = null;
     public string $edit_exp_remark = '';
+    // v5.12.0：编辑弹层「入库」勾选（唯一决定是否联动库存）
+    public bool $edit_exp_inventory = false;
     public bool $editExpAmountOverridden = false;
 
     public function mount(): void
@@ -647,6 +649,7 @@ class Ledger extends Component
         $this->edit_exp_price = $rec->unit_price !== null ? (string) $rec->unit_price : null;
         $this->edit_exp_amount = $rec->total !== null ? (string) $rec->total : null;
         $this->edit_exp_remark = (string) ($rec->remark ?? '');
+        $this->edit_exp_inventory = (bool) $rec->affects_inventory;
         $this->editExpAmountOverridden = false;
         $this->showEditExpenseModal = true;
         $this->resetErrorBag();
@@ -667,6 +670,7 @@ class Ledger extends Component
         $this->edit_exp_price = null;
         $this->edit_exp_amount = null;
         $this->edit_exp_remark = '';
+        $this->edit_exp_inventory = false;
         $this->editExpAmountOverridden = false;
         $this->resetErrorBag();
     }
@@ -685,6 +689,15 @@ class Ledger extends Component
 
         $this->edit_exp_amount = number_format((float) $this->edit_exp_qty * (float) $this->edit_exp_price, 2, '.', '');
         $this->editExpAmountOverridden = false;
+    }
+
+    /**
+     * v5.12.0：编辑弹层里切换类别时，把入库勾选框重置为该类别默认值
+     * （原材料化学品=true，其它=false），用户随后仍可手动改；与新建项目抽屉 updatedQiCategory 同口径。
+     */
+    public function updatedEditExpCategory(): void
+    {
+        $this->edit_exp_inventory = $this->edit_exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL;
     }
 
     public function updatedEditExpQty(): void
@@ -707,9 +720,10 @@ class Ledger extends Component
 
     /**
      * v5.11.0：保存支出记录编辑（全字段），并按「回滚旧库存 → 写记录 → 新影响入库」自动修正库存。
+     * v5.12.0：入库与否只看 affects_inventory 勾选（原材料也可取消入库）。
      *
-     * - 旧影响：原材料或 affects_inventory=1 的入库记录，按旧品名/旧数量从库存扣回；
-     * - 新影响：原材料恒入库；原材料改非原材料 → 不再入库；非原材料保持原 affects_inventory；
+     * - 旧影响：affects_inventory=true 的入库记录，按旧品名/旧数量从库存扣回；
+     * - 新影响：用户当前勾选决定（原材料默认勾、其它默认不勾，可手动改）；
      * - 旧库存归零且（换品名 或 不再入库）且除本记录外已无其它进货/领料引用 → 清理空库存行；
      * - 全过程包 DB::transaction，任何一步异常整体回滚。
      */
@@ -734,6 +748,7 @@ class Ledger extends Component
             'edit_exp_product' => 'required|string|max:160',
             'edit_exp_unit' => 'nullable|string|max:20',
             'edit_exp_remark' => 'nullable|string',
+            'edit_exp_inventory' => 'boolean',
         ];
         if ($this->edit_exp_category === PurchaseRecord::CATEGORY_RAW_MATERIAL) {
             $rules['edit_exp_qty'] = 'required|numeric|min:0.0001';
@@ -775,10 +790,9 @@ class Ledger extends Component
 
         $oldProduct = (string) $rec->product_name;
         $oldQty = (float) $rec->qty;
-        $oldAffects = $oldCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL || (bool) $rec->affects_inventory;
-        $newAffects = $newCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL
-            ? true
-            : ($oldCategory === PurchaseRecord::CATEGORY_RAW_MATERIAL ? false : (bool) $rec->affects_inventory);
+        $oldAffects = (bool) $rec->affects_inventory;
+        // v5.12.0：是否入库完全由用户在弹层里勾选决定（原材料也可取消入库）。
+        $newAffects = (bool) $this->edit_exp_inventory;
 
         $inventoryChanged = false;
 
@@ -1121,11 +1135,11 @@ class Ledger extends Component
     }
 
     /**
-     * 删除一笔支出。入库（原材料或勾选入库的其他类别）回滚库存后，若 qty 归零且该品名已无任何
+     * 删除一笔支出。入库（affects_inventory=true）回滚库存后，若 qty 归零且该品名已无任何
      * 进货/领料记录引用，顺手清掉这条空库存行（v2.7.0：消除进出存死数据）。
      *
      * 安全边界：仍有记录引用的品名即使 qty=0 也保留库存行（展示层过滤兜底）；
-     * 未入库类别（affects_inventory=false）的支出、qty>0 的行一律不碰。
+     * 未勾选入库（affects_inventory=false）的支出、qty>0 的行一律不碰。
      */
     public function deleteExpense(int $id): void
     {
@@ -1133,9 +1147,8 @@ class Ledger extends Component
         $label = (string) $rec->product_name; // 删除类埋点：先取快照，后删除
         $emptyInventory = null;
 
-        // v5.8.0：原材料恒入库；其余类别按 affects_inventory 标记决定是否回滚库存。
-        $shouldRollback = $rec->category === PurchaseRecord::CATEGORY_RAW_MATERIAL
-            || (bool) $rec->affects_inventory;
+        // v5.12.0：是否入库只看 affects_inventory 标记（原材料取消入库后同样不回滚）。
+        $shouldRollback = (bool) $rec->affects_inventory;
         if ($shouldRollback
             && $inv = Inventory::where('product_name', $rec->product_name)->first()) {
             $inv->qty = max(0, (float) $inv->qty - (float) $rec->qty);

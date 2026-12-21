@@ -48,15 +48,15 @@ class LedgerStockDetailTest extends TestCase
         Inventory::create(['product_name' => '硫酸', 'qty' => 8, 'unit' => 'kg']);
         PurchaseRecord::create([
             'record_date' => $today, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
-            'product_name' => ' 硫酸 ', 'qty' => 10, 'unit' => 'kg', 'unit_price' => 1, 'total' => 10,
+            'product_name' => ' 硫酸 ', 'qty' => 10, 'unit' => 'kg', 'unit_price' => 1, 'total' => 10, 'affects_inventory' => true,
         ]);
         PurchaseRecord::create([
             'record_date' => $today, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
-            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5,
+            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5, 'affects_inventory' => true,
         ]);
         PurchaseRecord::create([
             'record_date' => $outside, 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
-            'product_name' => '硫酸', 'qty' => 100, 'unit' => 'kg', 'unit_price' => 1, 'total' => 100,
+            'product_name' => '硫酸', 'qty' => 100, 'unit' => 'kg', 'unit_price' => 1, 'total' => 100, 'affects_inventory' => true,
         ]);
         PurchaseRecord::create([
             'record_date' => $today, 'category' => PurchaseRecord::CATEGORY_RENT,
@@ -93,7 +93,7 @@ class LedgerStockDetailTest extends TestCase
         $inv = Inventory::create(['product_name' => '硫酸', 'qty' => 10, 'unit' => 'kg']);
         $rec = PurchaseRecord::create([
             'record_date' => now()->toDateString(), 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
-            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 2, 'total' => 10,
+            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 2, 'total' => 10, 'affects_inventory' => true,
         ]);
 
         $component = Livewire::test(Ledger::class)
@@ -153,7 +153,7 @@ class LedgerStockDetailTest extends TestCase
     {
         $purchase = PurchaseRecord::create([
             'record_date' => now()->toDateString(), 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
-            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5,
+            'product_name' => '硫酸', 'qty' => 5, 'unit' => 'kg', 'unit_price' => 1, 'total' => 5, 'affects_inventory' => true,
         ]);
         $consumption = ConsumptionRecord::create([
             'record_date' => now()->toDateString(),

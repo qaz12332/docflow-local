@@ -32,6 +32,7 @@ class LedgerEmptyInventoryCleanupTest extends TestCase
             'unit' => 'kg',
             'unit_price' => 1,
             'total' => $qty,
+            'affects_inventory' => true,
         ]);
     }
 

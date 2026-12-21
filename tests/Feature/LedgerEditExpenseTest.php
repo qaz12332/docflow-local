@@ -27,6 +27,7 @@ class LedgerEditExpenseTest extends TestCase
             'unit' => 'kg',
             'unit_price' => 2,
             'total' => 10,
+            'affects_inventory' => true,
         ], $attrs));
     }
 
@@ -307,6 +308,7 @@ class LedgerEditExpenseTest extends TestCase
         $raw = PurchaseRecord::create([
             'record_date' => now()->toDateString(), 'category' => PurchaseRecord::CATEGORY_RAW_MATERIAL,
             'product_name' => '硝酸', 'qty' => 4, 'unit' => 'kg', 'unit_price' => 1, 'total' => 4,
+            'affects_inventory' => true,
         ]);
 
         Livewire::test(Ledger::class)

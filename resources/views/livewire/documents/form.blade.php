@@ -115,12 +115,8 @@
                     class="magnetic rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 保存
             </button>
-            <button type="button" wire:click="saveAndPrint"
-                    class="magnetic rounded-xl border border-brand-600 px-5 py-2.5 text-sm font-semibold text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30">
-                保存并打印
-            </button>
             @if ($docId)
-                {{-- v5.10.0：新窗口打印 / 导出 PDF（保存并打印不再自动跳打印页） --}}
+                {{-- v5.12.0：只保留「保存」+ 新窗口打印链接（「保存并打印」按钮已去掉） --}}
                 <a href="{{ route('documents.print', $docId) }}" target="_blank" rel="noopener"
                    class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
                     打印 / 导出 PDF

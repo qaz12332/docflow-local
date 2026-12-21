@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * - 给 purchase_records 加 boolean affects_inventory 列（默认 false）；
  * - 历史原材料（raw_material）记录回填为 true，保证旧的原材料入库口径不变；
- * - 兼容旧数据 / 测试直接以 category=raw_material 建的行：scope 与删除回滚同时认 category。
+ * - v5.12.0 起 affects_inventory 是「是否入库」的唯一依据：scope 与删除回滚只认该标记；
+ *   本迁移的回填负责把历史 raw_material 记录统一补成 true。
  */
 return new class extends Migration
 {

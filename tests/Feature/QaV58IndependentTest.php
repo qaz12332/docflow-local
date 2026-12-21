@@ -595,10 +595,10 @@ class QaV58IndependentTest extends TestCase
     // H3 —— 版本 / 白名单 / 口径审查
     // =====================================================================
 
-    /** H3-a：版本 5.11.0 / 2026-12-21、CHANGELOG 含 v5.8.0 记录、无旧文案残留。 */
+    /** H3-a：版本 5.12.0 / 2026-12-21、CHANGELOG 含 v5.8.0 记录、无旧文案残留。 */
     public function test_h3_版本号与变更记录及旧文案清理(): void
     {
-        $this->assertSame('5.11.0', (string) config('version.app'));
+        $this->assertSame('5.12.0', (string) config('version.app'));
         $this->assertSame('2026-12-21', (string) config('version.released_at'));
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));
@@ -664,20 +664,22 @@ class QaV58IndependentTest extends TestCase
         $this->assertEquals(0, (float) Inventory::where('product_name', '原料M')->value('qty'));
     }
 
-    /** H3-d：inventoryAffecting() scope 口径 = 原材料 OR 勾入库，且与日期条件正确分组不泄漏。 */
+    /** H3-d：v5.12.0 inventoryAffecting() scope 只认 affects_inventory=true，且与日期条件正确分组不泄漏。 */
     public function test_h3_进货scope口径且与日期条件正确分组(): void
     {
         $today = $this->today();
         $outside = now()->subYear()->toDateString();
 
-        // 原材料（历史行，未显式写 affects_inventory → 走 category 命中）
-        PurchaseRecord::create(['record_date' => $today, 'category' => 'raw_material', 'product_name' => '原料甲', 'qty' => 1, 'unit' => 'kg', 'unit_price' => 1, 'total' => 1]);
+        // 原材料勾入库 → 命中
+        PurchaseRecord::create(['record_date' => $today, 'category' => 'raw_material', 'product_name' => '原料甲', 'qty' => 1, 'unit' => 'kg', 'unit_price' => 1, 'total' => 1, 'affects_inventory' => true]);
         // 非原材料勾入库
         PurchaseRecord::create(['record_date' => $today, 'category' => 'package', 'product_name' => '包装乙', 'qty' => 1, 'unit' => '个', 'unit_price' => 0, 'total' => 1, 'affects_inventory' => true]);
         // 非原材料未勾入库 → 排除
         PurchaseRecord::create(['record_date' => $today, 'category' => 'rent', 'product_name' => '房租丙', 'qty' => 1, 'unit' => '月', 'unit_price' => 0, 'total' => 1, 'affects_inventory' => false]);
         // 区间外的原材料 → 不该被日期条件之外的 orWhere 泄漏出来
-        PurchaseRecord::create(['record_date' => $outside, 'category' => 'raw_material', 'product_name' => '上年原料', 'qty' => 1, 'unit' => 'kg', 'unit_price' => 1, 'total' => 1]);
+        PurchaseRecord::create(['record_date' => $outside, 'category' => 'raw_material', 'product_name' => '上年原料', 'qty' => 1, 'unit' => 'kg', 'unit_price' => 1, 'total' => 1, 'affects_inventory' => true]);
+        // 原材料但取消入库 → 也不该命中（v5.12.0：flag 是唯一依据）
+        PurchaseRecord::create(['record_date' => $today, 'category' => 'raw_material', 'product_name' => '原料丁未入库', 'qty' => 1, 'unit' => 'kg', 'unit_price' => 1, 'total' => 1, 'affects_inventory' => false]);
 
         $names = PurchaseRecord::query()
             ->inventoryAffecting()
@@ -687,7 +689,9 @@ class QaV58IndependentTest extends TestCase
 
         $this->assertContains('原料甲', $names);
         $this->assertContains('包装乙', $names);
+
         $this->assertNotContains('房租丙', $names);
+        $this->assertNotContains('原料丁未入库', $names, '原材料取消入库后不应被 scope 查出');
         $this->assertNotContains('上年原料', $names, '日期条件必须对 orWhere 分支同样生效（括号分组）');
     }
 

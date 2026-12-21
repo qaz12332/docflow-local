@@ -87,14 +87,13 @@ class PurchaseRecord extends Model
     }
 
     /**
-     * v5.8.0：所有「会联动库存」的入库记录（进/出/存统计口径）。
+     * v5.12.0：所有「会联动库存」的入库记录（进/出/存统计口径）。
      *
-     * - 原材料化学品（category=raw_material）恒视为入库，兼容历史数据与直接建行的测试；
-     * - 其余类别按 affects_inventory 标记（常用项目勾选入库后记支出时写 true）。
+     * 唯一依据是 affects_inventory 标记：原材料在记支出时默认写 true（用户可在编辑弹层取消），
+     * 非原材料勾选入库时也写 true。类别只决定展示/金额口径，不再隐式改变库存联动。
      */
     public function scopeInventoryAffecting(Builder $query): Builder
     {
-        return $query->where('category', self::CATEGORY_RAW_MATERIAL)
-            ->orWhere('affects_inventory', true);
+        return $query->where('affects_inventory', true);
     }
 }

@@ -648,10 +648,10 @@ class QaV59IndependentTest extends TestCase
     // H4 版本
     // =====================================================================
 
-    /** H4-A：版本 5.11.0 / 2026-12-21 与 CHANGELOG 首条一致。 */
+    /** H4-A：版本 5.12.0 / 2026-12-21 与 CHANGELOG 首条一致。 */
     public function test_h4_版本与变更记录(): void
     {
-        $this->assertSame('5.11.0', (string) config('version.app'));
+        $this->assertSame('5.12.0', (string) config('version.app'));
         $this->assertSame('2026-12-21', (string) config('version.released_at'));
 
         $changelog = (string) file_get_contents(base_path('VERSION-CHANGELOG.md'));

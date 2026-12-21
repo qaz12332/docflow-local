@@ -383,6 +383,14 @@
                     </select>
                     @error('edit_exp_category') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
+                {{-- v5.12.0：入库勾选（所有类别可勾/取消；是否入库唯一依据 affects_inventory） --}}
+                <div>
+                    <label class="flex items-center gap-2 text-base text-slate-600 dark:text-slate-300">
+                        <input type="checkbox" wire:model.live="edit_exp_inventory" class="h-4 w-4 rounded border-slate-300">
+                        入库（勾选后自动增加库存；取消后从库存扣除）
+                    </label>
+                    @error('edit_exp_inventory') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
+                </div>
                 <div>
                     <label class="field-label">项目 / 品名</label>
                     <input class="field-input" wire:model="edit_exp_product" placeholder="如：房租 / 硫酸">
